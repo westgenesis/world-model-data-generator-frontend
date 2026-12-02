@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import type { TablePaginationConfig, TableProps } from 'antd'
-import { Button, Table, Tag } from 'antd'
+import { Button, Table } from 'antd'
 import type { Project } from '@/api/projects'
 import { EnumTag } from '@/components/EnumTag'
 import { ProjectStatus, ProjectVisibility } from '@/constants/enums'
@@ -10,16 +10,12 @@ interface ProjectTableProps {
   data: Project[]
   loading: boolean
   pagination: TablePaginationConfig
-  /** 负责人 ID → 姓名 */
-  ownerNames: Map<string, string>
   /** 编辑项目 */
   onEdit: (project: Project) => void
   /** 归档项目 */
   onArchive: (project: Project) => void
   /** 恢复归档项目 */
   onRestore: (project: Project) => void
-  /** 删除项目 */
-  onDelete: (project: Project) => void
 }
 
 /**
@@ -35,22 +31,20 @@ const renderNum = (value: number | null, unit = '', fractionDigits = 0) => (
 )
 
 /**
- * 项目列表表格
+ * 项目列表表格（列对应后端 ProjectRead）
  * @param props - 数据、分页与行操作回调
  */
 export const ProjectTable = ({
   data,
   loading,
   pagination,
-  ownerNames,
   onEdit,
   onArchive,
   onRestore,
-  onDelete,
 }: ProjectTableProps) => {
   const columns: TableProps<Project>['columns'] = [
     {
-      title: '项目名称',
+      title: '项目名称 / 标识',
       dataIndex: 'name',
       render: (_, project) => (
         <div className="flex flex-col">
@@ -61,6 +55,7 @@ export const ProjectTable = ({
           >
             {project.name}
           </Link>
+          <span className="font-mono text-xs text-fg-3">{project.code}</span>
           {project.description && (
             <span className="max-w-72 truncate text-xs text-fg-3">{project.description}</span>
           )}
@@ -69,16 +64,16 @@ export const ProjectTable = ({
     },
     {
       title: '负责人',
-      dataIndex: 'owner_id',
+      dataIndex: 'owner_name',
       width: 110,
-      render: (ownerId: number) =>
-        ownerNames.get(String(ownerId)) ?? <span className="text-fg-3">#{ownerId}</span>,
+      render: (ownerName: string) => ownerName || EMPTY_TEXT,
     },
     {
-      title: '状态',
-      dataIndex: 'status',
-      width: 100,
-      render: (status: Project['status']) => <EnumTag enumDef={ProjectStatus} value={status} />,
+      title: '成员数',
+      dataIndex: 'member_count',
+      width: 90,
+      align: 'end',
+      render: (value: number) => <span className="tabular-nums">{formatNumber(value)}</span>,
     },
     {
       title: '可见范围',
@@ -87,20 +82,6 @@ export const ProjectTable = ({
       render: (visibility: Project['visibility']) => (
         <EnumTag enumDef={ProjectVisibility} value={visibility} />
       ),
-    },
-    {
-      title: '默认项目',
-      dataIndex: 'is_default',
-      width: 90,
-      align: 'center',
-      render: (isDefault: boolean) =>
-        isDefault ? (
-          <Tag variant="filled" color="processing" className="me-0">
-            默认
-          </Tag>
-        ) : (
-          EMPTY_TEXT
-        ),
     },
     {
       title: '存储参考值',
@@ -117,9 +98,15 @@ export const ProjectTable = ({
       render: (value: number | null) => renderNum(value, '卡时'),
     },
     {
+      title: '状态',
+      dataIndex: 'status',
+      width: 100,
+      render: (status: Project['status']) => <EnumTag enumDef={ProjectStatus} value={status} />,
+    },
+    {
       title: '创建时间',
       dataIndex: 'created_at',
-      width: 130,
+      width: 140,
       render: (value: string) => (
         <span className="text-fg-2 tabular-nums">{formatDateTime(value)}</span>
       ),
@@ -127,7 +114,7 @@ export const ProjectTable = ({
     {
       title: '操作',
       key: 'actions',
-      width: 210,
+      width: 160,
       fixed: 'end',
       render: (_, project) => (
         <div className="-ms-2 flex">
@@ -148,9 +135,6 @@ export const ProjectTable = ({
               归档
             </Button>
           )}
-          <Button type="link" size="small" danger onClick={() => onDelete(project)}>
-            删除
-          </Button>
         </div>
       ),
     },
@@ -164,7 +148,7 @@ export const ProjectTable = ({
         dataSource={data}
         loading={loading}
         pagination={{ ...pagination, className: 'px-4' }}
-        scroll={{ x: 1080 }}
+        scroll={{ x: 1160 }}
       />
     </div>
   )

@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { Button, Select } from 'antd'
+import { Button, Input, Select } from 'antd'
 import { Plus } from 'lucide-react'
-import { useMemo } from 'react'
 import type { Project } from '@/api/projects'
 import { projectListQueryOptions } from '@/api/projects'
 import { userOptionsQueryOptions } from '@/api/users'
@@ -11,31 +10,33 @@ import type { ProjectStatus } from '@/constants/enums'
 import { ProjectStatus as ProjectStatusEnum } from '@/constants/enums'
 import { useDrawerState } from '@/hooks/use-drawer-state'
 import { useListParams } from '@/hooks/use-list-params'
+import { ProjectArchiveDrawer } from './components/ProjectArchiveDrawer'
 import { ProjectFormDrawer } from './components/ProjectFormDrawer'
+import { ProjectStats } from './components/ProjectStats'
 import { ProjectTable } from './components/ProjectTable'
-import { useArchiveProject } from './hooks/use-archive-project'
-import { useDeleteProject } from './hooks/use-delete-project'
 import { useRestoreProject } from './hooks/use-restore-project'
 
 /** 项目列表筛选条件 */
 interface ProjectFilters {
   status?: ProjectStatus
+  /** 负责人用户 ID */
+  owner_id?: number
+  keyword: string
 }
 
 /** 项目管理列表页（接口：/v1/projects） */
 export const ProjectListPage = () => {
   const { filters, setFilter, submit, reset, params, getPagination } =
-    useListParams<ProjectFilters>({}, { manualSearch: true })
+    useListParams<ProjectFilters>({ keyword: '' }, { manualSearch: true })
   const { data, isFetching } = useQuery(projectListQueryOptions(params))
   const { data: users = [] } = useQuery(userOptionsQueryOptions)
 
-  /** 负责人 ID → 姓名映射 */
-  const ownerNames = useMemo(() => new Map(users.map((u) => [u.id, u.name])), [users])
-
   const formDrawer = useDrawerState<Project>()
-  const remove = useDeleteProject()
-  const archive = useArchiveProject()
+  const archiveDrawer = useDrawerState<Project>()
   const restore = useRestoreProject()
+
+  /** 负责人筛选候选 */
+  const ownerOptions = users.map((user) => ({ value: Number(user.id), label: user.name }))
 
   return (
     <>
@@ -53,6 +54,8 @@ export const ProjectListPage = () => {
         }
       />
 
+      <ProjectStats />
+
       <FilterBar onSearch={submit} onReset={reset}>
         <FilterField label="状态">
           <Select
@@ -64,23 +67,47 @@ export const ProjectListPage = () => {
             options={ProjectStatusEnum.options}
           />
         </FilterField>
+        <FilterField label="负责人">
+          <Select
+            className="w-44"
+            placeholder="全部"
+            allowClear
+            showSearch={{ optionFilterProp: 'label' }}
+            value={filters.owner_id}
+            onChange={(value) => setFilter('owner_id', value)}
+            options={ownerOptions}
+          />
+        </FilterField>
+        <FilterField label="关键词">
+          <Input
+            className="w-56"
+            placeholder="项目名称 / 标识"
+            allowClear
+            maxLength={64}
+            value={filters.keyword}
+            onChange={(e) => setFilter('keyword', e.target.value)}
+          />
+        </FilterField>
       </FilterBar>
 
       <ProjectTable
         data={data?.items ?? []}
         loading={isFetching}
         pagination={getPagination(data?.total)}
-        ownerNames={ownerNames}
         onEdit={formDrawer.show}
-        onArchive={archive}
+        onArchive={archiveDrawer.show}
         onRestore={restore}
-        onDelete={remove}
       />
 
       <ProjectFormDrawer
         open={formDrawer.open}
         project={formDrawer.record}
         onClose={formDrawer.close}
+      />
+      <ProjectArchiveDrawer
+        open={archiveDrawer.open}
+        project={archiveDrawer.record}
+        onClose={archiveDrawer.close}
       />
     </>
   )

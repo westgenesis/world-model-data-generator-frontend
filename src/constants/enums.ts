@@ -44,7 +44,7 @@ export type DepartmentStatus = EnumValue<typeof DepartmentStatus>
 
 /** 项目状态（对应后端 ProjectStatus） */
 export const ProjectStatus = defineEnum([
-  { value: 'draft', label: '默认', tone: 'warning' },
+  { value: 'draft', label: '草稿', tone: 'warning' },
   { value: 'active', label: '进行中', tone: 'success' },
   { value: 'archived', label: '已归档', tone: 'default' },
 ])
@@ -56,6 +56,16 @@ export const ProjectVisibility = defineEnum([
   { value: 'platform_readonly', label: '全平台只读', tone: 'default' },
 ])
 export type ProjectVisibility = EnumValue<typeof ProjectVisibility>
+
+/** 项目成员数据范围（对应后端 ProjectDataRange） */
+export const ProjectDataRange = defineEnum([
+  { value: 'all', label: '全部数据', tone: 'info' },
+  { value: 'seed_synth', label: '种子 + 合成', tone: 'purple' },
+  { value: 'synth', label: '合成数据', tone: 'info' },
+  { value: 'qc', label: '质检数据', tone: 'warning' },
+  { value: 'published', label: '已发布数据', tone: 'success' },
+])
+export type ProjectDataRange = EnumValue<typeof ProjectDataRange>
 
 /* ---------------------------------- 日志 ---------------------------------- */
 

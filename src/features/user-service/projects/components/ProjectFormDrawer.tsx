@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { Checkbox, Form, Input, InputNumber, Radio, Select } from 'antd'
+import { Form, Input, InputNumber, Radio, Select } from 'antd'
+import { useId } from 'react'
 import type { Project, ProjectFormValues } from '@/api/projects'
 import {
   createProject,
@@ -21,13 +22,12 @@ interface ProjectFormDrawerProps {
   onClose: () => void
 }
 
-/** 新建项目的表单默认值 */
+/** 新建项目的表单默认值（可见范围按接口默认值取「成员可见」） */
 const CREATE_DEFAULTS: Partial<ProjectFormValues> = {
   description: '',
   visibility: 'member',
   storage_ref_tb: null,
   gpu_ref_hours: null,
-  is_default: false,
 }
 
 /**
@@ -37,6 +37,8 @@ const CREATE_DEFAULTS: Partial<ProjectFormValues> = {
 export const ProjectFormDrawer = ({ open, project, onClose }: ProjectFormDrawerProps) => {
   const isEdit = Boolean(project)
   const shape = projectFormSchema.shape
+  /** 参考值说明 id：两个数值输入共用，便于读屏软件读到同一条提示 */
+  const refHintId = useId()
   const { data: users = [], isPending: usersLoading } = useQuery({
     ...userOptionsQueryOptions,
     enabled: open,
@@ -68,15 +70,27 @@ export const ProjectFormDrawer = ({ open, project, onClose }: ProjectFormDrawerP
               visibility: project.visibility,
               storage_ref_tb: project.storage_ref_tb,
               gpu_ref_hours: project.gpu_ref_hours,
-              is_default: project.is_default,
             }
           : CREATE_DEFAULTS
       }
+      width={600}
     >
-      <Form.Item name="name" label="项目名称" required rules={[zodRule(shape.name)]}>
+      <Form.Item
+        name="name"
+        label="项目名称"
+        required
+        rules={[zodRule(shape.name)]}
+        className="sm:col-span-2"
+      >
         <Input placeholder="例如：雨天场景数据生产" maxLength={128} showCount />
       </Form.Item>
-      <Form.Item name="owner_id" label="负责人" required rules={[zodRule(shape.owner_id)]}>
+      <Form.Item
+        name="owner_id"
+        label="负责人"
+        required
+        rules={[zodRule(shape.owner_id)]}
+        extra="负责人必须为启用用户"
+      >
         <Select
           placeholder="请选择"
           loading={usersLoading}
@@ -84,7 +98,7 @@ export const ProjectFormDrawer = ({ open, project, onClose }: ProjectFormDrawerP
           options={users.map((u) => ({ value: Number(u.id), label: `${u.name}（${u.account}）` }))}
         />
       </Form.Item>
-      <Form.Item name="visibility" label="可见范围" required className="sm:col-span-2">
+      <Form.Item name="visibility" label="可见范围" required>
         <Radio.Group options={ProjectVisibility.options} />
       </Form.Item>
       <Form.Item
@@ -95,40 +109,31 @@ export const ProjectFormDrawer = ({ open, project, onClose }: ProjectFormDrawerP
       >
         <Input.TextArea rows={2} placeholder="说明项目目标与数据用途" maxLength={512} showCount />
       </Form.Item>
-      <Form.Item
-        name="storage_ref_tb"
-        label="存储参考值"
-        rules={[zodRule(shape.storage_ref_tb)]}
-        extra="仅用于用量提醒，不限制使用"
-      >
+
+      {/* 参考值只用于提醒，合并为一组并共用一条说明，避免两列重复提示 */}
+      <div className="mb-3 pt-4 sm:col-span-2">
+        <h3 className="text-[13px] font-medium text-fg-2">资源参考值</h3>
+        <p id={refHintId} className="mt-1 text-xs leading-5 text-fg-3">
+          仅用于用量提醒，不限制、不扣减；留空表示不设置。
+        </p>
+      </div>
+      <Form.Item name="storage_ref_tb" label="存储参考值" rules={[zodRule(shape.storage_ref_tb)]}>
         <InputNumber
           className="w-full"
           min={0}
           suffix="TB"
-          placeholder="不设置（清空输入可恢复）"
+          placeholder="不设置"
+          aria-describedby={refHintId}
         />
       </Form.Item>
-      <Form.Item
-        name="gpu_ref_hours"
-        label="算力参考值"
-        rules={[zodRule(shape.gpu_ref_hours)]}
-        extra="仅用于用量提醒，不限制使用"
-      >
+      <Form.Item name="gpu_ref_hours" label="算力参考值" rules={[zodRule(shape.gpu_ref_hours)]}>
         <InputNumber
           className="w-full"
           min={0}
-          suffix="卡时"
-          placeholder="不设置（清空输入可恢复）"
+          suffix="卡时/月"
+          placeholder="不设置"
+          aria-describedby={refHintId}
         />
-      </Form.Item>
-      <Form.Item
-        name="is_default"
-        label="设为默认项目"
-        valuePropName="checked"
-        className="sm:col-span-2"
-        extra="设为默认项目后，未指定归属的数据自动归入本项目"
-      >
-        <Checkbox>设为默认项目</Checkbox>
       </Form.Item>
     </FormDrawer>
   )
