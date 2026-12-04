@@ -116,3 +116,39 @@ export const TagSource = defineEnum([
   { value: 'ingest', label: '数据接入', tone: 'purple' },
 ])
 export type TagSource = EnumValue<typeof TagSource>
+
+/* -------------------------------- 告警与通知 -------------------------------- */
+
+/** 告警策略生效范围（对应后端 AlertScope） */
+export const AlertScope = defineEnum([
+  { value: 'platform', label: '平台级', tone: 'info' },
+  { value: 'project', label: '项目级', tone: 'purple' },
+])
+export type AlertScope = EnumValue<typeof AlertScope>
+
+/** 告警与消息级别（对应后端 AlertLevel） */
+export const AlertLevel = defineEnum([
+  { value: 'urgent', label: '紧急', tone: 'danger' },
+  { value: 'important', label: '重要', tone: 'warning' },
+  { value: 'notice', label: '提示', tone: 'info' },
+])
+export type AlertLevel = EnumValue<typeof AlertLevel>
+
+/** 告警策略启用状态（接口用 enabled 布尔值，这里用于筛选与标签展示） */
+export const AlertStrategyStatus = defineEnum([
+  { value: 'enabled', label: '启用', tone: 'success' },
+  { value: 'disabled', label: '停用', tone: 'default' },
+])
+export type AlertStrategyStatus = EnumValue<typeof AlertStrategyStatus>
+
+/** 消息与告警分类（对应后端 MessageCategory） */
+export const MessageCategory = defineEnum([
+  { value: 'security_alert', label: '安全告警', tone: 'danger' },
+  { value: 'operation_alert', label: '运行告警', tone: 'warning' },
+  { value: 'task_notice', label: '任务通知', tone: 'info' },
+  { value: 'permission_change', label: '权限变更', tone: 'purple' },
+  { value: 'quality_review', label: '质检提醒', tone: 'warning' },
+  { value: 'system_notice', label: '系统公告', tone: 'info' },
+  { value: 'data_notice', label: '数据通知', tone: 'default' },
+])
+export type MessageCategory = EnumValue<typeof MessageCategory>

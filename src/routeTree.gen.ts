@@ -32,12 +32,12 @@ import { Route as AppDatasetProcessingRouteImport } from './routes/_app/dataset/
 import { Route as AppDatasetSeedRouteImport } from './routes/_app/dataset/seed'
 import { Route as AppDatasetSyntheticRouteImport } from './routes/_app/dataset/synthetic'
 import { Route as AppUserServiceIndexRouteImport } from './routes/_app/user-service/index'
+import { Route as AppUserServiceAlertsRouteImport } from './routes/_app/user-service/alerts'
 import { Route as AppUserServiceConfigRouteImport } from './routes/_app/user-service/config'
 import { Route as AppUserServiceDepartmentsRouteImport } from './routes/_app/user-service/departments'
 import { Route as AppUserServiceLogsRouteImport } from './routes/_app/user-service/logs'
 import { Route as AppUserServiceMessagesRouteImport } from './routes/_app/user-service/messages'
 import { Route as AppUserServicePermissionsRouteImport } from './routes/_app/user-service/permissions'
-import { Route as AppUserServicePortalRouteImport } from './routes/_app/user-service/portal'
 import { Route as AppUserServiceUsersRouteImport } from './routes/_app/user-service/users'
 import { Route as AppUserServiceProjectsIndexRouteImport } from './routes/_app/user-service/projects/index'
 import { Route as AppUserServiceProjectsProjectIdRouteImport } from './routes/_app/user-service/projects/$projectId'
@@ -157,6 +157,11 @@ const AppUserServiceIndexRoute = AppUserServiceIndexRouteImport.update({
   path: '/user-service/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppUserServiceAlertsRoute = AppUserServiceAlertsRouteImport.update({
+  id: '/user-service/alerts',
+  path: '/user-service/alerts',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppUserServiceConfigRoute = AppUserServiceConfigRouteImport.update({
   id: '/user-service/config',
   path: '/user-service/config',
@@ -184,11 +189,6 @@ const AppUserServicePermissionsRoute =
     path: '/user-service/permissions',
     getParentRoute: () => AppRoute,
   } as any)
-const AppUserServicePortalRoute = AppUserServicePortalRouteImport.update({
-  id: '/user-service/portal',
-  path: '/user-service/portal',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppUserServiceUsersRoute = AppUserServiceUsersRouteImport.update({
   id: '/user-service/users',
   path: '/user-service/users',
@@ -227,12 +227,12 @@ export interface FileRoutesByFullPath {
   '/dataset/processing': typeof AppDatasetProcessingRoute
   '/dataset/seed': typeof AppDatasetSeedRoute
   '/dataset/synthetic': typeof AppDatasetSyntheticRoute
+  '/user-service/alerts': typeof AppUserServiceAlertsRoute
   '/user-service/config': typeof AppUserServiceConfigRoute
   '/user-service/departments': typeof AppUserServiceDepartmentsRoute
   '/user-service/logs': typeof AppUserServiceLogsRoute
   '/user-service/messages': typeof AppUserServiceMessagesRoute
   '/user-service/permissions': typeof AppUserServicePermissionsRoute
-  '/user-service/portal': typeof AppUserServicePortalRoute
   '/user-service/users': typeof AppUserServiceUsersRoute
   '/data-gen/': typeof AppDataGenIndexRoute
   '/dataset/': typeof AppDatasetIndexRoute
@@ -260,12 +260,12 @@ export interface FileRoutesByTo {
   '/dataset/processing': typeof AppDatasetProcessingRoute
   '/dataset/seed': typeof AppDatasetSeedRoute
   '/dataset/synthetic': typeof AppDatasetSyntheticRoute
+  '/user-service/alerts': typeof AppUserServiceAlertsRoute
   '/user-service/config': typeof AppUserServiceConfigRoute
   '/user-service/departments': typeof AppUserServiceDepartmentsRoute
   '/user-service/logs': typeof AppUserServiceLogsRoute
   '/user-service/messages': typeof AppUserServiceMessagesRoute
   '/user-service/permissions': typeof AppUserServicePermissionsRoute
-  '/user-service/portal': typeof AppUserServicePortalRoute
   '/user-service/users': typeof AppUserServiceUsersRoute
   '/data-gen': typeof AppDataGenIndexRoute
   '/dataset': typeof AppDatasetIndexRoute
@@ -295,12 +295,12 @@ export interface FileRoutesById {
   '/_app/dataset/processing': typeof AppDatasetProcessingRoute
   '/_app/dataset/seed': typeof AppDatasetSeedRoute
   '/_app/dataset/synthetic': typeof AppDatasetSyntheticRoute
+  '/_app/user-service/alerts': typeof AppUserServiceAlertsRoute
   '/_app/user-service/config': typeof AppUserServiceConfigRoute
   '/_app/user-service/departments': typeof AppUserServiceDepartmentsRoute
   '/_app/user-service/logs': typeof AppUserServiceLogsRoute
   '/_app/user-service/messages': typeof AppUserServiceMessagesRoute
   '/_app/user-service/permissions': typeof AppUserServicePermissionsRoute
-  '/_app/user-service/portal': typeof AppUserServicePortalRoute
   '/_app/user-service/users': typeof AppUserServiceUsersRoute
   '/_app/data-gen/': typeof AppDataGenIndexRoute
   '/_app/dataset/': typeof AppDatasetIndexRoute
@@ -330,12 +330,12 @@ export interface FileRouteTypes {
     | '/dataset/processing'
     | '/dataset/seed'
     | '/dataset/synthetic'
+    | '/user-service/alerts'
     | '/user-service/config'
     | '/user-service/departments'
     | '/user-service/logs'
     | '/user-service/messages'
     | '/user-service/permissions'
-    | '/user-service/portal'
     | '/user-service/users'
     | '/data-gen/'
     | '/dataset/'
@@ -363,12 +363,12 @@ export interface FileRouteTypes {
     | '/dataset/processing'
     | '/dataset/seed'
     | '/dataset/synthetic'
+    | '/user-service/alerts'
     | '/user-service/config'
     | '/user-service/departments'
     | '/user-service/logs'
     | '/user-service/messages'
     | '/user-service/permissions'
-    | '/user-service/portal'
     | '/user-service/users'
     | '/data-gen'
     | '/dataset'
@@ -397,12 +397,12 @@ export interface FileRouteTypes {
     | '/_app/dataset/processing'
     | '/_app/dataset/seed'
     | '/_app/dataset/synthetic'
+    | '/_app/user-service/alerts'
     | '/_app/user-service/config'
     | '/_app/user-service/departments'
     | '/_app/user-service/logs'
     | '/_app/user-service/messages'
     | '/_app/user-service/permissions'
-    | '/_app/user-service/portal'
     | '/_app/user-service/users'
     | '/_app/data-gen/'
     | '/_app/dataset/'
@@ -581,6 +581,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppUserServiceIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/user-service/alerts': {
+      id: '/_app/user-service/alerts'
+      path: '/user-service/alerts'
+      fullPath: '/user-service/alerts'
+      preLoaderRoute: typeof AppUserServiceAlertsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/user-service/config': {
       id: '/_app/user-service/config'
       path: '/user-service/config'
@@ -614,13 +621,6 @@ declare module '@tanstack/react-router' {
       path: '/user-service/permissions'
       fullPath: '/user-service/permissions'
       preLoaderRoute: typeof AppUserServicePermissionsRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/user-service/portal': {
-      id: '/_app/user-service/portal'
-      path: '/user-service/portal'
-      fullPath: '/user-service/portal'
-      preLoaderRoute: typeof AppUserServicePortalRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/user-service/users': {
@@ -664,12 +664,12 @@ interface AppRouteChildren {
   AppDatasetProcessingRoute: typeof AppDatasetProcessingRoute
   AppDatasetSeedRoute: typeof AppDatasetSeedRoute
   AppDatasetSyntheticRoute: typeof AppDatasetSyntheticRoute
+  AppUserServiceAlertsRoute: typeof AppUserServiceAlertsRoute
   AppUserServiceConfigRoute: typeof AppUserServiceConfigRoute
   AppUserServiceDepartmentsRoute: typeof AppUserServiceDepartmentsRoute
   AppUserServiceLogsRoute: typeof AppUserServiceLogsRoute
   AppUserServiceMessagesRoute: typeof AppUserServiceMessagesRoute
   AppUserServicePermissionsRoute: typeof AppUserServicePermissionsRoute
-  AppUserServicePortalRoute: typeof AppUserServicePortalRoute
   AppUserServiceUsersRoute: typeof AppUserServiceUsersRoute
   AppDataGenIndexRoute: typeof AppDataGenIndexRoute
   AppDatasetIndexRoute: typeof AppDatasetIndexRoute
@@ -695,12 +695,12 @@ const AppRouteChildren: AppRouteChildren = {
   AppDatasetProcessingRoute: AppDatasetProcessingRoute,
   AppDatasetSeedRoute: AppDatasetSeedRoute,
   AppDatasetSyntheticRoute: AppDatasetSyntheticRoute,
+  AppUserServiceAlertsRoute: AppUserServiceAlertsRoute,
   AppUserServiceConfigRoute: AppUserServiceConfigRoute,
   AppUserServiceDepartmentsRoute: AppUserServiceDepartmentsRoute,
   AppUserServiceLogsRoute: AppUserServiceLogsRoute,
   AppUserServiceMessagesRoute: AppUserServiceMessagesRoute,
   AppUserServicePermissionsRoute: AppUserServicePermissionsRoute,
-  AppUserServicePortalRoute: AppUserServicePortalRoute,
   AppUserServiceUsersRoute: AppUserServiceUsersRoute,
   AppDataGenIndexRoute: AppDataGenIndexRoute,
   AppDatasetIndexRoute: AppDatasetIndexRoute,

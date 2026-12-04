@@ -9,6 +9,8 @@ import { envelope } from './common'
 export const settingItemSchema = z.object({
   key: z.string(),
   display: z.string(),
+  group: z.string(),
+  group_name: z.string(),
   value: z.string(),
 })
 

@@ -1,5 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
-import { Form, Input, InputNumber, Radio, Select } from 'antd'
+import { useNavigate } from '@tanstack/react-router'
+import { App, Form, Input, InputNumber, Radio, Select } from 'antd'
+import { CircleCheck } from 'lucide-react'
 import { useId } from 'react'
 import type { Project, ProjectFormValues } from '@/api/projects'
 import {
@@ -35,6 +37,8 @@ const CREATE_DEFAULTS: Partial<ProjectFormValues> = {
  * @param props - 打开状态、编辑对象与关闭回调
  */
 export const ProjectFormDrawer = ({ open, project, onClose }: ProjectFormDrawerProps) => {
+  const { modal } = App.useApp()
+  const navigate = useNavigate()
   const isEdit = Boolean(project)
   const shape = projectFormSchema.shape
   /** 参考值说明 id：两个数值输入共用，便于读屏软件读到同一条提示 */
@@ -44,14 +48,37 @@ export const ProjectFormDrawer = ({ open, project, onClose }: ProjectFormDrawerP
     enabled: open,
   })
 
-  const mutation = useActionMutation({
-    mutationFn: (values: ProjectFormValues) => {
+  const mutation = useActionMutation<ProjectFormValues, Project>({
+    mutationFn: (values) => {
       const input = toProjectCreateInput(values)
       return project ? updateProject(project.id, input) : createProject(input)
     },
-    successMessage: isEdit ? '项目已更新' : '项目已创建',
+    successMessage: isEdit ? '项目已更新' : false,
     invalidateKeys: [PROJECTS_QUERY_KEY],
-    onSuccess: onClose,
+    onSuccess: (saved) => {
+      onClose()
+      if (!isEdit) {
+        modal.confirm({
+          icon: (
+            <CircleCheck
+              size={20}
+              strokeWidth={1.75}
+              className="me-2 shrink-0 text-success"
+              aria-hidden
+            />
+          ),
+          title: `项目「${saved.name}」已创建`,
+          content: '可在项目详情中配置项目成员和告警策略。',
+          okText: '前往项目详情',
+          cancelText: '稍后配置',
+          onOk: () =>
+            navigate({
+              to: '/user-service/projects/$projectId',
+              params: { projectId: String(saved.id) },
+            }),
+        })
+      }
+    },
   })
 
   return (

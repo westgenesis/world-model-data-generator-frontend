@@ -198,7 +198,7 @@ const TabPlaceholder = ({ icon, title, description }: TabPlaceholderProps) => (
   </div>
 )
 
-/** 项目详情页（接口：GET /v1/projects/{id}，三个页签：概览 / 成员 / 策略配置） */
+/** 项目详情页（接口：GET /v1/projects/{id}，三个页签：概览 / 成员 / 告警策略配置） */
 export const ProjectDetailPage = () => {
   const { projectId } = routeApi.useParams()
   const id = Number(projectId)
@@ -286,14 +286,14 @@ export const ProjectDetailPage = () => {
       label: (
         <span className="inline-flex items-center gap-1.5">
           <SlidersHorizontal size={15} strokeWidth={1.75} aria-hidden />
-          策略配置
+          告警策略配置
         </span>
       ),
       children: (
         <TabPlaceholder
           icon={<SlidersHorizontal size={22} strokeWidth={1.75} />}
-          title="策略配置"
-          description="存储、算力与数据保留策略配置将在后续版本开放。"
+          title="告警策略配置"
+          description="项目告警触发条件与通知渠道配置将在后续版本开放。"
         />
       ),
     },

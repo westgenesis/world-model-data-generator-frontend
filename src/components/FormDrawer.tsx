@@ -27,6 +27,8 @@ interface FormDrawerProps<V> {
   header?: ReactNode
   /** 表单后的提示等内容 */
   footer?: ReactNode
+  /** 抽屉关闭后是否保留字段值（含 Form.List 子项），默认不保留 */
+  preserve?: boolean
   /** 表单项；默认两列网格，整行项加 `sm:col-span-2` */
   children: ReactNode
 }
@@ -49,6 +51,7 @@ export const FormDrawer = <V extends object>({
   width = 560,
   header,
   footer,
+  preserve = false,
   children,
 }: FormDrawerProps<V>) => {
   const [innerForm] = Form.useForm<V>()
@@ -81,7 +84,7 @@ export const FormDrawer = <V extends object>({
         layout="vertical"
         initialValues={initialValues}
         onFinish={onSubmit}
-        preserve={false}
+        preserve={preserve}
         className="grid grid-cols-1 gap-x-4 sm:grid-cols-2"
       >
         {children}
