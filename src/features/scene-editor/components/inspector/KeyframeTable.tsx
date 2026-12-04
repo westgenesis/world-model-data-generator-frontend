@@ -1,8 +1,9 @@
 import { App, Button, Tooltip } from 'antd'
 import { Plus, Trash2 } from 'lucide-react'
 import type { Keyframe } from '../../core/openscenario/edit'
+import { clearAffectedHeadings } from '../../core/openscenario/edit'
 import type { EntityMotion } from '../../core/openscenario/motion'
-import { poseAt, segmentSpeeds, snapToFrame } from '../../core/openscenario/motion'
+import { headingToDeg, poseAt, segmentSpeeds, snapToFrame } from '../../core/openscenario/motion'
 import { commitKeyframes, deleteKeyframe } from '../../hooks/scene-actions'
 import { useSceneEditorStore } from '../../stores/scene-editor-store'
 import { NumberField } from './fields'
@@ -15,7 +16,7 @@ interface KeyframeTableProps {
 const CIRCLED = '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳'
 
 /**
- * 关键帧表：时刻 / X / Y 可直接编辑，段速度突变高亮
+ * 关键帧表：时刻 / X / Y 可直接编辑，显示各帧朝向与段速度（突变高亮）
  * @param props.name - 实体名
  * @param props.motion - 实体运动
  */
@@ -31,7 +32,7 @@ export const KeyframeTable = ({ name, motion }: KeyframeTableProps) => {
 
   /** 改一个关键帧的某个字段 */
   const update = (index: number, patch: Partial<Keyframe>) => {
-    const next: Keyframe[] = keys.map(({ t, x, y }) => ({ t, x, y }))
+    let next: Keyframe[] = keys.map((k) => ({ ...k }))
     next[index] = { ...next[index], ...patch }
     if (
       patch.t !== undefined &&
@@ -39,6 +40,9 @@ export const KeyframeTable = ({ name, motion }: KeyframeTableProps) => {
     ) {
       message.warning('该时刻已有关键帧')
       return
+    }
+    if (patch.x !== undefined || patch.y !== undefined) {
+      next = clearAffectedHeadings(next, index)
     }
     commitKeyframes(name, next, `修改 ${name} 关键帧`)
   }
@@ -50,33 +54,35 @@ export const KeyframeTable = ({ name, motion }: KeyframeTableProps) => {
       message.info(`t=${t.toFixed(2)}s 已有关键帧`)
       return
     }
-    const pose = poseAt(keys, t) ?? keys[0]
+    const pose = poseAt(keys, t)
     if (!pose) return
     const next: Keyframe[] = [
-      ...keys.map(({ t: kt, x, y }) => ({ t: kt, x, y })),
-      { t, x: pose.x, y: pose.y },
+      ...keys.map((k) => ({ ...k })),
+      { t, x: pose.x, y: pose.y, h: pose.hdg },
     ]
     commitKeyframes(name, next, `${name} 记录关键帧`)
   }
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="overflow-hidden rounded-lg border border-line">
+      <div className="overflow-x-auto rounded-lg border border-line">
         <table className="w-full text-xs">
           <thead className="bg-sunken text-fg-3">
             <tr>
-              <th className="w-7 py-1.5 font-normal">#</th>
-              <th className="py-1.5 font-normal">时刻 s</th>
-              <th className="py-1.5 font-normal">X m</th>
-              <th className="py-1.5 font-normal">Y m</th>
-              <th className="w-14 py-1.5 font-normal">段速度</th>
-              <th className="w-7" />
+              <th className="w-6 py-1.5 font-normal">#</th>
+              <th className="min-w-13 py-1.5 font-normal">时刻 s</th>
+              <th className="min-w-13 py-1.5 font-normal">X m</th>
+              <th className="min-w-13 py-1.5 font-normal">Y m</th>
+              <th className="w-12 py-1.5 font-normal whitespace-nowrap">朝向 °</th>
+              <th className="w-11 py-1.5 font-normal whitespace-nowrap">速度</th>
+              <th className="w-6" />
             </tr>
           </thead>
           <tbody>
             {keys.map((k, i) => {
               const seg = speeds[i - 1]
               const active = i === selectedKey
+              const deg = headingToDeg(k.h)
               return (
                 <tr
                   key={i}
@@ -104,11 +110,22 @@ export const KeyframeTable = ({ name, motion }: KeyframeTableProps) => {
                   <td className="p-0.5">
                     <NumberField value={k.y} onCommit={(y) => update(i, { y })} />
                   </td>
+                  <td className="px-1 text-center whitespace-nowrap text-fg-2 tabular-nums">
+                    <Tooltip title={`朝向 ${deg.toFixed(1)}°`}>
+                      <span>{deg.toFixed(1)}°</span>
+                    </Tooltip>
+                  </td>
                   <td
-                    className={`text-center tabular-nums ${seg?.jump ? 'font-medium text-warning' : 'text-fg-2'}`}
+                    className={`px-1 text-center whitespace-nowrap tabular-nums ${seg?.jump ? 'font-medium text-warning' : 'text-fg-2'}`}
                   >
                     <Tooltip
-                      title={seg?.jump ? '与上一段速度相差超过 15%，可能导致加速度突变' : undefined}
+                      title={
+                        seg?.jump
+                          ? '与上一段速度相差超过 15%，可能导致加速度突变'
+                          : seg
+                            ? '段平均速度（m/s）'
+                            : undefined
+                      }
                     >
                       <span>
                         {seg ? (Number.isFinite(seg.speed) ? seg.speed.toFixed(1) : '∞') : '—'}

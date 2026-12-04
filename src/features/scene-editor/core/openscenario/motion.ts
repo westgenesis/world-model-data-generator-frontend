@@ -4,7 +4,7 @@ import type { Keyframe } from './edit'
 import { withHeadings } from './edit'
 import type { ResolvedPose } from './resolve'
 import { resolvePosition } from './resolve'
-import type { Scenario } from './types'
+import type { OscPosition, Scenario } from './types'
 
 /** 实体运动：关键帧及其来源 */
 export interface EntityMotion {
@@ -17,6 +17,10 @@ export interface EntityMotion {
   /** 提示：导入轨迹的时间语义与编辑器不完全一致时说明原因 */
   notice?: string
 }
+
+/** 位置是否显式指定了朝向（WorldPosition 带 h，或其他位置带 Orientation） */
+const hasExplicitHeading = (pos: OscPosition): boolean =>
+  pos.kind === 'world' ? pos.h !== undefined : pos.kind !== 'unsupported' && !!pos.orientation
 
 /**
  * 为每个实体提取关键帧。
@@ -62,7 +66,7 @@ export const buildMotions = (
       if (!p) continue
       const dist = prev ? Math.hypot(p.x - prev.x, p.y - prev.y) : 0
       const t = v.time ?? (prev ? lastT + dist / 5 : 0)
-      points.push({ t, x: p.x, y: p.y })
+      points.push({ t, x: p.x, y: p.y, h: hasExplicitHeading(v.position) ? p.hdg : undefined })
       prev = p
       lastT = t
     }
@@ -139,3 +143,15 @@ export const segmentSpeeds = (keyframes: Keyframe[]): SegmentSpeed[] => {
  * @returns 吸附后的时刻
  */
 export const snapToFrame = (t: number, fps: number) => Math.max(0, Math.round(t * fps) / fps)
+
+/**
+ * 将弧度朝向归一化到 (-180, 180] 的角度，避免出现 -0
+ * @param rad - 朝向（弧度）
+ * @returns 朝向（度）
+ */
+export const headingToDeg = (rad: number): number => {
+  let deg = ((rad * 180) / Math.PI) % 360
+  if (deg > 180) deg -= 360
+  if (deg <= -180) deg += 360
+  return Math.abs(deg) < 1e-9 ? 0 : deg
+}

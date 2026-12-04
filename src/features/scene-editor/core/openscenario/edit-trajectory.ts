@@ -68,8 +68,23 @@ export const withHeadings = (kfs: Keyframe[], fallback = 0): Required<Keyframe>[
     // 顶点朝向取其后一段方向，末点取前一段方向；原地不动时沿用上一个有效朝向
     const dir = seg[Math.min(i, seg.length - 1)]
     if (dir !== undefined) last = dir
+    else if (k.h !== undefined) last = k.h
     return { ...k, h: k.h ?? last }
   })
+}
+
+/**
+ * 清除因某关键帧位置变动而受影响的相邻帧朝向，交由 withHeadings 按新折线段重算；
+ * 其余未变动关键帧保留原有朝向，避免导入轨迹的显式朝向被整条覆盖。
+ * @param kfs - 已按时刻排序的关键帧
+ * @param index - 位置发生变动或新插入的关键帧下标
+ * @returns 更新后的关键帧数组
+ */
+export const clearAffectedHeadings = (kfs: Keyframe[], index: number): Keyframe[] => {
+  const affected = new Set([index])
+  if (index > 0) affected.add(index - 1)
+  if (index === kfs.length - 2) affected.add(kfs.length - 1)
+  return kfs.map((k, i) => (affected.has(i) ? { t: k.t, x: k.x, y: k.y } : k))
 }
 
 /**

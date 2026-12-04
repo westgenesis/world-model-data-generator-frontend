@@ -31,7 +31,13 @@ import {
 
 export type { EntityDraft, InitPose, Keyframe } from './edit-base'
 export { ensureRevMinor, revMinor, ROLE_REV_MINOR, setInitPose } from './edit-base'
-export { getStopTime, setKeyframes, setStopTime, withHeadings } from './edit-trajectory'
+export {
+  clearAffectedHeadings,
+  getStopTime,
+  setKeyframes,
+  setStopTime,
+  withHeadings,
+} from './edit-trajectory'
 
 /**
  * 实体定义的元素描述（OpenSCENARIO 1.x 内联定义）

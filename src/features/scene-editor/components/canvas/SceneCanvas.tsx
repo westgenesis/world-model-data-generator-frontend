@@ -2,11 +2,13 @@ import { App } from 'antd'
 import type Konva from 'konva'
 import type { DragEvent } from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Circle, Group, Label, Layer, Line, Rect, Stage, Tag, Text } from 'react-konva'
+import { Group, Label, Layer, Line, Rect, Stage, Tag, Text } from 'react-konva'
 import { useIsDark } from '@/hooks/use-is-dark'
 import { ELEMENT_DRAG_TYPE, UPGRADE_NOTICE } from '../../constants/elements'
 import type { LaneMesh } from '../../core/opendrive/lanes'
 import type { Keyframe } from '../../core/openscenario/edit'
+import { clearAffectedHeadings } from '../../core/openscenario/edit'
+import { headingToDeg } from '../../core/openscenario/motion'
 import {
   addElementById,
   appendKeyframe,
@@ -23,6 +25,7 @@ import { isGroundEntity } from './entity-variant'
 import { LaneMarks, LaneShapes } from './RoadLayer'
 import { EntityShape } from './EntityShape'
 import { CANVAS_PALETTE } from './palette'
+import { KeyframeHandles, TrajectoryLines } from './TrajectoryLayer'
 
 /** 画布视图：屏幕坐标 = 偏移 + 世界坐标 × 缩放（y 轴翻转） */
 interface View {
@@ -267,11 +270,11 @@ export const SceneCanvas = ({ onDropFiles }: SceneCanvasProps) => {
   /** 关键帧手柄拖动结束：更新该关键帧 */
   const handleKeyDragEnd = (index: number, node: Konva.Node) => {
     if (!selected || !selectedMotion) return
-    const keys: Keyframe[] = selectedMotion.keyframes.map(({ t, x, y }) => ({ t, x, y }))
+    const keys: Keyframe[] = selectedMotion.keyframes.map((k) => ({ ...k }))
     const hit = snapPoint(node.x(), node.y())
     keys[index] = { ...keys[index], x: hit?.x ?? node.x(), y: hit?.y ?? node.y() }
     node.position({ x: selectedMotion.keyframes[index].x, y: selectedMotion.keyframes[index].y })
-    commitKeyframes(selected, keys, `移动 ${selected} 关键帧`)
+    commitKeyframes(selected, clearAffectedHeadings(keys, index), `移动 ${selected} 关键帧`)
     select(selected, index)
   }
 
@@ -321,23 +324,15 @@ export const SceneCanvas = ({ onDropFiles }: SceneCanvasProps) => {
               )}
               {layers.marks && road && <LaneMarks mesh={road.mesh} colors={colors} />}
 
-              {layers.trajectories &&
-                entities.map((e) => {
-                  const keys = scene?.motions.get(e.name)?.keyframes ?? []
-                  if (keys.length < 2) return null
-                  const active = e.name === selected
-                  return (
-                    <Line
-                      key={`traj-${e.name}`}
-                      points={keys.flatMap((k) => [k.x, k.y])}
-                      stroke={active ? colors.trajectory : colors.trajectoryMuted}
-                      strokeWidth={active ? 2 : 1.5}
-                      strokeScaleEnabled={false}
-                      dash={[8 * px, 5 * px]}
-                      listening={false}
-                    />
-                  )
-                })}
+              {layers.trajectories && (
+                <TrajectoryLines
+                  entities={entities}
+                  motions={scene?.motions}
+                  selected={selected}
+                  colors={colors}
+                  px={px}
+                />
+              )}
 
               {layers.sensors && egoPose && coverage && (
                 <Group
@@ -402,28 +397,21 @@ export const SceneCanvas = ({ onDropFiles }: SceneCanvasProps) => {
               {layers.trajectories &&
                 selected &&
                 selectedMotion &&
-                selectedMotion.keyframes.length >= 2 &&
-                selectedMotion.keyframes.map((k, i) => (
-                  <Circle
-                    key={`key-${i}`}
-                    name="keyframe"
-                    x={k.x}
-                    y={k.y}
-                    radius={(i === selectedKey ? 6 : 4.5) * px}
-                    fill={i === selectedKey ? colors.selected : colors.keyframe}
-                    stroke={colors.trajectory}
-                    strokeWidth={2}
-                    strokeScaleEnabled={false}
-                    hitStrokeWidth={10}
+                selectedMotion.keyframes.length >= 2 && (
+                  <KeyframeHandles
+                    keyframes={selectedMotion.keyframes}
+                    selectedKey={selectedKey}
                     draggable={tool !== 'pan'}
-                    onClick={() => {
+                    colors={colors}
+                    px={px}
+                    onSelect={(i, t) => {
                       select(selected, i)
-                      setUi({ time: k.t })
+                      setUi({ time: t })
                     }}
-                    onDragStart={() => select(selected, i)}
-                    onDragEnd={(ev) => handleKeyDragEnd(i, ev.target)}
+                    onDragStart={(i) => select(selected, i)}
+                    onDragEnd={handleKeyDragEnd}
                   />
-                ))}
+                )}
             </Group>
           </Layer>
 
@@ -447,19 +435,22 @@ export const SceneCanvas = ({ onDropFiles }: SceneCanvasProps) => {
                   </Label>
                 )
               })}
-            {selected &&
+            {layers.trajectories &&
+              selected &&
               selectedMotion &&
               selectedMotion.keyframes.length >= 2 &&
               selectedMotion.keyframes.map((k, i) => {
                 const p = toScreen(k.x, k.y)
+                const isSelected = i === selectedKey
+                const deg = headingToDeg(k.h).toFixed(1)
                 return (
                   <Text
                     key={`kt-${i}`}
                     x={p.x + 7}
                     y={p.y + 6}
-                    text={`${k.t.toFixed(1)}s`}
+                    text={isSelected ? `${k.t.toFixed(1)}s · ${deg}°` : `${k.t.toFixed(1)}s`}
                     fontSize={10}
-                    fill={i === selectedKey ? colors.selected : colors.label}
+                    fill={isSelected ? colors.selected : colors.label}
                   />
                 )
               })}

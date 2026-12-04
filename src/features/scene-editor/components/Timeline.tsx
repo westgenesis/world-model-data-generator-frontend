@@ -109,7 +109,7 @@ export const Timeline = () => {
       message.warning('关键帧时刻须大于 0 且不能与其他关键帧重合')
       return
     }
-    const next: Keyframe[] = keys.map(({ t, x, y }) => ({ t, x, y }))
+    const next: Keyframe[] = keys.map((k) => ({ ...k }))
     next[drag.index] = { ...next[drag.index], t: drag.t }
     commitKeyframes(drag.name, next, `调整 ${drag.name} 关键帧时刻`)
     setUi({ time: drag.t })

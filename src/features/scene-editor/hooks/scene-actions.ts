@@ -7,6 +7,7 @@ import type { EntityDraft, InitPose, Keyframe } from '../core/openscenario/edit'
 import {
   addEntity,
   catalogToInline,
+  clearAffectedHeadings,
   createEmptyScenario,
   removeEntity,
   renameEntity,
@@ -141,9 +142,13 @@ export const commitKeyframes = (name: string, keyframes: Keyframe[], label: stri
   if (!xosc) return
   const sorted = [...keyframes].sort((a, b) => a.t - b.t)
   const first = sorted[0]
-  // 首帧位置未变时不改写初始位置，保留原有的 LanePosition 等写法
+  // 首帧位姿未变时不改写初始位置，保留原有的 LanePosition 等写法
   const syncInit =
-    !!first && (!init || Math.hypot(first.x - init.x, first.y - init.y) > 1e-3 || first.t !== 0)
+    !!first &&
+    (!init ||
+      Math.hypot(first.x - init.x, first.y - init.y) > 1e-3 ||
+      (first.h !== undefined && Math.abs(first.h - init.hdg) > 1e-6) ||
+      first.t !== 0)
   const doc = setKeyframes(xosc.doc, name, sorted, {
     trajectoryIndex: motion?.managed ? undefined : motion?.trajectoryIndex,
     syncInit,
@@ -175,14 +180,25 @@ export const moveEntity = (name: string, x: number, y: number) => {
     keys.length >= 2 ||
     (keys.length === 1 && selectedKey === undefined && autoKey && t > 0 && entity.kind !== 'misc')
   ) {
-    const next: Keyframe[] = keys.map(({ t: kt, x: kx, y: ky }) => ({ t: kt, x: kx, y: ky }))
+    let next: Keyframe[] = keys.map((k) => ({ ...k }))
     const index =
       selectedKey !== undefined && keys[selectedKey]
         ? selectedKey
         : next.findIndex((k) => Math.abs(k.t - t) <= SAME_KEY_WINDOW)
-    if (index >= 0) next[index] = { ...next[index], x: px, y: py }
-    else if (autoKey) next.push({ t, x: px, y: py })
-    else next[0] = { ...next[0], x: px, y: py }
+    let movedIndex: number
+    if (index >= 0) {
+      next[index] = { ...next[index], x: px, y: py }
+      movedIndex = index
+    } else if (autoKey) {
+      const inserted: Keyframe = { t, x: px, y: py }
+      next.push(inserted)
+      next.sort((a, b) => a.t - b.t)
+      movedIndex = next.indexOf(inserted)
+    } else {
+      next[0] = { ...next[0], x: px, y: py }
+      movedIndex = 0
+    }
+    next = clearAffectedHeadings(next, movedIndex)
     commitKeyframes(name, next, `移动 ${name}`)
     return
   }
@@ -206,19 +222,15 @@ export const appendKeyframe = (name: string, x: number, y: number, speed: number
   const hit = snapPoint(x, y)
   const px = hit?.x ?? x
   const py = hit?.y ?? y
-  const keys: Keyframe[] = (motion?.keyframes ?? []).map(({ t, x: kx, y: ky }) => ({
-    t,
-    x: kx,
-    y: ky,
-  }))
-  if (!keys.length && init) keys.push({ t: 0, x: init.x, y: init.y })
+  const keys: Keyframe[] = (motion?.keyframes ?? []).map((k) => ({ ...k }))
+  if (!keys.length && init) keys.push({ t: 0, x: init.x, y: init.y, h: init.hdg })
   const last = keys.at(-1)
   const dist = last ? Math.hypot(px - last.x, py - last.y) : 0
   // 点在上一帧附近（例如点到了目标物自身）时忽略，避免生成重合的关键帧
   if (last && dist < 0.5) return
   const t = last ? snapToFrame(last.t + Math.max(dist / Math.max(speed, 0.1), 1 / fps), fps) : 0
   keys.push({ t, x: px, y: py })
-  commitKeyframes(name, keys, `绘制 ${name} 轨迹`)
+  commitKeyframes(name, clearAffectedHeadings(keys, keys.length - 1), `绘制 ${name} 轨迹`)
   store().setUi({ time: t })
 }
 
@@ -233,9 +245,13 @@ export const deleteKeyframe = (name: string, index: number) => {
   const { motion } = entityInfo(name)
   const keys = motion?.keyframes ?? []
   if (index <= 0 || index >= keys.length) return
-  const next = keys.filter((_, i) => i !== index).map(({ t, x, y }) => ({ t, x, y }))
+  const raw = keys.filter((_, i) => i !== index).map((k) => ({ ...k }))
   const imported = motion?.managed === false && motion.trajectoryIndex !== undefined
-  if (imported && next.length < 2) throw new Error('导入的轨迹至少需要保留两个关键帧')
+  if (imported && raw.length < 2) throw new Error('导入的轨迹至少需要保留两个关键帧')
+  // 删除 index 后，index - 1 处的出边段改变（若删的是末帧，index - 1 变为新末帧）
+  const affected = new Set([index - 1])
+  if (index - 1 === raw.length - 2) affected.add(raw.length - 1)
+  const next = raw.map((k, i) => (affected.has(i) ? { t: k.t, x: k.x, y: k.y } : k))
   commitKeyframes(name, next, `删除 ${name} 关键帧`)
   store().select(name, undefined)
 }
@@ -303,7 +319,7 @@ export const updateInitPose = (name: string, pose: InitPose) => {
   const keys = motion?.keyframes ?? []
   if (keys.length >= 2 && pose.kind === 'world') {
     // 有轨迹时首帧即初始位置，一并更新
-    const next: Keyframe[] = keys.map(({ t, x, y }) => ({ t, x, y }))
+    const next: Keyframe[] = keys.map((k) => ({ ...k }))
     next[0] = { t: 0, x: pose.x, y: pose.y, h: pose.h }
     commitKeyframes(name, next, `修改 ${name} 初始位置`)
     return
