@@ -2,7 +2,6 @@ import { keepPreviousData, queryOptions } from '@tanstack/react-query'
 import { z } from 'zod'
 import { AlertLevel, AlertScope, MessageCategory } from '@/constants/enums'
 import { getJson, sendJson } from '@/lib/http'
-import { resolveEffectiveRuleParams } from './alert-params'
 import { envelope } from './common'
 
 export type {
@@ -17,8 +16,14 @@ export {
   normalizeAlertParamFields,
   resolveEffectiveRuleParams,
   resolveRuleDefaultParams,
+  summarizeRuleCondition,
   validateAlertRuleParams,
 } from './alert-params'
+export {
+  toAlertStrategyCreateInput,
+  toAlertStrategyFormValues,
+  toAlertStrategyUpdateInput,
+} from './alert-strategy-form'
 
 /* --------------------------------- 数据模型 --------------------------------- */
 
@@ -131,6 +136,20 @@ export const alertTypeInfoSchema = z.object({
 /** 内置告警类型 */
 export type AlertTypeInfo = z.infer<typeof alertTypeInfoSchema>
 
+/** 告警策略下拉/模板选项（对应后端 AlertStrategyOption） */
+export const alertStrategyOptionSchema = z.object({
+  strategy_id: z.number().int(),
+  name: z.string(),
+  description: z
+    .string()
+    .nullable()
+    .optional()
+    .transform((v) => v ?? null),
+})
+
+/** 告警策略下拉/模板选项 */
+export type AlertStrategyOption = z.infer<typeof alertStrategyOptionSchema>
+
 /** 告警策略列表项（对应后端 AlertStrategySummaryItem，不带 rules） */
 export const alertStrategySummarySchema = z.object({
   strategy_id: z.number().int(),
@@ -208,8 +227,6 @@ export const alertStrategyFormSchema = z.object({
     .max(128, '策略名称不超过 128 个字符'),
   description: z.string().max(500, '策略描述不超过 500 个字符').default(''),
   scope: z.enum(AlertScope.values, '请选择生效范围'),
-  /** 编辑时可切换启用状态；新建时后端默认启用 */
-  enabled: z.boolean().optional(),
   /** 站内信通知开关（全天候立即投递，不受时段限制） */
   inapp_enabled: z.boolean().default(true),
   /** 邮件通知开关 */
@@ -267,74 +284,14 @@ export interface AlertStrategyUpdateInput {
   rules?: AlertStrategyRuleCreateInput[] | null
 }
 
-/**
- * 将表单值中的规则列表转换为接口请求格式（自动补齐内置类型的 default_params 未改动项）
- * @param rules - 表单中的规则列表
- * @param typeMap - 内置告警类型字典
- * @returns 仅包含 type_code 与 params 的规则数组
- */
-const serializeStrategyRules = (
-  rules: AlertStrategyRuleFormValue[],
-  typeMap?: ReadonlyMap<string, AlertTypeInfo>,
-): AlertStrategyRuleCreateInput[] =>
-  rules.map((rule) => ({
-    type_code: rule.type_code,
-    params: resolveEffectiveRuleParams(typeMap?.get(rule.type_code), rule.params),
-  }))
-
-/**
- * 将表单中的渠道开关与时段转换为后端 AlertChannelSettings
- * @param values - 策略表单值
- * @returns 规范化的渠道配置对象
- */
-const serializeChannelSettings = (
-  values: Pick<AlertStrategyFormValues, 'inapp_enabled' | 'email_enabled' | 'email_windows'>,
-): NormalizedAlertChannelSettings => ({
-  inapp: {
-    enabled: values.inapp_enabled,
-    windows: [],
-  },
-  email: {
-    enabled: values.email_enabled,
-    windows: values.email_enabled ? values.email_windows : [],
-  },
-})
-
-/**
- * 表单值 → 新增告警策略请求体
- * @param values - 校验通过的表单值
- * @param typeMap - 内置告警类型字典
- * @returns 新增请求体
- */
-export const toAlertStrategyCreateInput = (
-  values: AlertStrategyFormValues,
-  typeMap?: ReadonlyMap<string, AlertTypeInfo>,
-): AlertStrategyCreateInput => ({
-  name: values.name.trim(),
-  description: values.description.trim() || null,
-  scope: values.scope,
-  channel_settings: serializeChannelSettings(values),
-  receiver_ids: values.receiver_ids,
-  rules: serializeStrategyRules(values.rules, typeMap),
-})
-
-/**
- * 表单值 → 修改告警策略请求体
- * @param values - 校验通过的表单值
- * @param typeMap - 内置告警类型字典
- * @returns 修改请求体
- */
-export const toAlertStrategyUpdateInput = (
-  values: AlertStrategyFormValues,
-  typeMap?: ReadonlyMap<string, AlertTypeInfo>,
-): AlertStrategyUpdateInput => ({
-  name: values.name.trim(),
-  description: values.description.trim() || null,
-  enabled: values.enabled,
-  channel_settings: serializeChannelSettings(values),
-  receiver_ids: values.receiver_ids,
-  rules: serializeStrategyRules(values.rules, typeMap),
-})
+/** 复制策略模板为指定项目运行时策略请求体（对应后端 AlertStrategyCopyRequest） */
+export interface AlertStrategyCopyInput {
+  project_id: number
+  name?: string | null
+  description?: string | null
+  channel_settings?: NormalizedAlertChannelSettings | null
+  receiver_ids?: number[] | null
+}
 
 /** 告警策略列表查询参数（对应 GET /api/v1/alerts/strategies） */
 export interface AlertStrategyListParams {
@@ -398,6 +355,29 @@ export const alertStrategyDetailQueryOptions = (strategyId: number | undefined, 
     enabled: enabled && strategyId !== undefined,
   })
 
+/** 可选项目策略模板列表查询配置（接口：GET /api/v1/alerts/strategies/templates） */
+export const alertStrategyTemplatesQueryOptions = queryOptions({
+  queryKey: [...ALERTS_QUERY_KEY, 'strategies', 'templates'],
+  queryFn: () =>
+    getJson('v1/alerts/strategies/templates', envelope(z.array(alertStrategyOptionSchema))),
+})
+
+/**
+ * 项目当前告警策略查询配置（接口：GET /api/v1/alerts/projects/{project_id}/strategy）
+ * @param projectId - 项目 ID
+ * @param enabled - 是否启用查询
+ */
+export const projectAlertStrategyQueryOptions = (projectId: number, enabled = true) =>
+  queryOptions({
+    queryKey: [...ALERTS_QUERY_KEY, 'projects', projectId, 'strategy'],
+    queryFn: () =>
+      getJson(
+        `v1/alerts/projects/${projectId}/strategy`,
+        envelope(alertStrategyItemSchema.nullable()),
+      ),
+    enabled: enabled && Number.isInteger(projectId) && projectId > 0,
+  })
+
 /* --------------------------------- 写操作 --------------------------------- */
 
 /**
@@ -426,3 +406,20 @@ export const updateAlertStrategy = (
  */
 export const deleteAlertStrategy = (strategyId: number): Promise<void> =>
   sendJson('delete', `v1/alerts/strategies/${strategyId}`)
+
+/**
+ * 基于策略模板为指定项目生成/覆盖运行时告警策略（接口：POST /api/v1/alerts/strategies/{strategy_id}/copy）
+ * @param templateStrategyId - 策略模板 ID
+ * @param input - 目标项目 ID 及可选覆盖参数
+ * @returns 生成后的项目运行时策略详情
+ */
+export const copyAlertStrategyToProject = (
+  templateStrategyId: number,
+  input: AlertStrategyCopyInput,
+): Promise<AlertStrategyItem> =>
+  sendJson(
+    'post',
+    `v1/alerts/strategies/${templateStrategyId}/copy`,
+    input,
+    envelope(alertStrategyItemSchema),
+  )

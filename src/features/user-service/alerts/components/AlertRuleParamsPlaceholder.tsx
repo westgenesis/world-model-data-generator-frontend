@@ -1,5 +1,5 @@
-import { Checkbox, Form, Input, InputNumber, Select, Switch } from 'antd'
-import { RotateCcw, SlidersHorizontal } from 'lucide-react'
+import { Form, Input, InputNumber, Select, Switch } from 'antd'
+import { CircleCheck, RotateCcw, SlidersHorizontal } from 'lucide-react'
 import type { ReactNode, Ref } from 'react'
 import { useId, useMemo } from 'react'
 import type { AlertParamOptionValue, AlertTypeInfo, NormalizedAlertParamField } from '@/api/alerts'
@@ -8,10 +8,10 @@ import {
   normalizeAlertParamFields,
   resolveEffectiveRuleParams,
   resolveRuleDefaultParams,
+  summarizeRuleCondition,
   validateAlertRuleParams,
 } from '@/api/alerts'
-import { EnumTag } from '@/components/EnumTag'
-import { AlertLevel } from '@/constants/enums'
+import { AlertRuleMultiSelectField } from './AlertRuleMultiSelectField'
 
 export interface AlertRuleParamsPlaceholderProps {
   /** 当前选中的内置告警类型（含 default_params、param_schema 与 state_levels） */
@@ -24,6 +24,8 @@ export interface AlertRuleParamsPlaceholderProps {
   onBlur?: () => void
   /** 是否正在加载内置告警类型定义 */
   loading?: boolean
+  /** 规则卡片收起时隐藏内联条件摘要，避免与折叠摘要重复渲染 */
+  hideSummary?: boolean
   /** 外层 Form.Item 注入的校验提示关联 ID */
   'aria-describedby'?: string
   /** 外层 Form.Item 注入的错误状态标识 */
@@ -43,7 +45,10 @@ interface ParamFieldShellProps {
   children: ReactNode
 }
 
-/** 单控件参数项的统一标签、错误态隔离与底部辅助文案包装 */
+/**
+ * 单控件参数项的统一标签、前置辅助说明与错误态包装：
+ * 辅助说明置于输入框上方，避免下拉浮层或软键盘遮挡填写要求。
+ */
 const ParamFieldShell = ({
   controlId,
   label,
@@ -63,14 +68,16 @@ const ParamFieldShell = ({
         </span>
       )}
     </label>
-    <Form.Item noStyle validateStatus={fieldHasError ? 'error' : ''}>
-      {children}
-    </Form.Item>
     {helperText && (
-      <p id={descId} className="mt-1 text-[11px] leading-relaxed text-fg-3">
+      <p id={descId} className="mb-1.5 text-[11px] leading-relaxed text-fg-3">
         {helperText}
       </p>
     )}
+    <div className="mt-auto">
+      <Form.Item noStyle validateStatus={fieldHasError ? 'error' : ''}>
+        {children}
+      </Form.Item>
+    </div>
   </div>
 )
 
@@ -80,7 +87,7 @@ const buildNumberPlaceholder = (field: NormalizedAlertParamField): string =>
     ? `${field.min} ~ ${field.max}`
     : `请输入${field.label}`
 
-/** 拼接数值型字段底部的持久化辅助说明（含数值区间约束，避免仅依赖 placeholder） */
+/** 拼接数值型字段的持久化辅助说明（含数值区间约束，避免仅依赖 placeholder） */
 const buildNumberHelperText = (field: NormalizedAlertParamField): string | undefined => {
   const rangeHint =
     field.min !== undefined && field.max !== undefined
@@ -94,7 +101,7 @@ const buildNumberHelperText = (field: NormalizedAlertParamField): string | undef
   return field.description ? `${field.description}（${rangeHint}）` : rangeHint
 }
 
-/** 合并字段自身说明 ID 与外层 Form.Item 错误提示 ID */
+/** 合并字段自身说明 ID 与外层 Form.Item 错误提示 ID（仅在字段处于无效态时关联错误 ID） */
 const mergeDescribedBy = (
   descId: string | undefined,
   fieldHasError: boolean,
@@ -104,9 +111,7 @@ const mergeDescribedBy = (
 
 /**
  * 告警规则参数动态配置组件：
- * 基于 `/api/v1/alerts/types` 返回的 `param_schema`、`default_params` 与 `state_levels` 渲染可交互表单控件，
- * 支持多选触发状态（含状态告警级别标签）、比较运算符下拉、数值阈值、布尔开关与标签列表等规则参数配置。
- * @param props - 告警类型元数据及受控 value / onChange
+ * 基于 `/api/v1/alerts/types` 返回的 `param_schema`、`default_params` 与 `state_levels` 渲染可交互表单控件。
  */
 export const AlertRuleParamsPlaceholder = ({
   alertType,
@@ -114,6 +119,7 @@ export const AlertRuleParamsPlaceholder = ({
   onChange,
   onBlur,
   loading = false,
+  hideSummary = false,
   'aria-describedby': formErrorDescribedBy,
   'aria-invalid': ariaInvalid,
   ref,
@@ -134,15 +140,28 @@ export const AlertRuleParamsPlaceholder = ({
     return new Map(issues.map((issue) => [issue.key, issue.message]))
   }, [hasFormError, alertType, value])
 
+  const conditionSummary = useMemo(
+    () => summarizeRuleCondition(alertType, value),
+    [alertType, value],
+  )
+
   const hasUnmatchedFallback = !alertType && value !== undefined && Object.keys(value).length > 0
 
   if (!alertType && !hasUnmatchedFallback) {
     return (
       <div
         ref={ref}
-        className="rounded-lg border border-dashed border-line bg-sunken px-3 py-2.5 text-xs text-fg-3"
+        className="flex items-center gap-2 rounded-xl border border-dashed border-line bg-sunken/60 px-3.5 py-3 text-xs text-fg-3"
       >
-        {loading ? '正在加载规则参数配置…' : '选择告警规则后即可配置触发条件与阈值参数。'}
+        <SlidersHorizontal
+          size={14}
+          strokeWidth={1.75}
+          className="shrink-0 text-fg-3"
+          aria-hidden
+        />
+        <span>
+          {loading ? '正在加载规则参数配置…' : '选择告警规则后即可配置触发条件与阈值参数。'}
+        </span>
       </div>
     )
   }
@@ -151,9 +170,10 @@ export const AlertRuleParamsPlaceholder = ({
     return (
       <div
         ref={ref}
-        className="rounded-lg border border-line bg-sunken px-3 py-2.5 text-xs text-fg-3"
+        className="flex items-center gap-2 rounded-xl border border-line bg-sunken/60 px-3.5 py-2.5 text-xs text-fg-2"
       >
-        该规则无额外可配置参数，满足事件条件时直接触发。
+        <CircleCheck size={14} strokeWidth={1.75} className="shrink-0 text-success" aria-hidden />
+        <span>该规则无额外可配置参数，满足事件条件时直接触发。</span>
       </div>
     )
   }
@@ -195,28 +215,42 @@ export const AlertRuleParamsPlaceholder = ({
   const singleFieldSpanClass = fields.length === 1 ? 'sm:col-span-2' : ''
 
   return (
-    <div ref={ref} className="rounded-lg border border-line bg-sunken p-3">
-      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-fg-2">
-          <SlidersHorizontal size={13} strokeWidth={1.75} aria-hidden />
-          规则参数配置
-        </span>
+    <div ref={ref} className="rounded-xl border border-line bg-sunken/65 p-3.5">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-line/80 pb-2.5">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-fg-2">
+            <SlidersHorizontal size={13} strokeWidth={1.75} className="text-primary" aria-hidden />
+            规则参数配置
+          </span>
+          {alertType && !hasFormError && !hideSummary && (
+            <span className="max-w-full truncate rounded-md border border-line bg-card px-2 py-0.5 text-[11px] text-fg-2">
+              {conditionSummary}
+            </span>
+          )}
+        </div>
         {alertType &&
           (isModified ? (
-            <button
-              type="button"
-              onClick={handleResetDefaults}
-              className="inline-flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium text-primary transition-colors hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-            >
-              <RotateCcw size={12} strokeWidth={1.75} aria-hidden />
-              恢复默认
-            </button>
+            <div className="flex items-center gap-1.5">
+              <span className="rounded-full bg-primary-soft px-2 py-0.5 text-[11px] font-medium text-primary">
+                已自定义
+              </span>
+              <button
+                type="button"
+                onClick={handleResetDefaults}
+                className="inline-flex min-h-6 cursor-pointer items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium text-primary transition-colors hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              >
+                <RotateCcw size={12} strokeWidth={1.75} aria-hidden />
+                恢复默认
+              </button>
+            </div>
           ) : (
-            <span className="rounded-full bg-card px-2 py-0.5 text-[11px] text-fg-3">默认参数</span>
+            <span className="rounded-full border border-line bg-card px-2.5 py-0.5 text-[11px] text-fg-3">
+              默认参数
+            </span>
           ))}
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
         {fields.map((field) => {
           const controlId = `${baseId}-${field.key}`
           const rawVal = effectiveParams[field.key]
@@ -226,64 +260,23 @@ export const AlertRuleParamsPlaceholder = ({
             const descId = field.description ? `${controlId}-desc` : undefined
             const selectedList = Array.isArray(rawVal) ? rawVal : []
             return (
-              <fieldset
+              <AlertRuleMultiSelectField
                 key={field.key}
-                aria-describedby={mergeDescribedBy(descId, fieldHasError, formErrorDescribedBy)}
-                aria-invalid={fieldHasError || undefined}
-                className="m-0 min-w-0 border-0 p-0 sm:col-span-2"
-              >
-                <legend className="mb-1 block w-full p-0 text-xs font-medium text-fg">
-                  {field.label}
-                  {field.required && (
-                    <span aria-hidden="true" className="ms-0.5 text-danger">
-                      *
-                    </span>
-                  )}
-                </legend>
-                {field.description && (
-                  <p id={descId} className="mb-2 text-[11px] leading-relaxed text-fg-3">
-                    {field.description}
-                  </p>
-                )}
-                <Form.Item noStyle validateStatus={fieldHasError ? 'error' : ''}>
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    {field.options.map((opt) => {
-                      const checked = selectedList.includes(opt.value)
-                      const stateLevel = alertType?.state_levels?.[String(opt.value)]
-                      return (
-                        <label
-                          key={String(opt.value)}
-                          className={`flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2 transition-colors ${
-                            fieldHasError
-                              ? 'border-danger bg-card'
-                              : checked
-                                ? 'border-primary/50 bg-card shadow-2xs'
-                                : 'border-line bg-card/70 hover:border-line-strong hover:bg-card'
-                          }`}
-                        >
-                          <Checkbox
-                            checked={checked}
-                            className="mt-0.5"
-                            onChange={(e) => handleToggleOption(field, opt.value, e.target.checked)}
-                            onBlur={() => onBlur?.()}
-                          />
-                          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                            <span className="flex flex-wrap items-center justify-between gap-1.5">
-                              <span className="text-xs font-medium text-fg">{opt.label}</span>
-                              {stateLevel && <EnumTag enumDef={AlertLevel} value={stateLevel} />}
-                            </span>
-                            {opt.description && (
-                              <span className="text-[11px] leading-snug text-fg-3">
-                                {opt.description}
-                              </span>
-                            )}
-                          </span>
-                        </label>
-                      )
-                    })}
-                  </div>
-                </Form.Item>
-              </fieldset>
+                controlId={controlId}
+                field={field}
+                alertType={alertType}
+                selectedList={selectedList}
+                fieldHasError={fieldHasError}
+                describedBy={mergeDescribedBy(descId, fieldHasError, formErrorDescribedBy)}
+                onToggleOption={(optVal, checked) => handleToggleOption(field, optVal, checked)}
+                onSelectAll={() =>
+                  updateParam(
+                    field.key,
+                    field.options.map((opt) => opt.value),
+                  )
+                }
+                onBlur={onBlur}
+              />
             )
           }
 
@@ -392,7 +385,7 @@ export const AlertRuleParamsPlaceholder = ({
             return (
               <div
                 key={field.key}
-                className={`flex min-w-0 items-center justify-between gap-3 rounded-lg border border-line bg-card px-3 py-2 ${singleFieldSpanClass}`}
+                className={`flex min-w-0 items-center justify-between gap-3 rounded-xl border border-line bg-card px-3.5 py-2.5 ${singleFieldSpanClass}`}
               >
                 <div className="min-w-0">
                   <label

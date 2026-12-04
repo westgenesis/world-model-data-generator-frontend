@@ -398,3 +398,68 @@ export const validateAlertRuleParams = (
 
   return issues
 }
+
+/**
+ * 生成可读性强的单条规则触发条件摘要（用于参数面板实时预览及规则卡片折叠态展示）
+ * @param alertType - 内置告警类型元数据
+ * @param params - 当前规则参数
+ */
+export const summarizeRuleCondition = (
+  alertType?: AlertTypeInfo,
+  params?: Record<string, unknown>,
+): string => {
+  if (!alertType) return '待选择告警规则'
+  const fields = normalizeAlertParamFields(alertType, params)
+  if (fields.length === 0) return '满足事件条件时立即触发'
+
+  const effective = resolveEffectiveRuleParams(alertType, params)
+  const operatorField = fields.find((f) => f.key === 'operator' && f.kind === 'select')
+  const thresholdField = fields.find(
+    (f) => f.key === 'threshold' && (f.kind === 'number' || f.kind === 'integer'),
+  )
+
+  if (operatorField && thresholdField && fields.length === 2) {
+    const opVal = effective.operator
+    const thVal = effective.threshold
+    if (
+      (typeof opVal === 'string' || typeof opVal === 'number') &&
+      typeof thVal === 'number' &&
+      Number.isFinite(thVal)
+    ) {
+      return `当前值 ${String(opVal)} ${thVal}${thresholdField.unit ?? ''} 时触发`
+    }
+  }
+
+  const parts: string[] = []
+  for (const field of fields) {
+    const val = effective[field.key]
+    if (field.kind === 'multi_select') {
+      const list = Array.isArray(val) ? val : []
+      if (list.length === 0) {
+        parts.push(`${field.label}：未选择`)
+      } else {
+        const labels = list.map(
+          (item) => field.options.find((opt) => opt.value === item)?.label ?? String(item),
+        )
+        const preview =
+          labels.length > 3
+            ? `${labels.slice(0, 3).join('、')} 等 ${labels.length} 项`
+            : labels.join('、')
+        parts.push(`${field.label}：${preview}`)
+      }
+    } else if (field.kind === 'select') {
+      const matched = field.options.find((opt) => opt.value === val)
+      if (matched) parts.push(`${field.label}：${matched.label}`)
+    } else if ((field.kind === 'number' || field.kind === 'integer') && typeof val === 'number') {
+      parts.push(`${field.label}：${val}${field.unit ?? ''}`)
+    } else if (field.kind === 'boolean' && typeof val === 'boolean') {
+      parts.push(`${field.label}：${val ? '是' : '否'}`)
+    } else if (field.kind === 'tags' && Array.isArray(val) && val.length > 0) {
+      parts.push(`${field.label}：${val.join('、')}`)
+    } else if (field.kind === 'text' && typeof val === 'string' && val.trim()) {
+      parts.push(`${field.label}：${val.trim()}`)
+    }
+  }
+
+  return parts.length > 0 ? parts.join(' · ') : '请完善触发条件参数'
+}

@@ -3,7 +3,6 @@ import { Button, Table, Tag } from 'antd'
 import type { AlertStrategySummary } from '@/api/alerts'
 import { EnumTag } from '@/components/EnumTag'
 import { AlertScope, AlertStrategyStatus } from '@/constants/enums'
-import { TONE_TAG_COLOR } from '@/constants/tone'
 import { EMPTY_TEXT, formatDateTime, formatNumber } from '@/lib/format'
 
 interface AlertStrategyTableProps {
@@ -48,36 +47,12 @@ const renderChannels = (strategy: AlertStrategySummary) => {
 }
 
 /**
- * 渲染策略形态与所属项目说明
- * @param strategy - 策略列表项
- * @param projectNameMap - 项目名称字典
- */
-const renderStrategyKind = (
-  strategy: AlertStrategySummary,
-  projectNameMap: ReadonlyMap<number, string>,
-) => {
-  if (strategy.is_template) {
-    return (
-      <Tag variant="filled" color={TONE_TAG_COLOR.warning} className="me-0">
-        项目模板
-      </Tag>
-    )
-  }
-  if (strategy.project_id !== null) {
-    const projectName = projectNameMap.get(strategy.project_id) ?? `项目 #${strategy.project_id}`
-    return <span className="truncate text-fg-2">{projectName}</span>
-  }
-  return <span className="text-fg-3">平台运行策略</span>
-}
-
-/**
  * 告警策略列表表格（数据对应 GET /api/v1/alerts/strategies）
  * @param props - 策略数组、加载态与行操作回调
  */
 export const AlertStrategyTable = ({
   data,
   loading,
-  projectNameMap,
   onEdit,
   onToggleEnabled,
   onDelete,
@@ -90,9 +65,6 @@ export const AlertStrategyTable = ({
         <div className="flex flex-col">
           <div className="flex items-center gap-2">
             <span className="font-medium text-fg">{strategy.name}</span>
-            <span className="rounded bg-sunken px-1.5 py-0.5 font-mono text-[11px] text-fg-3">
-              v{strategy.version}
-            </span>
           </div>
           {strategy.description && (
             <span
@@ -112,12 +84,6 @@ export const AlertStrategyTable = ({
       render: (scope: AlertStrategySummary['scope']) => (
         <EnumTag enumDef={AlertScope} value={scope} />
       ),
-    },
-    {
-      title: '策略形态 / 归属',
-      key: 'kind',
-      width: 160,
-      render: (_, strategy) => renderStrategyKind(strategy, projectNameMap),
     },
     {
       title: '通知渠道',

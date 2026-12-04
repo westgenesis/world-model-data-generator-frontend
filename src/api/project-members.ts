@@ -124,6 +124,26 @@ export const projectMemberListQueryOptions = (projectId: number, params: Project
     placeholderData: keepPreviousData,
   })
 
+/**
+ * 项目成员下拉候选查询配置（供项目告警策略配置等场景按项目成员范围检索选择）
+ * @param projectId - 项目 ID
+ * @param keyword - 姓名或账号搜索词
+ * @param size - 单次候选条数上限（后端最大 100）
+ */
+export const projectMemberOptionQueryOptions = (projectId: number, keyword = '', size = 100) => {
+  const trimmed = keyword.trim()
+  return queryOptions({
+    queryKey: [...projectMemberQueryKey(projectId), 'options', trimmed, size],
+    queryFn: () =>
+      getJson(`v1/projects/${projectId}/members`, envelope(pagedSchema(projectMemberSchema)), {
+        keyword: trimmed || undefined,
+        page: 1,
+        size,
+      }),
+    placeholderData: keepPreviousData,
+  })
+}
+
 /* --------------------------------- 写操作 --------------------------------- */
 
 /**

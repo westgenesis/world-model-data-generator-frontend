@@ -1,11 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
-import { Alert, Button, Form, Input, Radio, Select, Skeleton, Switch } from 'antd'
-import { Plus, Trash2 } from 'lucide-react'
-import { useEffect, useMemo } from 'react'
+import { Alert, Button, Form, Skeleton } from 'antd'
+import { BellRing, FileText, ShieldCheck, Siren } from 'lucide-react'
+import { useEffect, useId, useMemo } from 'react'
 import type {
   AlertStrategyFormValues,
   AlertStrategyItem,
-  AlertStrategyRuleFormValue,
   AlertStrategySummary,
   AlertTypeInfo,
 } from '@/api/alerts'
@@ -13,20 +12,18 @@ import {
   ALERTS_QUERY_KEY,
   alertStrategyDetailQueryOptions,
   alertStrategyFormSchema,
-  alertTimeWindowSchema,
   alertTypesQueryOptions,
   createAlertStrategy,
   toAlertStrategyCreateInput,
+  toAlertStrategyFormValues,
   toAlertStrategyUpdateInput,
   updateAlertStrategy,
 } from '@/api/alerts'
 import { FormDrawer } from '@/components/FormDrawer'
 import { AlertScope } from '@/constants/enums'
-import { UserMultiSelect } from '@/features/user-service/components/UserMultiSelect'
 import { useActionMutation } from '@/hooks/use-action-mutation'
-import { zodRule } from '@/lib/form'
 import { getErrorMessage } from '@/lib/http'
-import { AlertStrategyRulesSection } from './AlertStrategyRulesSection'
+import { AlertStrategyFormFields } from './AlertStrategyFormFields'
 
 interface AlertStrategyFormDrawerProps {
   open: boolean
@@ -34,17 +31,6 @@ interface AlertStrategyFormDrawerProps {
   strategy?: AlertStrategySummary
   onClose: () => void
 }
-
-/** ISO 星期选项（1=周一，7=周日） */
-const WEEKDAY_OPTIONS = [
-  { value: 1, label: '周一' },
-  { value: 2, label: '周二' },
-  { value: 3, label: '周三' },
-  { value: 4, label: '周四' },
-  { value: 5, label: '周五' },
-  { value: 6, label: '周六' },
-  { value: 7, label: '周日' },
-]
 
 /** 新建告警策略表单默认值 */
 const CREATE_DEFAULTS: AlertStrategyFormValues = {
@@ -59,41 +45,6 @@ const CREATE_DEFAULTS: AlertStrategyFormValues = {
 }
 
 /**
- * 将接口时间规范为 HH:mm（后端可能返回 HH:mm:ss）
- * @param value - 原始时间字符串
- */
-const toHourMinute = (value: string) => value.slice(0, 5)
-
-/**
- * 将策略摘要或详情转换为表单初始值
- * @param source - 策略摘要或详情对象
- * @returns 表单值
- */
-const toFormValues = (
-  source: AlertStrategySummary | AlertStrategyItem,
-): AlertStrategyFormValues => ({
-  name: source.name,
-  description: source.description ?? '',
-  scope: source.scope,
-  enabled: source.enabled,
-  inapp_enabled: Boolean(source.channel_settings.inapp?.enabled),
-  email_enabled: Boolean(source.channel_settings.email?.enabled),
-  email_windows: (source.channel_settings.email?.windows ?? []).map((w) => ({
-    weekdays: w.weekdays,
-    start: toHourMinute(w.start),
-    end: toHourMinute(w.end),
-  })),
-  receiver_ids: source.receiver_ids,
-  rules:
-    'rules' in source
-      ? source.rules.map((rule) => ({
-          type_code: rule.type_code,
-          params: rule.params,
-        }))
-      : [],
-})
-
-/**
  * 新增 / 编辑告警策略抽屉（接口：POST /api/v1/alerts/strategies、PUT /api/v1/alerts/strategies/{strategy_id}）
  * @param props - 打开状态、编辑目标与关闭回调
  */
@@ -103,8 +54,17 @@ export const AlertStrategyFormDrawer = ({
   onClose,
 }: AlertStrategyFormDrawerProps) => {
   const isEdit = Boolean(strategy)
-  const shape = alertStrategyFormSchema.shape
   const [form] = Form.useForm<AlertStrategyFormValues>()
+
+  const baseDomId = useId()
+  const sectionIds = useMemo(
+    () => ({
+      basic: `${baseDomId}-basic`,
+      rules: `${baseDomId}-rules`,
+      channels: `${baseDomId}-channels`,
+    }),
+    [baseDomId],
+  )
 
   const typesQuery = useQuery({
     ...alertTypesQueryOptions,
@@ -122,19 +82,21 @@ export const AlertStrategyFormDrawer = ({
 
   const watchedScope = Form.useWatch('scope', form)
   const currentScope = watchedScope ?? strategy?.scope ?? 'platform'
+  const isTemplate = strategy ? strategy.is_template : currentScope === 'project'
+  const watchedInappEnabled = Form.useWatch('inapp_enabled', form)
+  const inappEnabled =
+    watchedInappEnabled ?? (strategy ? Boolean(strategy.channel_settings.inapp?.enabled) : true)
   const watchedEmailEnabled = Form.useWatch('email_enabled', form)
   const emailEnabled = watchedEmailEnabled ?? Boolean(strategy?.channel_settings.email?.enabled)
-
-  /** 当前生效范围下的可选内置告警规则 */
-  const scopedAlertTypes = useMemo(
-    () => alertTypes.filter((item) => item.scope === currentScope),
-    [alertTypes, currentScope],
-  )
+  const watchedReceivers = Form.useWatch('receiver_ids', form)
+  const receiverCount = watchedReceivers?.length ?? 0
+  const watchedRules = Form.useWatch('rules', form)
+  const ruleCount = watchedRules?.length ?? 0
 
   /** 表单初始值：编辑态优先取策略详情，详情未返回时先用列表摘要兜底 */
   const initialValues = useMemo(() => {
     if (!strategy) return CREATE_DEFAULTS
-    return toFormValues(detailQuery.data ?? strategy)
+    return toAlertStrategyFormValues(detailQuery.data ?? strategy)
   }, [strategy, detailQuery.data])
 
   /**
@@ -153,7 +115,7 @@ export const AlertStrategyFormDrawer = ({
       return strategy
         ? updateAlertStrategy(
             strategy.strategy_id,
-            toAlertStrategyUpdateInput(parsed, alertTypeMap),
+            toAlertStrategyUpdateInput(parsed, alertTypeMap, { isTemplate: strategy.is_template }),
           )
         : createAlertStrategy(toAlertStrategyCreateInput(parsed, alertTypeMap))
     },
@@ -162,38 +124,71 @@ export const AlertStrategyFormDrawer = ({
     onSuccess: onClose,
   })
 
-  /** 切换生效范围时移除不属于新范围的已选规则 */
-  const handleScopeChange = (nextScope: AlertScope) => {
-    const currentRules: AlertStrategyRuleFormValue[] = form.getFieldValue('rules') ?? []
-    if (currentRules.length === 0) return
-    const filtered = currentRules.filter((rule) => {
-      if (!rule?.type_code) return true
-      const info = alertTypeMap.get(rule.type_code)
-      return !info || info.scope === nextScope
-    })
-    if (filtered.length !== currentRules.length) {
-      form.setFieldValue('rules', filtered)
-    }
+  /** 平滑滚动定位到抽屉内指定配置分区 */
+  const scrollToSection = (targetId: string) => {
+    document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
-  /** 生效范围说明文案 */
-  const scopeExtra = isEdit
-    ? strategy?.is_template
-      ? '生效范围创建后不可修改（当前为项目策略模板）。'
-      : strategy?.project_id
-        ? '生效范围创建后不可修改（当前为项目运行时策略）。'
-        : '生效范围创建后不可修改（当前为平台运行时策略）。'
-    : currentScope === 'platform'
-      ? '新建平台级运行时策略，保存后对全平台告警事件生效。'
-      : '新建项目策略模板，供各项目复制并生成项目专属运行时策略。'
+  const activeChannelLabels = [inappEnabled ? '站内信' : null, emailEnabled ? '邮件' : null].filter(
+    Boolean,
+  ) as string[]
 
   const isDetailLoading = isEdit && detailQuery.isPending
   const isDetailError = isEdit && detailQuery.isError
 
+  const drawerTitle = (
+    <div className="flex min-w-0 items-center gap-2.5">
+      <span
+        aria-hidden="true"
+        className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary"
+      >
+        <ShieldCheck size={17} strokeWidth={1.85} />
+      </span>
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="truncate text-[15px] font-semibold text-fg">
+            {isEdit ? `编辑告警策略 · ${strategy?.name ?? ''}` : '新增告警策略'}
+          </span>
+          {isEdit && strategy && (
+            <span className="rounded bg-sunken px-1.5 py-0.5 font-mono text-[11px] font-normal text-fg-3">
+              v{strategy.version}
+            </span>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+
+  const footerSummary = (
+    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+      <span className="inline-flex items-center gap-1.5">
+        <span
+          aria-hidden="true"
+          className={`size-1.5 rounded-full ${ruleCount > 0 ? 'bg-success' : 'bg-warning'}`}
+        />
+        <span className="tabular-nums">规则 {ruleCount} 条</span>
+      </span>
+      <span aria-hidden="true" className="text-line-strong">
+        ·
+      </span>
+      <span>
+        {activeChannelLabels.length > 0 ? activeChannelLabels.join(' + ') : '未开启通知渠道'}
+      </span>
+      {!isTemplate && receiverCount > 0 && (
+        <>
+          <span aria-hidden="true" className="text-line-strong">
+            ·
+          </span>
+          <span className="tabular-nums">接收人 {receiverCount} 人</span>
+        </>
+      )}
+    </div>
+  )
+
   return (
     <FormDrawer<AlertStrategyFormValues>
       open={open}
-      title={isEdit ? `编辑告警策略 · ${strategy?.name ?? ''}` : '新增告警策略'}
+      title={drawerTitle}
       onClose={onClose}
       form={form}
       initialValues={initialValues}
@@ -201,12 +196,75 @@ export const AlertStrategyFormDrawer = ({
       submitting={mutation.isPending}
       submitText={isEdit ? '保存' : '创建'}
       submitDisabled={isDetailLoading || isDetailError}
+      footerExtra={footerSummary}
+      formClassName="flex flex-col gap-4"
       preserve
-      width={680}
+      width={760}
       header={
-        <>
+        <div className="mb-4 flex flex-col gap-3">
+          <nav
+            aria-label="策略配置分区"
+            className="grid grid-cols-3 gap-2 rounded-xl border border-line bg-sunken/70 p-1.5"
+          >
+            <button
+              type="button"
+              onClick={() => scrollToSection(sectionIds.basic)}
+              className="flex cursor-pointer items-center justify-between gap-1.5 rounded-lg bg-card px-3 py-2 text-start shadow-2xs transition-colors hover:border-primary/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
+              <span className="inline-flex min-w-0 items-center gap-1.5 text-xs font-medium text-fg">
+                <FileText
+                  size={13}
+                  strokeWidth={1.75}
+                  className="shrink-0 text-primary"
+                  aria-hidden
+                />
+                <span className="truncate">1. 基础信息</span>
+              </span>
+              <span className="hidden shrink-0 rounded bg-sunken px-1.5 py-0.5 text-[11px] text-fg-3 sm:inline">
+                {AlertScope.getLabel(currentScope)}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => scrollToSection(sectionIds.rules)}
+              className="flex cursor-pointer items-center justify-between gap-1.5 rounded-lg bg-card px-3 py-2 text-start shadow-2xs transition-colors hover:border-primary/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
+              <span className="inline-flex min-w-0 items-center gap-1.5 text-xs font-medium text-fg">
+                <Siren size={13} strokeWidth={1.75} className="shrink-0 text-primary" aria-hidden />
+                <span className="truncate">2. 告警规则</span>
+              </span>
+              <span
+                className={`hidden shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium tabular-nums sm:inline ${
+                  ruleCount > 0 ? 'bg-primary-soft text-primary' : 'bg-warning-soft text-warning'
+                }`}
+              >
+                {ruleCount} 条
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => scrollToSection(sectionIds.channels)}
+              className="flex cursor-pointer items-center justify-between gap-1.5 rounded-lg bg-card px-3 py-2 text-start shadow-2xs transition-colors hover:border-primary/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
+              <span className="inline-flex min-w-0 items-center gap-1.5 text-xs font-medium text-fg">
+                <BellRing
+                  size={13}
+                  strokeWidth={1.75}
+                  className="shrink-0 text-primary"
+                  aria-hidden
+                />
+                <span className="truncate">3. 通知投递</span>
+              </span>
+              <span className="hidden shrink-0 rounded bg-sunken px-1.5 py-0.5 text-[11px] text-fg-3 tabular-nums sm:inline">
+                {activeChannelLabels.length} 渠道
+              </span>
+            </button>
+          </nav>
+
           {isDetailLoading && (
-            <div className="mb-4 rounded-lg border border-line bg-sunken px-4 py-3">
+            <div className="rounded-xl border border-line bg-sunken px-4 py-3">
               <Skeleton active title={false} paragraph={{ rows: 2 }} />
             </div>
           )}
@@ -214,7 +272,6 @@ export const AlertStrategyFormDrawer = ({
             <Alert
               type="error"
               showIcon
-              className="mb-4"
               title={getErrorMessage(detailQuery.error, '告警策略详情加载失败')}
               action={
                 <Button size="small" htmlType="button" onClick={() => void detailQuery.refetch()}>
@@ -227,7 +284,6 @@ export const AlertStrategyFormDrawer = ({
             <Alert
               type="warning"
               showIcon
-              className="mb-4"
               title={getErrorMessage(typesQuery.error, '内置告警规则列表加载失败')}
               action={
                 <Button size="small" htmlType="button" onClick={() => void typesQuery.refetch()}>
@@ -236,180 +292,17 @@ export const AlertStrategyFormDrawer = ({
               }
             />
           )}
-        </>
+        </div>
       }
     >
-      <Form.Item
-        name="name"
-        label="策略名称"
-        required
-        rules={[zodRule(shape.name)]}
-        className="sm:col-span-2"
-      >
-        <Input placeholder="例如：平台安全基线告警策略" maxLength={128} showCount />
-      </Form.Item>
-
-      <Form.Item
-        name="scope"
-        label="生效范围"
-        required
-        rules={[zodRule(shape.scope)]}
-        extra={scopeExtra}
-        className={isEdit ? '' : 'sm:col-span-2'}
-      >
-        <Radio.Group
-          disabled={isEdit}
-          options={AlertScope.options}
-          onChange={(e) => handleScopeChange(e.target.value as AlertScope)}
-        />
-      </Form.Item>
-
-      {isEdit && (
-        <Form.Item name="enabled" label="策略状态">
-          <Radio.Group
-            options={[
-              { value: true, label: '启用' },
-              { value: false, label: '停用' },
-            ]}
-          />
-        </Form.Item>
-      )}
-
-      <Form.Item
-        name="description"
-        label="策略描述"
-        rules={[zodRule(shape.description)]}
-        className="sm:col-span-2"
-      >
-        <Input.TextArea
-          rows={2}
-          placeholder="说明该策略的适用场景与处置职责（选填）"
-          maxLength={500}
-          showCount
-        />
-      </Form.Item>
-
-      {/* 通知渠道与接收人 */}
-      <div className="mb-3 border-t border-line pt-4 sm:col-span-2">
-        <h3 className="text-[13px] font-semibold text-fg">通知渠道与接收人</h3>
-        <p className="mt-0.5 text-xs text-fg-3">
-          配置告警触发后的投递渠道及默认接收人；站内信不受时段限制，始终立即投递。
-        </p>
-      </div>
-
-      <Form.Item
-        name="inapp_enabled"
-        label="站内信通知"
-        valuePropName="checked"
-        extra="全天候立即投递至消息中心"
-      >
-        <Switch checkedChildren="开启" unCheckedChildren="关闭" />
-      </Form.Item>
-
-      <Form.Item
-        name="email_enabled"
-        label="邮件通知"
-        valuePropName="checked"
-        extra="未配置接收时段时默认全天可收"
-      >
-        <Switch checkedChildren="开启" unCheckedChildren="关闭" />
-      </Form.Item>
-
-      {emailEnabled && (
-        <div className="mb-4 rounded-xl border border-line bg-sunken p-3.5 sm:col-span-2">
-          <Form.List name="email_windows">
-            {(fields, { add, remove }) => (
-              <div className="flex flex-col gap-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <div className="text-xs font-medium text-fg-2">邮件可接收时段</div>
-                    <div className="text-[11px] text-fg-3">
-                      留空表示全天可接收；最多可添加 10 个时段
-                    </div>
-                  </div>
-                  <Button
-                    size="small"
-                    htmlType="button"
-                    disabled={fields.length >= 10}
-                    icon={<Plus size={14} strokeWidth={1.75} aria-hidden />}
-                    onClick={() => add({ weekdays: [1, 2, 3, 4, 5], start: '09:00', end: '18:00' })}
-                  >
-                    添加时段
-                  </Button>
-                </div>
-
-                {fields.map((field) => (
-                  <div
-                    key={field.key}
-                    className="grid grid-cols-1 items-start gap-2 rounded-lg border border-line bg-card p-2.5 sm:grid-cols-[minmax(0,1fr)_112px_112px_auto]"
-                  >
-                    <Form.Item
-                      name={[field.name, 'weekdays']}
-                      label="星期"
-                      required
-                      rules={[zodRule(alertTimeWindowSchema.shape.weekdays)]}
-                      className="mb-0"
-                    >
-                      <Select
-                        mode="multiple"
-                        maxTagCount="responsive"
-                        placeholder="选择星期"
-                        options={WEEKDAY_OPTIONS}
-                      />
-                    </Form.Item>
-                    <Form.Item
-                      name={[field.name, 'start']}
-                      label="开始时间"
-                      required
-                      rules={[zodRule(alertTimeWindowSchema.shape.start)]}
-                      className="mb-0"
-                    >
-                      <Input type="time" />
-                    </Form.Item>
-                    <Form.Item
-                      name={[field.name, 'end']}
-                      label="结束时间"
-                      required
-                      rules={[zodRule(alertTimeWindowSchema.shape.end)]}
-                      className="mb-0"
-                    >
-                      <Input type="time" />
-                    </Form.Item>
-                    <div className="flex sm:pt-7">
-                      <Button
-                        type="text"
-                        danger
-                        size="small"
-                        htmlType="button"
-                        aria-label="删除接收时段"
-                        title="删除接收时段"
-                        icon={<Trash2 size={15} strokeWidth={1.75} aria-hidden />}
-                        onClick={() => remove(field.name)}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </Form.List>
-        </div>
-      )}
-
-      <Form.Item
-        name="receiver_ids"
-        label="通知接收人"
-        rules={[zodRule(shape.receiver_ids)]}
-        className="sm:col-span-2"
-        extra="按姓名或账号搜索选择接收告警通知的用户（最多 200 人）。"
-      >
-        <UserMultiSelect enabled={open} allowClear placeholder="搜索并选择接收人（选填）" />
-      </Form.Item>
-
-      <AlertStrategyRulesSection
+      <AlertStrategyFormFields
         form={form}
-        scopedAlertTypes={scopedAlertTypes}
+        strategy={detailQuery.data ?? strategy}
+        alertTypes={alertTypes}
         alertTypeMap={alertTypeMap}
         typesLoading={typesQuery.isFetching}
+        userSelectEnabled={open}
+        sectionIds={sectionIds}
       />
     </FormDrawer>
   )

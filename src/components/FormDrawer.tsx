@@ -27,6 +27,10 @@ interface FormDrawerProps<V> {
   header?: ReactNode
   /** 表单后的提示等内容 */
   footer?: ReactNode
+  /** 抽屉底栏左侧附加信息（如实时配置摘要） */
+  footerExtra?: ReactNode
+  /** 自定义表单容器类名（默认两列网格） */
+  formClassName?: string
   /** 抽屉关闭后是否保留字段值（含 Form.List 子项），默认不保留 */
   preserve?: boolean
   /** 表单项；默认两列网格，整行项加 `sm:col-span-2` */
@@ -34,7 +38,7 @@ interface FormDrawerProps<V> {
 }
 
 /**
- * 表单抽屉：统一的标题、底部「取消 / 保存」按钮与两列表单布局。
+ * 表单抽屉：统一的标题、底部「取消 / 保存」按钮与表单布局。
  * 关闭时销毁表单，重新打开以 initialValues 为准。
  * @param props - 抽屉与表单配置
  */
@@ -51,6 +55,8 @@ export const FormDrawer = <V extends object>({
   width = 560,
   header,
   footer,
+  footerExtra,
+  formClassName = 'grid grid-cols-1 gap-x-4 sm:grid-cols-2',
   preserve = false,
   children,
 }: FormDrawerProps<V>) => {
@@ -65,16 +71,22 @@ export const FormDrawer = <V extends object>({
       size={width}
       destroyOnHidden
       footer={
-        <div className="flex justify-end gap-2">
-          <Button onClick={onClose}>取消</Button>
-          <Button
-            type="primary"
-            loading={submitting}
-            disabled={submitDisabled}
-            onClick={() => form.submit()}
-          >
-            {submitText}
-          </Button>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0 text-xs text-fg-3">{footerExtra}</div>
+          <div className="ms-auto flex items-center gap-2">
+            <Button htmlType="button" onClick={onClose}>
+              取消
+            </Button>
+            <Button
+              type="primary"
+              htmlType="button"
+              loading={submitting}
+              disabled={submitDisabled}
+              onClick={() => form.submit()}
+            >
+              {submitText}
+            </Button>
+          </div>
         </div>
       }
     >
@@ -83,9 +95,10 @@ export const FormDrawer = <V extends object>({
         form={form}
         layout="vertical"
         initialValues={initialValues}
+        scrollToFirstError={{ focus: true }}
         onFinish={onSubmit}
         preserve={preserve}
-        className="grid grid-cols-1 gap-x-4 sm:grid-cols-2"
+        className={formClassName}
       >
         {children}
       </Form>

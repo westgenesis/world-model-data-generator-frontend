@@ -285,8 +285,10 @@ describe('AlertManagementPage', () => {
     const nameInput = await screen.findByLabelText('策略名称')
     await user.type(nameInput, '项目任务状态策略')
 
-    // 切换为项目级范围
+    // 平台级默认展示通知接收人，切换为项目级（项目策略模板）后隐藏通知接收人
+    expect(screen.getByText('通知接收人')).toBeInTheDocument()
     await user.click(screen.getByRole('radio', { name: '项目级' }))
+    expect(screen.queryByText('通知接收人')).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /添加规则/ }))
 
     const ruleSelect = screen.getByRole('combobox', { name: '规则类型' })
@@ -415,10 +417,11 @@ describe('AlertManagementPage', () => {
     const firstRow = screen.getByText('平台安全基线策略').closest('tr')
     expect(firstRow).not.toBeNull()
 
-    // 编辑策略
+    // 编辑策略（编辑表单不包含策略状态切换控件，仅在列表操作列启停）
     await user.click(within(firstRow!).getByRole('button', { name: '编辑' }))
     const nameInput = await screen.findByLabelText('策略名称')
     expect(nameInput).toHaveValue('平台安全基线策略')
+    expect(screen.queryByLabelText('策略状态')).not.toBeInTheDocument()
 
     const thresholdInput = await screen.findByRole('spinbutton', { name: /告警阈值/ })
     expect(thresholdInput).toHaveValue('85')
@@ -439,7 +442,6 @@ describe('AlertManagementPage', () => {
         101,
         expect.objectContaining({
           name: '平台安全基线策略-已修改',
-          enabled: true,
           rules: [
             {
               type_code: 'system.storage_high',
@@ -448,6 +450,7 @@ describe('AlertManagementPage', () => {
           ],
         }),
       )
+      expect(updateSpy.mock.calls[0]?.[1]).not.toHaveProperty('enabled')
     })
 
     // 删除策略
