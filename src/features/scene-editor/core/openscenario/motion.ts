@@ -97,10 +97,15 @@ export const poseAt = (keyframes: Required<Keyframe>[], t: number): Pose | undef
   const last = keyframes[keyframes.length - 1]
   if (t <= first.t) return { x: first.x, y: first.y, hdg: first.h }
   if (t >= last.t) return { x: last.x, y: last.y, hdg: last.h }
-  let i = 0
-  while (i < keyframes.length - 2 && keyframes[i + 1].t <= t) i++
-  const a = keyframes[i]
-  const b = keyframes[i + 1]
+  let lo = 0
+  let hi = keyframes.length - 2
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1
+    if (keyframes[mid].t <= t) lo = mid
+    else hi = mid - 1
+  }
+  const a = keyframes[lo]
+  const b = keyframes[lo + 1]
   const r = b.t > a.t ? (t - a.t) / (b.t - a.t) : 1
   return { x: a.x + (b.x - a.x) * r, y: a.y + (b.y - a.y) * r, hdg: a.h }
 }

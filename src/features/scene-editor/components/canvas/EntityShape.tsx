@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { Group, Rect } from 'react-konva'
 import type { OscEntity } from '../../core/openscenario/types'
 import { shapeVariant } from './entity-variant'
@@ -18,7 +19,12 @@ interface EntityShapeProps {
  * 目标物的俯视轮廓：按类别与角色选择画法，按包围盒尺寸缩放，车头朝 +x。
  * 坐标系与父级实体 Group 一致（原点为参考点，包围盒中心位于 x = centerX）。
  */
-export const EntityShape = ({ entity, colors, active, px }: EntityShapeProps) => {
+export const EntityShape = memo(function EntityShape({
+  entity,
+  colors,
+  active,
+  px,
+}: EntityShapeProps) {
   const { length: L, width: W, centerX: cx } = entity
   const body = roleBody(entity.role, colors) ?? colors[entity.kind]
   const ctx = { cx, L, W, colors, body, px }
@@ -62,4 +68,4 @@ export const EntityShape = ({ entity, colors, active, px }: EntityShapeProps) =>
       )}
     </Group>
   )
-}
+})

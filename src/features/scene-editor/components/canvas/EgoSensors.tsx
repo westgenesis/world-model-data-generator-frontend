@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { Circle, Group, Line } from 'react-konva'
 import type { Sensor, SensorType } from '../../core/sensors/types'
 import type { CanvasColors } from './palette'
@@ -42,44 +43,51 @@ interface SensorMountsProps {
 /**
  * 自车上的传感器安装点与朝向（车辆坐标系，放在自车实体 Group 内，随车移动、旋转）
  */
-export const SensorMounts = ({ sensors, colors, px, selected }: SensorMountsProps) => (
-  <Group listening={false}>
-    {sensors.map((s) => {
-      const color = colorOf(s.type, colors)
-      const active = s.id === selected
-      const r = Math.max(0.12, (active ? 4.5 : 3.5) * px)
-      const tick = Math.max(0.6, 12 * px)
-      const a = s.pose.yaw * DEG
-      return (
-        <Group key={s.id}>
-          {s.type !== 'lidar' && (
-            <Line
-              points={[
-                s.pose.x,
-                s.pose.y,
-                s.pose.x + tick * Math.cos(a),
-                s.pose.y + tick * Math.sin(a),
-              ]}
-              stroke={color}
-              strokeWidth={active ? 2.5 : 1.5}
+export const SensorMounts = memo(function SensorMounts({
+  sensors,
+  colors,
+  px,
+  selected,
+}: SensorMountsProps) {
+  return (
+    <Group listening={false}>
+      {sensors.map((s) => {
+        const color = colorOf(s.type, colors)
+        const active = s.id === selected
+        const r = Math.max(0.12, (active ? 4.5 : 3.5) * px)
+        const tick = Math.max(0.6, 12 * px)
+        const a = s.pose.yaw * DEG
+        return (
+          <Group key={s.id}>
+            {s.type !== 'lidar' && (
+              <Line
+                points={[
+                  s.pose.x,
+                  s.pose.y,
+                  s.pose.x + tick * Math.cos(a),
+                  s.pose.y + tick * Math.sin(a),
+                ]}
+                stroke={color}
+                strokeWidth={active ? 2.5 : 1.5}
+                strokeScaleEnabled={false}
+                lineCap="round"
+              />
+            )}
+            <Circle
+              x={s.pose.x}
+              y={s.pose.y}
+              radius={r}
+              fill={color}
+              stroke={active ? colors.selected : colors.white}
+              strokeWidth={active ? 2 : 1}
               strokeScaleEnabled={false}
-              lineCap="round"
             />
-          )}
-          <Circle
-            x={s.pose.x}
-            y={s.pose.y}
-            radius={r}
-            fill={color}
-            stroke={active ? colors.selected : colors.white}
-            strokeWidth={active ? 2 : 1}
-            strokeScaleEnabled={false}
-          />
-        </Group>
-      )
-    })}
-  </Group>
-)
+          </Group>
+        )
+      })}
+    </Group>
+  )
+})
 
 /**
  * 选中传感器的水平覆盖范围（俯视扇形；360° 时为圆），车辆坐标系。
@@ -88,7 +96,7 @@ export const SensorMounts = ({ sensors, colors, px, selected }: SensorMountsProp
  * @param props.colors - 画布配色
  * @param props.px - 一个屏幕像素对应的世界长度（米）
  */
-export const SensorCoverage = ({
+export const SensorCoverage = memo(function SensorCoverage({
   sensor,
   colors,
   px,
@@ -96,7 +104,7 @@ export const SensorCoverage = ({
   sensor: Sensor
   colors: CanvasColors
   px: number
-}) => {
+}) {
   const color = colorOf(sensor.type, colors)
   const { fov, range } = coverageOf(sensor)
   const { x, y, yaw } = sensor.pose
@@ -117,4 +125,4 @@ export const SensorCoverage = ({
     points.push(x + range * Math.cos(a), y + range * Math.sin(a))
   }
   return <Line points={points} closed {...common} />
-}
+})

@@ -2,37 +2,28 @@ import { App } from 'antd'
 import type Konva from 'konva'
 import type { DragEvent } from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Group, Label, Layer, Line, Rect, Stage, Tag, Text } from 'react-konva'
+import { Group, Layer, Line, Stage } from 'react-konva'
 import { useIsDark } from '@/hooks/use-is-dark'
 import { ELEMENT_DRAG_TYPE, UPGRADE_NOTICE } from '../../constants/elements'
 import type { LaneMesh } from '../../core/opendrive/lanes'
 import type { Keyframe } from '../../core/openscenario/edit'
 import { clearAffectedHeadings } from '../../core/openscenario/edit'
-import { headingToDeg } from '../../core/openscenario/motion'
 import {
   addElementById,
   appendKeyframe,
   commitKeyframes,
-  moveEntity,
   snapPoint,
 } from '../../hooks/scene-actions'
-import { useEntityPoses } from '../../hooks/use-entity-poses'
+import { computeEntityPoses, entityPoseAt } from '../../hooks/use-entity-poses'
 import { useSceneModel } from '../../hooks/use-scene-model'
 import { useSceneEditorStore } from '../../stores/scene-editor-store'
 import { CanvasToolbar } from './CanvasToolbar'
-import { SensorCoverage, SensorMounts } from './EgoSensors'
+import type { CanvasView } from './DynamicLayers'
+import { DynamicEntitiesLayer, DynamicEntityLabelsLayer } from './DynamicLayers'
 import { isGroundEntity } from './entity-variant'
-import { LaneMarks, LaneShapes } from './RoadLayer'
-import { EntityShape } from './EntityShape'
 import { CANVAS_PALETTE } from './palette'
-import { KeyframeHandles, TrajectoryLines } from './TrajectoryLayer'
-
-/** 画布视图：屏幕坐标 = 偏移 + 世界坐标 × 缩放（y 轴翻转） */
-interface View {
-  x: number
-  y: number
-  scale: number
-}
+import { LaneMarks, LaneShapes } from './RoadLayer'
+import { KeyframeHandles, KeyframeTimeLabels, TrajectoryLines } from './TrajectoryLayer'
 
 type Bounds = [number, number, number, number]
 
@@ -43,7 +34,7 @@ type Bounds = [number, number, number, number]
  * @param height - 画布高
  * @returns 视图
  */
-const fitView = ([minX, minY, maxX, maxY]: Bounds, width: number, height: number): View => {
+const fitView = ([minX, minY, maxX, maxY]: Bounds, width: number, height: number): CanvasView => {
   const scale = Math.min(width / Math.max(maxX - minX, 1), height / Math.max(maxY - minY, 1)) * 0.9
   return {
     scale,
@@ -65,7 +56,6 @@ export const SceneCanvas = ({ onDropFiles }: SceneCanvasProps) => {
   const { message } = App.useApp()
   const colors = CANVAS_PALETTE[useIsDark() ? 'dark' : 'light']
   const { road, scene } = useSceneModel()
-  const poses = useEntityPoses(scene)
   const tool = useSceneEditorStore((s) => s.tool)
   const layers = useSceneEditorStore((s) => s.layers)
   const sensorConfig = useSceneEditorStore((s) => s.sensors?.config)
@@ -78,7 +68,7 @@ export const SceneCanvas = ({ onDropFiles }: SceneCanvasProps) => {
   const containerRef = useRef<HTMLDivElement>(null)
   const statusRef = useRef<HTMLSpanElement>(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
-  const [view, setView] = useState<View>({ x: 0, y: 0, scale: 4 })
+  const [view, setView] = useState<CanvasView>({ x: 0, y: 0, scale: 4 })
   const [hovered, setHovered] = useState<LaneMesh>()
 
   useEffect(() => {
@@ -91,15 +81,15 @@ export const SceneCanvas = ({ onDropFiles }: SceneCanvasProps) => {
     return () => observer.disconnect()
   }, [])
 
-  /** 内容包围盒：优先路网，否则用实体位置 */
+  /** 内容包围盒：优先路网，否则按当前时刻实体位置计算 */
   const contentBounds = useCallback((): Bounds | undefined => {
     if (road?.mesh.bounds) return road.mesh.bounds
-    const pts = [...poses.values()]
+    const pts = [...computeEntityPoses(scene, useSceneEditorStore.getState().time).values()]
     if (!pts.length) return undefined
     const xs = pts.map((p) => p.x)
     const ys = pts.map((p) => p.y)
     return [Math.min(...xs) - 30, Math.min(...ys) - 30, Math.max(...xs) + 30, Math.max(...ys) + 30]
-  }, [road, poses])
+  }, [road, scene])
 
   const fit = useCallback(() => {
     const bounds = contentBounds()
@@ -131,7 +121,8 @@ export const SceneCanvas = ({ onDropFiles }: SceneCanvasProps) => {
   const [handledFocus, setHandledFocus] = useState(canvasFocus)
   if (canvasFocus !== handledFocus && size.width > 0) {
     setHandledFocus(canvasFocus)
-    const pose = canvasFocus && poses.get(canvasFocus.name)
+    const pose =
+      canvasFocus && entityPoseAt(scene, canvasFocus.name, useSceneEditorStore.getState().time)
     if (pose) {
       const sx = view.x + pose.x * view.scale
       const sy = view.y - pose.y * view.scale
@@ -167,10 +158,6 @@ export const SceneCanvas = ({ onDropFiles }: SceneCanvasProps) => {
     (px: number, py: number) => ({ x: (px - view.x) / view.scale, y: (view.y - py) / view.scale }),
     [view],
   )
-  const toScreen = (x: number, y: number) => ({
-    x: view.x + x * view.scale,
-    y: view.y - y * view.scale,
-  })
 
   /** 以某个屏幕点为中心缩放 */
   const zoomAt = useCallback((factor: number, px: number, py: number) => {
@@ -251,32 +238,51 @@ export const SceneCanvas = ({ onDropFiles }: SceneCanvasProps) => {
     if (files.length) onDropFiles(files)
   }
 
-  const entities = scene?.scenario.entities ?? []
+  const entities = useMemo(() => scene?.scenario.entities ?? [], [scene])
   // 贴地的标记（人行横道、停车位等）先画，车辆和行人画在上面；sort 为稳定排序，其余保持原顺序
   const drawOrder = useMemo(
-    () =>
-      [...(scene?.scenario.entities ?? [])].sort(
-        (a, b) => Number(isGroundEntity(b)) - Number(isGroundEntity(a)),
-      ),
-    [scene],
+    () => [...entities].sort((a, b) => Number(isGroundEntity(b)) - Number(isGroundEntity(a))),
+    [entities],
   )
   const selectedMotion = selected ? scene?.motions.get(selected) : undefined
-  // 自车与选中传感器的覆盖范围（多辆车标记为自车时不显示，由校验面板提示）
-  const egos = entities.filter((e) => e.ego)
-  const egoPose = egos.length === 1 ? poses.get(egos[0].name) : undefined
-  const coverage = sensorConfig?.sensors.find((s) => s.id === selectedSensor)
+  // 唯一自车名称（多辆车标记为自车时不显示传感器覆盖范围，由校验面板提示）
+  const egoName = useMemo(() => {
+    const egos = entities.filter((e) => e.ego)
+    return egos.length === 1 ? egos[0].name : undefined
+  }, [entities])
   const px = 1 / view.scale
 
+  const handleOpenEntityTab = useCallback(() => setUi({ inspectorTab: 'entity' }), [setUi])
+
+  const handleKeySelect = useCallback(
+    (i: number, t: number) => {
+      if (!selected) return
+      select(selected, i)
+      setUi({ time: t })
+    },
+    [selected, select, setUi],
+  )
+
+  const handleKeyDragStart = useCallback(
+    (i: number) => {
+      if (selected) select(selected, i)
+    },
+    [selected, select],
+  )
+
   /** 关键帧手柄拖动结束：更新该关键帧 */
-  const handleKeyDragEnd = (index: number, node: Konva.Node) => {
-    if (!selected || !selectedMotion) return
-    const keys: Keyframe[] = selectedMotion.keyframes.map((k) => ({ ...k }))
-    const hit = snapPoint(node.x(), node.y())
-    keys[index] = { ...keys[index], x: hit?.x ?? node.x(), y: hit?.y ?? node.y() }
-    node.position({ x: selectedMotion.keyframes[index].x, y: selectedMotion.keyframes[index].y })
-    commitKeyframes(selected, clearAffectedHeadings(keys, index), `移动 ${selected} 关键帧`)
-    select(selected, index)
-  }
+  const handleKeyDragEnd = useCallback(
+    (index: number, node: Konva.Node) => {
+      if (!selected || !selectedMotion) return
+      const keys: Keyframe[] = selectedMotion.keyframes.map((k) => ({ ...k }))
+      const hit = snapPoint(node.x(), node.y())
+      keys[index] = { ...keys[index], x: hit?.x ?? node.x(), y: hit?.y ?? node.y() }
+      node.position({ x: selectedMotion.keyframes[index].x, y: selectedMotion.keyframes[index].y })
+      commitKeyframes(selected, clearAffectedHeadings(keys, index), `移动 ${selected} 关键帧`)
+      select(selected, index)
+    },
+    [selected, selectedMotion, select],
+  )
 
   return (
     <div
@@ -307,6 +313,7 @@ export const SceneCanvas = ({ onDropFiles }: SceneCanvasProps) => {
             setView((v) => ({ ...v, x: v.x + dx, y: v.y + dy }))
           }}
         >
+          {/* 层 1：静态路网、标线与轨迹（播放期间零重绘） */}
           <Layer>
             <Group x={view.x} y={view.y} scaleX={view.scale} scaleY={-view.scale}>
               {layers.lanes && road && (
@@ -323,7 +330,6 @@ export const SceneCanvas = ({ onDropFiles }: SceneCanvasProps) => {
                 />
               )}
               {layers.marks && road && <LaneMarks mesh={road.mesh} colors={colors} />}
-
               {layers.trajectories && (
                 <TrajectoryLines
                   entities={entities}
@@ -333,128 +339,67 @@ export const SceneCanvas = ({ onDropFiles }: SceneCanvasProps) => {
                   px={px}
                 />
               )}
-
-              {layers.sensors && egoPose && coverage && (
-                <Group
-                  x={egoPose.x}
-                  y={egoPose.y}
-                  rotation={(egoPose.hdg * 180) / Math.PI}
-                  listening={false}
-                >
-                  <SensorCoverage sensor={coverage} colors={colors} px={px} />
-                </Group>
-              )}
-
-              {layers.entities &&
-                drawOrder.map((e) => {
-                  const pose = poses.get(e.name)
-                  if (!pose) return null
-                  const active = e.name === selected
-                  return (
-                    <Group
-                      key={e.name}
-                      name="entity"
-                      x={pose.x}
-                      y={pose.y}
-                      rotation={(pose.hdg * 180) / Math.PI}
-                      draggable={tool === 'select'}
-                      onMouseDown={() => {
-                        if (tool === 'select') select(e.name)
-                      }}
-                      onClick={() => {
-                        if (tool !== 'draw') select(e.name)
-                        setUi({ inspectorTab: 'entity' })
-                      }}
-                      onDragStart={() => select(e.name)}
-                      onDragEnd={(ev) => {
-                        const node = ev.target
-                        const { x, y } = node.position()
-                        node.position({ x: pose.x, y: pose.y })
-                        moveEntity(e.name, x, y)
-                      }}
-                    >
-                      {/* 放大点击区域，避免小目标难以选中 */}
-                      <Rect
-                        x={e.centerX - Math.max(e.length, 12 * px) / 2}
-                        y={-Math.max(e.width, 12 * px) / 2}
-                        width={Math.max(e.length, 12 * px)}
-                        height={Math.max(e.width, 12 * px)}
-                        fill="transparent"
-                      />
-                      <EntityShape entity={e} colors={colors} active={active} px={px} />
-                      {e.ego && layers.sensors && sensorConfig && (
-                        <SensorMounts
-                          sensors={sensorConfig.sensors}
-                          colors={colors}
-                          px={px}
-                          selected={selectedSensor}
-                        />
-                      )}
-                    </Group>
-                  )
-                })}
-
-              {layers.trajectories &&
-                selected &&
-                selectedMotion &&
-                selectedMotion.keyframes.length >= 2 && (
-                  <KeyframeHandles
-                    keyframes={selectedMotion.keyframes}
-                    selectedKey={selectedKey}
-                    draggable={tool !== 'pan'}
-                    colors={colors}
-                    px={px}
-                    onSelect={(i, t) => {
-                      select(selected, i)
-                      setUi({ time: t })
-                    }}
-                    onDragStart={(i) => select(selected, i)}
-                    onDragEnd={handleKeyDragEnd}
-                  />
-                )}
             </Group>
           </Layer>
 
-          <Layer listening={false}>
-            {layers.labels &&
-              layers.entities &&
-              entities.map((e) => {
-                const pose = poses.get(e.name)
-                if (!pose) return null
-                const p = toScreen(pose.x, pose.y)
-                return (
-                  <Label key={e.name} x={p.x + 10} y={p.y - 26}>
-                    <Tag fill={colors.labelBg} cornerRadius={4} />
-                    <Text
-                      text={e.name}
-                      fontSize={11}
-                      fontStyle={e.name === selected ? 'bold' : 'normal'}
-                      fill={e.name === selected ? colors.selected : colors.label}
-                      padding={3}
-                    />
-                  </Label>
-                )
-              })}
+          {/* 层 2：动态目标物与自车传感器范围（仅此层与标签层随播放头重绘） */}
+          <DynamicEntitiesLayer
+            scene={scene}
+            drawOrder={drawOrder}
+            egoName={egoName}
+            view={view}
+            px={px}
+            tool={tool}
+            showEntities={layers.entities}
+            showSensors={layers.sensors}
+            sensorConfig={sensorConfig}
+            selected={selected}
+            selectedSensor={selectedSensor}
+            colors={colors}
+            select={select}
+            onOpenEntityTab={handleOpenEntityTab}
+          />
+
+          {/* 层 3：选中目标物的静态关键帧手柄与时刻标签（位于实体之上、播放期间零重绘） */}
+          <Layer>
             {layers.trajectories &&
               selected &&
               selectedMotion &&
-              selectedMotion.keyframes.length >= 2 &&
-              selectedMotion.keyframes.map((k, i) => {
-                const p = toScreen(k.x, k.y)
-                const isSelected = i === selectedKey
-                const deg = headingToDeg(k.h).toFixed(1)
-                return (
-                  <Text
-                    key={`kt-${i}`}
-                    x={p.x + 7}
-                    y={p.y + 6}
-                    text={isSelected ? `${k.t.toFixed(1)}s · ${deg}°` : `${k.t.toFixed(1)}s`}
-                    fontSize={10}
-                    fill={isSelected ? colors.selected : colors.label}
+              selectedMotion.keyframes.length >= 2 && (
+                <>
+                  <Group x={view.x} y={view.y} scaleX={view.scale} scaleY={-view.scale}>
+                    <KeyframeHandles
+                      keyframes={selectedMotion.keyframes}
+                      selectedKey={selectedKey}
+                      draggable={tool !== 'pan'}
+                      colors={colors}
+                      px={px}
+                      onSelect={handleKeySelect}
+                      onDragStart={handleKeyDragStart}
+                      onDragEnd={handleKeyDragEnd}
+                    />
+                  </Group>
+                  <KeyframeTimeLabels
+                    keyframes={selectedMotion.keyframes}
+                    selectedKey={selectedKey}
+                    viewX={view.x}
+                    viewY={view.y}
+                    scale={view.scale}
+                    colors={colors}
                   />
-                )
-              })}
+                </>
+              )}
           </Layer>
+
+          {/* 层 4：动态目标物名称标签 */}
+          <DynamicEntityLabelsLayer
+            scene={scene}
+            entities={entities}
+            view={view}
+            selected={selected}
+            colors={colors}
+            visible={layers.labels && layers.entities}
+          />
         </Stage>
       )}
 

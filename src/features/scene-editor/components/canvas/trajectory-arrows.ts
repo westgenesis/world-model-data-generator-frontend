@@ -46,3 +46,41 @@ export const computeTrajectoryArrows = (
   }
   return arrows
 }
+
+/** 画布上相邻关键帧手柄的最小屏幕间距（像素），过密时自动抽稀 */
+const MIN_HANDLE_GAP_PX = 18
+
+/**
+ * 按屏幕像素距离对画布关键帧手柄与标签抽稀，避免数百帧密集轨迹叠成一团并拖慢重绘。
+ * 始终保留首帧、末帧和当前选中帧；放大后自然展开全部关键帧。
+ * @param keyframes - 关键帧列表
+ * @param px - 一个屏幕像素对应的世界长度（米）
+ * @param selectedKey - 选中关键帧下标
+ * @param minGapPx - 最小屏幕间距（像素）
+ * @returns 需渲染的 `{ keyframe, index }` 列表
+ */
+export const thinCanvasKeyframes = (
+  keyframes: readonly Required<Keyframe>[],
+  px: number,
+  selectedKey?: number,
+  minGapPx = MIN_HANDLE_GAP_PX,
+): { keyframe: Required<Keyframe>; index: number }[] => {
+  const n = keyframes.length
+  if (n === 0 || px <= 0) return []
+  const minDistSq = (minGapPx * px) ** 2
+  const result: { keyframe: Required<Keyframe>; index: number }[] = []
+  let lastX = Infinity
+  let lastY = Infinity
+  for (let i = 0; i < n; i++) {
+    const k = keyframes[i]
+    const pinned = i === 0 || i === n - 1 || i === selectedKey
+    const dx = k.x - lastX
+    const dy = k.y - lastY
+    if (pinned || dx * dx + dy * dy >= minDistSq) {
+      result.push({ keyframe: k, index: i })
+      lastX = k.x
+      lastY = k.y
+    }
+  }
+  return result
+}
