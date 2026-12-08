@@ -66,6 +66,11 @@ export const useListParams = <F extends object>(
     setPage((prev) => ({ ...prev, page: 1 }))
   }
 
+  /** 仅回到第一页（保留当前筛选条件，常用于外部范围切换如左侧数据集筛选） */
+  const resetPage = () => {
+    setPage((prev) => (prev.page === 1 ? prev : { ...prev, page: 1 }))
+  }
+
   /**
    * 生成 antd Table 分页配置
    * @param total - 总条数
@@ -86,6 +91,7 @@ export const useListParams = <F extends object>(
     setFilter,
     submit,
     reset,
+    resetPage,
     params: { ...(manualSearch ? appliedFilters : debouncedFilters), ...page },
     getPagination,
   }

@@ -95,14 +95,14 @@ export const DatasetType = defineEnum([
 ])
 export type DatasetType = EnumValue<typeof DatasetType>
 
-/** 数据集 / 标签集启用状态（对应后端 EnabledState） */
+/** 数据集 / 场景标签启用状态（对应后端 EnabledState） */
 export const EnabledState = defineEnum([
   { value: 'enabled', label: '启用', tone: 'success' },
   { value: 'disabled', label: '停用', tone: 'default' },
 ])
 export type EnabledState = EnumValue<typeof EnabledState>
 
-/** 标签集类型（对应后端 TagSetType） */
+/** 场景标签类型（对应后端 TagSetType） */
 export const TagSetType = defineEnum([
   { value: 'enum_type', label: '枚举型', tone: 'info' },
   { value: 'numeric_type', label: '数值型', tone: 'warning' },
@@ -116,6 +116,33 @@ export const TagSource = defineEnum([
   { value: 'ingest', label: '数据接入', tone: 'purple' },
 ])
 export type TagSource = EnumValue<typeof TagSource>
+
+/* -------------------------------- 种子数据 -------------------------------- */
+
+/** 种子处理状态（对应后端 SeedStatus） */
+export const SeedStatus = defineEnum([
+  { value: 'processing', label: '处理中', tone: 'info' },
+  { value: 'registered', label: '已注册', tone: 'success' },
+])
+export type SeedStatus = EnumValue<typeof SeedStatus>
+
+/** 种子数据类型（对应后端 SeedRead.data_type） */
+export const SeedDataType = defineEnum([
+  { value: 'real_vehicle', label: '实车采集', tone: 'info' },
+  { value: 'control', label: '世界模型生成', tone: 'purple' },
+])
+export type SeedDataType = EnumValue<typeof SeedDataType>
+
+/** 种子模态筛选标识（对应 GET /v1/seeds 的 modality 查询参数） */
+export const SeedModality = defineEnum([
+  { value: 'video', label: '视频', tone: 'info' },
+  { value: 'video6', label: '6 路视频', tone: 'info' },
+  { value: 'lidar', label: '点云', tone: 'purple' },
+  { value: 'gnssimu', label: 'GNSS/IMU', tone: 'warning' },
+  { value: 'gt', label: '真值标注', tone: 'success' },
+  { value: 'roadline', label: '道路线', tone: 'default' },
+])
+export type SeedModality = EnumValue<typeof SeedModality>
 
 /* -------------------------------- 告警与通知 -------------------------------- */
 

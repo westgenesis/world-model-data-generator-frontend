@@ -1,29 +1,29 @@
 import { Form, Input, Radio, Select } from 'antd'
-import type { TagSet } from '@/api/datasets'
+import type { TagSet } from '@/api/tag-sets'
 import {
   TAG_SETS_QUERY_KEY,
   createTagSet,
+  enumConstraintSchema,
   normalizeConstraint,
+  numericConstraintSchema,
   tagSetCreateSchema,
   toTagSetCreateInput,
   updateTagSet,
-} from '@/api/datasets'
+} from '@/api/tag-sets'
 import { FormDrawer } from '@/components/FormDrawer'
 import { TagSetType } from '@/constants/enums'
 import { useActionMutation } from '@/hooks/use-action-mutation'
 import { zodRule } from '@/lib/form'
 
-interface TagSetFormDrawerProps {
+interface SceneTagFormDrawerProps {
   open: boolean
-  /** 新增时的所属数据集 ID */
-  datasetId: number
-  /** 编辑的标签集；为空时为新增 */
+  /** 编辑的场景标签；为空时为新增 */
   tagSet?: TagSet
   onClose: () => void
 }
 
 /** 新增与编辑共用的表单值 */
-type TagSetFormValues = {
+type SceneTagFormValues = {
   name: string
   type: TagSetType
   value_constraint: string[] | string
@@ -31,18 +31,18 @@ type TagSetFormValues = {
 }
 
 /**
- * 新增 / 编辑标签集抽屉
- * @param props - 打开状态、所属数据集、编辑对象与关闭回调
+ * 新增 / 编辑场景标签抽屉（平台级公用，不关联数据集）
+ * @param props - 打开状态、编辑对象与关闭回调
  */
-export const TagSetFormDrawer = ({ open, datasetId, tagSet, onClose }: TagSetFormDrawerProps) => {
+export const SceneTagFormDrawer = ({ open, tagSet, onClose }: SceneTagFormDrawerProps) => {
   const isEdit = Boolean(tagSet)
   const shape = tagSetCreateSchema.shape
-  const [form] = Form.useForm<TagSetFormValues>()
+  const [form] = Form.useForm<SceneTagFormValues>()
   const watchType = Form.useWatch('type', form)
   const type = watchType ?? tagSet?.type ?? 'enum_type'
 
   const mutation = useActionMutation({
-    mutationFn: (values: TagSetFormValues) => {
+    mutationFn: (values: SceneTagFormValues) => {
       const input = toTagSetCreateInput(values)
       return tagSet
         ? updateTagSet(tagSet.id, {
@@ -51,17 +51,17 @@ export const TagSetFormDrawer = ({ open, datasetId, tagSet, onClose }: TagSetFor
             value_constraint: input.value_constraint,
             tag_source: input.tag_source,
           })
-        : createTagSet(datasetId, input)
+        : createTagSet(input)
     },
-    successMessage: isEdit ? '标签集已更新' : '标签集已创建',
+    successMessage: isEdit ? '场景标签已更新' : '场景标签已创建',
     invalidateKeys: [TAG_SETS_QUERY_KEY],
     onSuccess: onClose,
   })
 
   return (
-    <FormDrawer<TagSetFormValues>
+    <FormDrawer<SceneTagFormValues>
       open={open}
-      title={isEdit ? `编辑标签集 · ${tagSet?.name}` : '新增标签集'}
+      title={isEdit ? `编辑场景标签 · ${tagSet?.name}` : '新增场景标签'}
       onClose={onClose}
       onSubmit={(values) => mutation.mutate(values)}
       submitting={mutation.isPending}
@@ -92,7 +92,10 @@ export const TagSetFormDrawer = ({ open, datasetId, tagSet, onClose }: TagSetFor
         <Radio.Group
           options={TagSetType.options}
           onChange={(event) => {
-            if (event.target.value !== type) form.setFieldValue('value_constraint', undefined)
+            const nextType = event.target.value as TagSetType
+            if (nextType !== type) {
+              form.setFieldValue('value_constraint', nextType === 'enum_type' ? [] : '')
+            }
           }}
         />
       </Form.Item>
@@ -102,7 +105,7 @@ export const TagSetFormDrawer = ({ open, datasetId, tagSet, onClose }: TagSetFor
           name="value_constraint"
           label="预设取值"
           required
-          rules={[zodRule(shape.value_constraint)]}
+          rules={[zodRule(enumConstraintSchema)]}
           className="sm:col-span-2"
           extra="回车添加多个取值。"
         >
@@ -113,7 +116,7 @@ export const TagSetFormDrawer = ({ open, datasetId, tagSet, onClose }: TagSetFor
           name="value_constraint"
           label="取值约束"
           required
-          rules={[zodRule(shape.value_constraint)]}
+          rules={[zodRule(numericConstraintSchema)]}
           className="sm:col-span-2"
           extra="取值范围描述，如 0-100。"
         >

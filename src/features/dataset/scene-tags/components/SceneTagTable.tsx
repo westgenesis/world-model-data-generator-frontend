@@ -1,24 +1,20 @@
 import type { TablePaginationConfig } from 'antd'
 import { Button, Table, Tag } from 'antd'
-import { Plus } from 'lucide-react'
 import type { ReactNode } from 'react'
-import type { TagSet } from '@/api/datasets'
+import type { TagSet } from '@/api/tag-sets'
 import { EnumTag } from '@/components/EnumTag'
-import { SectionCard } from '@/components/SectionCard'
 import { EnabledState, TagSetType } from '@/constants/enums'
-import { EMPTY_TEXT, formatNumber } from '@/lib/format'
+import { EMPTY_TEXT, formatDateTime, formatNumber } from '@/lib/format'
 
-interface TagSetTableProps {
+interface SceneTagTableProps {
   tagSets: TagSet[]
   loading: boolean
   pagination: TablePaginationConfig
-  /** 新增标签集 */
-  onCreate: () => void
-  /** 编辑标签集 */
+  /** 编辑场景标签 */
   onEdit: (tagSet: TagSet) => void
   /** 切换启用 / 停用 */
   onToggleStatus: (tagSet: TagSet) => void
-  /** 删除标签集 */
+  /** 删除场景标签 */
   onDelete: (tagSet: TagSet) => void
   /** 查看关联数据 */
   onShowSeeds: (tagSet: TagSet) => void
@@ -32,7 +28,7 @@ interface TagSetTableProps {
 const renderConstraint = (value: string[] | string): ReactNode => {
   if (Array.isArray(value)) {
     if (value.length === 0) return EMPTY_TEXT
-    const visible = value.slice(0, 3)
+    const visible = value.slice(0, 4)
     const rest = value.length - visible.length
     return (
       <div className="flex flex-wrap gap-1">
@@ -49,44 +45,31 @@ const renderConstraint = (value: string[] | string): ReactNode => {
 }
 
 /**
- * 标签集表格：展示选中数据集下的标签集，支持新增、编辑、启停、删除与查看关联数据
+ * 场景标签表格：展示平台级公用的场景标签列表，支持编辑、启停、删除与查看关联数据
  * @param props - 数据、分页与操作回调
  */
-export const TagSetTable = ({
+export const SceneTagTable = ({
   tagSets,
   loading,
   pagination,
-  onCreate,
   onEdit,
   onToggleStatus,
   onDelete,
   onShowSeeds,
-}: TagSetTableProps) => (
-  <SectionCard
-    title="标签集"
-    sub={`共 ${pagination.total ?? 0} 个`}
-    extra={
-      <Button
-        type="primary"
-        size="small"
-        icon={<Plus size={14} strokeWidth={2} />}
-        onClick={onCreate}
-      >
-        新增标签集
-      </Button>
-    }
-  >
+}: SceneTagTableProps) => (
+  <div className="overflow-hidden rounded-xl border border-line bg-card shadow-card">
     <Table<TagSet>
       rowKey="id"
       dataSource={tagSets}
       loading={loading}
-      pagination={pagination}
-      scroll={{ x: 860 }}
+      pagination={{ ...pagination, className: 'px-4' }}
+      scroll={{ x: 960 }}
       columns={[
         {
           title: '名称',
           dataIndex: 'name',
           fixed: 'left',
+          width: 160,
           render: (name: string) => <span className="font-medium text-fg">{name}</span>,
         },
         {
@@ -103,7 +86,7 @@ export const TagSetTable = ({
         {
           title: '打标来源',
           dataIndex: 'tag_source',
-          width: 160,
+          width: 180,
           ellipsis: true,
           render: (source: string | null) => (
             <span className="text-fg-2">{source || EMPTY_TEXT}</span>
@@ -112,7 +95,7 @@ export const TagSetTable = ({
         {
           title: '命中量',
           dataIndex: 'hit_count',
-          width: 90,
+          width: 96,
           render: (count: number | null | undefined) => (
             <span className="text-fg-2 tabular-nums">{formatNumber(count)}</span>
           ),
@@ -122,6 +105,14 @@ export const TagSetTable = ({
           dataIndex: 'state',
           width: 100,
           render: (state: EnabledState) => <EnumTag enumDef={EnabledState} value={state} />,
+        },
+        {
+          title: '更新时间',
+          dataIndex: 'updated_at',
+          width: 160,
+          render: (time: string) => (
+            <span className="text-fg-2 tabular-nums">{formatDateTime(time)}</span>
+          ),
         },
         {
           title: '操作',
@@ -152,5 +143,5 @@ export const TagSetTable = ({
         },
       ]}
     />
-  </SectionCard>
+  </div>
 )

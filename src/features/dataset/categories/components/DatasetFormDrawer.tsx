@@ -17,6 +17,8 @@ interface DatasetFormDrawerProps {
   open: boolean
   /** 编辑的数据集；为空时为新增 */
   dataset?: Dataset
+  /** 新增时的默认数据集类型 */
+  defaultType?: DatasetType
   onClose: () => void
 }
 
@@ -31,7 +33,12 @@ interface DatasetFormValues {
  * 新增 / 编辑数据集抽屉
  * @param props - 打开状态、编辑对象与关闭回调
  */
-export const DatasetFormDrawer = ({ open, dataset, onClose }: DatasetFormDrawerProps) => {
+export const DatasetFormDrawer = ({
+  open,
+  dataset,
+  defaultType = 'seed',
+  onClose,
+}: DatasetFormDrawerProps) => {
   const isEdit = Boolean(dataset)
   const shape = datasetCreateSchema.shape
   const currentProjectId = useAppStore((s) => s.currentProjectId)
@@ -71,7 +78,7 @@ export const DatasetFormDrawer = ({ open, dataset, onClose }: DatasetFormDrawerP
               name: dataset.name,
               description: dataset.description ?? '',
             }
-          : { type: 'seed', name: '', description: '' }
+          : { type: defaultType, name: '', description: '' }
       }
       submitText={isEdit ? '保存' : '创建'}
     >

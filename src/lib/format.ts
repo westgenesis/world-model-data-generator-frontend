@@ -72,3 +72,20 @@ export const formatBytes = (bytes: number | null | undefined): string => {
   }
   return `${formatNumber(value, value >= 100 ? 0 : 1)} ${BYTE_UNITS[unitIndex]}`
 }
+
+/**
+ * 格式化时长（秒 → MM:SS 或 HH:MM:SS）
+ * @param seconds - 时长（秒）
+ * @returns 如 `02:47`、`01:05:12`；空值或负数返回占位符
+ */
+export const formatDuration = (seconds: number | null | undefined): string => {
+  if (seconds === null || seconds === undefined || !Number.isFinite(seconds) || seconds < 0) {
+    return EMPTY_TEXT
+  }
+  const total = Math.round(seconds)
+  const hrs = Math.floor(total / 3600)
+  const mins = Math.floor((total % 3600) / 60)
+  const secs = total % 60
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return hrs > 0 ? `${pad(hrs)}:${pad(mins)}:${pad(secs)}` : `${pad(mins)}:${pad(secs)}`
+}

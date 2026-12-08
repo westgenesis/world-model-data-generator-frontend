@@ -1,27 +1,33 @@
 import { useQuery } from '@tanstack/react-query'
 import { Modal, Table } from 'antd'
-import { useMemo } from 'react'
-import type { TagSet } from '@/api/datasets'
-import { tagSeedListQueryOptions } from '@/api/datasets'
+import { useMemo, useState } from 'react'
+import type { TagSet } from '@/api/tag-sets'
+import { tagSeedListQueryOptions } from '@/api/tag-sets'
 import { EnumTag } from '@/components/EnumTag'
 import { TagSource } from '@/constants/enums'
 import { useListParams } from '@/hooks/use-list-params'
 import { EMPTY_TEXT, formatDateTime } from '@/lib/format'
 
-interface TagSeedModalProps {
+interface SceneTagSeedModalProps {
   /** 是否打开 */
   open: boolean
-  /** 要查看关联数据的标签集；为空时查询不执行 */
+  /** 要查看关联数据的场景标签；为空时查询不执行 */
   tagSet?: TagSet
   onClose: () => void
 }
 
 /**
- * 标签集关联数据弹窗：分页展示命中该标签集的片段
- * @param props - 打开状态、标签集与关闭回调
+ * 场景标签关联数据弹窗：分页展示命中该场景标签的片段
+ * @param props - 打开状态、场景标签与关闭回调
  */
-export const TagSeedModal = ({ open, tagSet, onClose }: TagSeedModalProps) => {
+export const SceneTagSeedModal = ({ open, tagSet, onClose }: SceneTagSeedModalProps) => {
   const list = useListParams({})
+  const [prevTagSetId, setPrevTagSetId] = useState(tagSet?.id)
+  if (prevTagSetId !== tagSet?.id) {
+    setPrevTagSetId(tagSet?.id)
+    list.reset()
+  }
+
   const enabled = open && Boolean(tagSet)
 
   const { data, isPending, isFetching } = useQuery({

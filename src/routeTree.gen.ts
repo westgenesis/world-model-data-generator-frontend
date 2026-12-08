@@ -29,6 +29,7 @@ import { Route as AppDatasetCategoriesRouteImport } from './routes/_app/dataset/
 import { Route as AppDatasetFeedbackRouteImport } from './routes/_app/dataset/feedback'
 import { Route as AppDatasetIngestionRouteImport } from './routes/_app/dataset/ingestion'
 import { Route as AppDatasetProcessingRouteImport } from './routes/_app/dataset/processing'
+import { Route as AppDatasetSceneTagsRouteImport } from './routes/_app/dataset/scene-tags'
 import { Route as AppDatasetSeedRouteImport } from './routes/_app/dataset/seed'
 import { Route as AppDatasetSyntheticRouteImport } from './routes/_app/dataset/synthetic'
 import { Route as AppUserServiceIndexRouteImport } from './routes/_app/user-service/index'
@@ -142,6 +143,11 @@ const AppDatasetProcessingRoute = AppDatasetProcessingRouteImport.update({
   path: '/dataset/processing',
   getParentRoute: () => AppRoute,
 } as any)
+const AppDatasetSceneTagsRoute = AppDatasetSceneTagsRouteImport.update({
+  id: '/dataset/scene-tags',
+  path: '/dataset/scene-tags',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppDatasetSeedRoute = AppDatasetSeedRouteImport.update({
   id: '/dataset/seed',
   path: '/dataset/seed',
@@ -225,6 +231,7 @@ export interface FileRoutesByFullPath {
   '/dataset/feedback': typeof AppDatasetFeedbackRoute
   '/dataset/ingestion': typeof AppDatasetIngestionRoute
   '/dataset/processing': typeof AppDatasetProcessingRoute
+  '/dataset/scene-tags': typeof AppDatasetSceneTagsRoute
   '/dataset/seed': typeof AppDatasetSeedRoute
   '/dataset/synthetic': typeof AppDatasetSyntheticRoute
   '/user-service/alerts': typeof AppUserServiceAlertsRoute
@@ -258,6 +265,7 @@ export interface FileRoutesByTo {
   '/dataset/feedback': typeof AppDatasetFeedbackRoute
   '/dataset/ingestion': typeof AppDatasetIngestionRoute
   '/dataset/processing': typeof AppDatasetProcessingRoute
+  '/dataset/scene-tags': typeof AppDatasetSceneTagsRoute
   '/dataset/seed': typeof AppDatasetSeedRoute
   '/dataset/synthetic': typeof AppDatasetSyntheticRoute
   '/user-service/alerts': typeof AppUserServiceAlertsRoute
@@ -293,6 +301,7 @@ export interface FileRoutesById {
   '/_app/dataset/feedback': typeof AppDatasetFeedbackRoute
   '/_app/dataset/ingestion': typeof AppDatasetIngestionRoute
   '/_app/dataset/processing': typeof AppDatasetProcessingRoute
+  '/_app/dataset/scene-tags': typeof AppDatasetSceneTagsRoute
   '/_app/dataset/seed': typeof AppDatasetSeedRoute
   '/_app/dataset/synthetic': typeof AppDatasetSyntheticRoute
   '/_app/user-service/alerts': typeof AppUserServiceAlertsRoute
@@ -328,6 +337,7 @@ export interface FileRouteTypes {
     | '/dataset/feedback'
     | '/dataset/ingestion'
     | '/dataset/processing'
+    | '/dataset/scene-tags'
     | '/dataset/seed'
     | '/dataset/synthetic'
     | '/user-service/alerts'
@@ -361,6 +371,7 @@ export interface FileRouteTypes {
     | '/dataset/feedback'
     | '/dataset/ingestion'
     | '/dataset/processing'
+    | '/dataset/scene-tags'
     | '/dataset/seed'
     | '/dataset/synthetic'
     | '/user-service/alerts'
@@ -395,6 +406,7 @@ export interface FileRouteTypes {
     | '/_app/dataset/feedback'
     | '/_app/dataset/ingestion'
     | '/_app/dataset/processing'
+    | '/_app/dataset/scene-tags'
     | '/_app/dataset/seed'
     | '/_app/dataset/synthetic'
     | '/_app/user-service/alerts'
@@ -560,6 +572,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDatasetProcessingRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/dataset/scene-tags': {
+      id: '/_app/dataset/scene-tags'
+      path: '/dataset/scene-tags'
+      fullPath: '/dataset/scene-tags'
+      preLoaderRoute: typeof AppDatasetSceneTagsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/dataset/seed': {
       id: '/_app/dataset/seed'
       path: '/dataset/seed'
@@ -662,6 +681,7 @@ interface AppRouteChildren {
   AppDatasetFeedbackRoute: typeof AppDatasetFeedbackRoute
   AppDatasetIngestionRoute: typeof AppDatasetIngestionRoute
   AppDatasetProcessingRoute: typeof AppDatasetProcessingRoute
+  AppDatasetSceneTagsRoute: typeof AppDatasetSceneTagsRoute
   AppDatasetSeedRoute: typeof AppDatasetSeedRoute
   AppDatasetSyntheticRoute: typeof AppDatasetSyntheticRoute
   AppUserServiceAlertsRoute: typeof AppUserServiceAlertsRoute
@@ -693,6 +713,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppDatasetFeedbackRoute: AppDatasetFeedbackRoute,
   AppDatasetIngestionRoute: AppDatasetIngestionRoute,
   AppDatasetProcessingRoute: AppDatasetProcessingRoute,
+  AppDatasetSceneTagsRoute: AppDatasetSceneTagsRoute,
   AppDatasetSeedRoute: AppDatasetSeedRoute,
   AppDatasetSyntheticRoute: AppDatasetSyntheticRoute,
   AppUserServiceAlertsRoute: AppUserServiceAlertsRoute,
