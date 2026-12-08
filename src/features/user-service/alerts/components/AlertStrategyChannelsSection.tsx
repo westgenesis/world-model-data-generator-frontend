@@ -1,9 +1,10 @@
 import type { FormInstance } from 'antd'
-import { Button, Form, Input, Switch } from 'antd'
+import { Button, Form, Input, Select, Switch } from 'antd'
 import { Bell, BellOff, BellRing, Clock, Mail, Plus, Trash2, Users } from 'lucide-react'
 import { useId, useMemo } from 'react'
 import type { AlertStrategyFormValues, AlertStrategyItem, AlertStrategySummary } from '@/api/alerts'
 import { alertStrategyFormSchema, alertTimeWindowSchema } from '@/api/alerts'
+import type { AlertScope } from '@/constants/enums'
 import { ProjectMemberMultiSelect } from '@/features/user-service/components/ProjectMemberMultiSelect'
 import { UserMultiSelect } from '@/features/user-service/components/UserMultiSelect'
 import { zodRule } from '@/lib/form'
@@ -101,11 +102,11 @@ export interface AlertStrategyChannelsSectionProps {
   form: FormInstance<AlertStrategyFormValues>
   /** 编辑目标策略（用于在初始挂载前提供兜底状态） */
   strategy?: AlertStrategySummary | AlertStrategyItem
+  /** 当前生效范围（项目级需按项目成员限定接收人，平台级为全量用户） */
+  currentScope: AlertScope
   /** 是否启用接收人远程下拉查询 */
   userSelectEnabled?: boolean
-  /** 是否隐藏通知接收人配置（项目策略模板不绑定具体接收人） */
-  hideReceivers?: boolean
-  /** 传入时通知接收人仅可从该项目成员中选择（项目运行时策略） */
+  /** 项目级策略绑定的项目 ID；项目级且未选择项目时禁用接收人选择 */
   memberProjectId?: number
 }
 
@@ -116,11 +117,13 @@ export const AlertStrategyChannelsSection = ({
   sectionId,
   form,
   strategy,
+  currentScope,
   userSelectEnabled = true,
-  hideReceivers = false,
   memberProjectId,
 }: AlertStrategyChannelsSectionProps) => {
-  const limitToMembers = memberProjectId !== undefined
+  const isProjectScope = currentScope === 'project'
+  const hasProject =
+    memberProjectId !== undefined && Number.isInteger(memberProjectId) && memberProjectId > 0
   const shape = alertStrategyFormSchema.shape
   const baseId = useId()
   const inappSwitchId = `${baseId}-inapp`
@@ -149,13 +152,9 @@ export const AlertStrategyChannelsSection = ({
           <BellRing size={16} strokeWidth={1.75} />
         </span>
         <div>
-          <h3 className="text-sm font-semibold text-fg">
-            {hideReceivers ? '通知渠道' : '通知渠道与接收人'}
-          </h3>
+          <h3 className="text-sm font-semibold text-fg">通知渠道与接收人</h3>
           <p className="mt-0.5 text-xs text-fg-3">
-            {hideReceivers
-              ? '配置项目策略模板默认的站内信与邮件投递渠道；通知接收人由各项目应用模板后独立配置。'
-              : '配置告警触发后的消息投递渠道、邮件允许接收的时间窗口及默认通知接收人。'}
+            配置告警触发后的消息投递渠道、邮件允许接收的时间窗口及通知接收人。
           </p>
         </div>
       </div>
@@ -382,46 +381,51 @@ export const AlertStrategyChannelsSection = ({
           </div>
         )}
 
-        {/* 接收人卡片（项目策略模板不配置通知接收人） */}
-        {!hideReceivers && (
-          <div className="rounded-xl border border-line bg-card p-3.5 shadow-2xs">
-            <Form.Item
-              name="receiver_ids"
-              label={
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-fg">
-                  <Users size={14} strokeWidth={1.75} className="text-primary" aria-hidden />
-                  通知接收人
-                </span>
-              }
-              rules={[zodRule(shape.receiver_ids)]}
-              className="mb-0"
-              extra={
-                limitToMembers
-                  ? receiverCount > 0
-                    ? `当前已选 ${receiverCount} 人 · 仅可选择本项目成员（最多 200 人）。`
-                    : '仅可从本项目成员中选择接收告警通知的人员（选填，最多 200 人）。'
+        {/* 接收人卡片（项目级限制为项目成员，平台级为全部可选用户） */}
+        <div className="rounded-xl border border-line bg-card p-3.5 shadow-2xs">
+          <Form.Item
+            name="receiver_ids"
+            label={
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-fg">
+                <Users size={14} strokeWidth={1.75} className="text-primary" aria-hidden />
+                通知接收人
+              </span>
+            }
+            rules={[zodRule(shape.receiver_ids)]}
+            className="mb-0"
+            extra={
+              isProjectScope
+                ? !hasProject
+                  ? '请先在基础信息中选择所属项目，再从该项目成员中选择通知接收人。'
                   : receiverCount > 0
-                    ? `当前已选 ${receiverCount} 人 · 支持按姓名或账号搜索（最多 200 人）。`
-                    : '按姓名或账号远程搜索并选择接收告警通知的用户（选填，最多 200 人）。'
-              }
-            >
-              {limitToMembers ? (
+                    ? `当前已选 ${receiverCount} 人 · 仅可选择所选项目成员（最多 200 人）。`
+                    : '仅可从所选项目成员中选择接收告警通知的人员（选填，最多 200 人）。'
+                : receiverCount > 0
+                  ? `当前已选 ${receiverCount} 人 · 支持按姓名或账号搜索（最多 200 人）。`
+                  : '按姓名或账号远程搜索并选择接收告警通知的用户（选填，最多 200 人）。'
+            }
+          >
+            {isProjectScope ? (
+              hasProject ? (
                 <ProjectMemberMultiSelect
+                  key={memberProjectId}
                   projectId={memberProjectId}
                   enabled={userSelectEnabled}
                   allowClear
                   placeholder="搜索并选择项目成员（选填）"
                 />
               ) : (
-                <UserMultiSelect
-                  enabled={userSelectEnabled}
-                  allowClear
-                  placeholder="搜索并选择接收人（选填）"
-                />
-              )}
-            </Form.Item>
-          </div>
-        )}
+                <Select<number[]> mode="multiple" disabled placeholder="请先选择所属项目" />
+              )
+            ) : (
+              <UserMultiSelect
+                enabled={userSelectEnabled}
+                allowClear
+                placeholder="搜索并选择接收人（选填）"
+              />
+            )}
+          </Form.Item>
+        </div>
       </div>
     </section>
   )

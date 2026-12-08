@@ -3,12 +3,12 @@ import type { MenuProps } from 'antd'
 import { Dropdown } from 'antd'
 import { ChevronsUpDown, FolderKanban, Loader2, RefreshCw } from 'lucide-react'
 import { useEffect } from 'react'
-import { projectsQueryOptions } from '@/api/projects'
+import { projectOptionsQueryOptions } from '@/api/projects'
 import { useAppStore } from '@/stores/app-store'
 
 /** 顶栏项目切换器：维护全局「当前项目」上下文，始终选中一个项目 */
 export const ProjectSwitcher = () => {
-  const { data: projects = [], isPending, isError, refetch } = useQuery(projectsQueryOptions)
+  const { data: projects = [], isPending, isError, refetch } = useQuery(projectOptionsQueryOptions)
   const currentProjectId = useAppStore((s) => s.currentProjectId)
   const setCurrentProject = useAppStore((s) => s.setCurrentProject)
 

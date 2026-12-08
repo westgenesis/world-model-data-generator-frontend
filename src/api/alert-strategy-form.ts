@@ -28,6 +28,7 @@ export const toAlertStrategyFormValues = (
   name: source.name,
   description: source.description ?? '',
   scope: source.scope,
+  project_id: source.project_id ?? undefined,
   inapp_enabled: Boolean(source.channel_settings.inapp?.enabled),
   email_enabled: Boolean(source.channel_settings.email?.enabled),
   email_windows: (source.channel_settings.email?.windows ?? []).map((w) => ({
@@ -91,9 +92,9 @@ export const toAlertStrategyCreateInput = (
   name: values.name.trim(),
   description: values.description.trim() || null,
   scope: values.scope,
+  project_id: values.scope === 'project' ? (values.project_id ?? null) : null,
   channel_settings: serializeChannelSettings(values),
-  // 项目级新建策略为项目策略模板，不配置通知接收人
-  receiver_ids: values.scope === 'project' ? [] : values.receiver_ids,
+  receiver_ids: values.receiver_ids,
   rules: serializeStrategyRules(values.rules, typeMap),
 })
 
@@ -101,17 +102,15 @@ export const toAlertStrategyCreateInput = (
  * 表单值 → 修改告警策略请求体
  * @param values - 校验通过的表单值
  * @param typeMap - 内置告警类型字典
- * @param options - 附加转换选项（项目策略模板强制清空 receiver_ids）
  * @returns 修改请求体
  */
 export const toAlertStrategyUpdateInput = (
   values: AlertStrategyFormValues,
   typeMap?: ReadonlyMap<string, AlertTypeInfo>,
-  options?: { isTemplate?: boolean },
 ): AlertStrategyUpdateInput => ({
   name: values.name.trim(),
   description: values.description.trim() || null,
   channel_settings: serializeChannelSettings(values),
-  receiver_ids: options?.isTemplate ? [] : values.receiver_ids,
+  receiver_ids: values.receiver_ids,
   rules: serializeStrategyRules(values.rules, typeMap),
 })

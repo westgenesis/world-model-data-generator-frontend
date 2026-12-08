@@ -9,26 +9,23 @@ import {
   deleteAlertStrategy,
   updateAlertStrategy,
 } from '@/api/alerts'
-import { projectsQueryOptions } from '@/api/projects'
+import { projectOptionsQueryOptions } from '@/api/projects'
 import { FilterBar, FilterField } from '@/components/FilterBar'
 import type { AlertScope, AlertStrategyStatus } from '@/constants/enums'
 import {
   AlertScope as AlertScopeEnum,
   AlertStrategyStatus as AlertStrategyStatusEnum,
 } from '@/constants/enums'
+import { ProjectSelect } from '@/features/user-service/components/ProjectSelect'
 import { useActionMutation } from '@/hooks/use-action-mutation'
 import { useDrawerState } from '@/hooks/use-drawer-state'
 import { getErrorMessage } from '@/lib/http'
 import { AlertStrategyFormDrawer } from './AlertStrategyFormDrawer'
 import { AlertStrategyTable } from './AlertStrategyTable'
 
-/** 策略形态筛选项 */
-type TemplateFilter = 'template' | 'runtime'
-
 /** 策略筛选栏表单态 */
 interface StrategyFilters {
   scope?: AlertScope
-  templateFilter?: TemplateFilter
   project_id?: number
   status?: AlertStrategyStatus
   keyword: string
@@ -38,19 +35,12 @@ const INITIAL_FILTERS: StrategyFilters = {
   keyword: '',
 }
 
-const TEMPLATE_FILTER_OPTIONS: { value: TemplateFilter; label: string }[] = [
-  { value: 'runtime', label: '运行时策略' },
-  { value: 'template', label: '项目模板' },
-]
-
 /**
  * 将前端筛选态转换为 GET /api/v1/alerts/strategies 查询参数
  * @param filters - 筛选栏状态
  */
 const toQueryParams = (filters: StrategyFilters): AlertStrategyListParams => ({
   scope: filters.scope,
-  is_template:
-    filters.templateFilter === undefined ? undefined : filters.templateFilter === 'template',
   project_id: filters.project_id,
   enabled: filters.status === undefined ? undefined : filters.status === 'enabled',
   keyword: filters.keyword.trim() || undefined,
@@ -65,14 +55,10 @@ export const AlertStrategiesTab = () => {
 
   const queryParams = useMemo(() => toQueryParams(appliedFilters), [appliedFilters])
   const strategiesQuery = useQuery(alertStrategyListQueryOptions(queryParams))
-  const { data: projects = [] } = useQuery(projectsQueryOptions)
+  const { data: projects = [] } = useQuery(projectOptionsQueryOptions)
 
   const strategies = useMemo(() => strategiesQuery.data ?? [], [strategiesQuery.data])
 
-  const projectOptions = useMemo(
-    () => projects.map((project) => ({ value: project.id, label: project.name })),
-    [projects],
-  )
   const projectNameMap = useMemo(
     () => new Map<number, string>(projects.map((project) => [project.id, project.name])),
     [projects],
@@ -145,25 +131,13 @@ export const AlertStrategiesTab = () => {
             options={AlertScopeEnum.options}
           />
         </FilterField>
-        <FilterField label="策略形态">
-          <Select
-            className="w-36"
-            placeholder="全部"
-            allowClear
-            value={filters.templateFilter}
-            onChange={(value) => setFilter('templateFilter', value)}
-            options={TEMPLATE_FILTER_OPTIONS}
-          />
-        </FilterField>
         <FilterField label="所属项目">
-          <Select
+          <ProjectSelect
             className="w-44"
             placeholder="全部"
             allowClear
-            showSearch={{ optionFilterProp: 'label' }}
             value={filters.project_id}
             onChange={(value) => setFilter('project_id', value)}
-            options={projectOptions}
           />
         </FilterField>
         <FilterField label="状态">
@@ -179,7 +153,7 @@ export const AlertStrategiesTab = () => {
         <FilterField label="关键词">
           <Input
             className="w-52"
-            placeholder="策略名称 / 编码"
+            placeholder="策略名称"
             allowClear
             maxLength={64}
             autoCorrect="off"

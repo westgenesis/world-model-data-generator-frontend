@@ -6,6 +6,7 @@ import type { AlertStrategyItem, AlertStrategySummary } from '@/api/alerts'
 import { alertStrategyFormSchema } from '@/api/alerts'
 import { EnumTag } from '@/components/EnumTag'
 import { AlertScope, AlertStrategyStatus } from '@/constants/enums'
+import { ProjectSelect } from '@/features/user-service/components/ProjectSelect'
 import { zodRule } from '@/lib/form'
 import { formatDateTime } from '@/lib/format'
 
@@ -20,15 +21,15 @@ const SCOPE_CARDS: {
   {
     value: 'platform',
     label: '平台级',
-    badge: '运行时策略',
-    description: '保存后立即对全平台系统与运行告警事件生效。',
+    badge: '全平台生效',
+    description: '监控全平台系统与运行告警事件，通知接收人可从全部用户中选择。',
     icon: <Globe size={16} strokeWidth={1.75} aria-hidden />,
   },
   {
     value: 'project',
     label: '项目级',
-    badge: '策略模板',
-    description: '作为标准模板供各项目复制并生成项目专属运行时策略。',
+    badge: '指定项目生效',
+    description: '绑定到指定项目并监控项目内任务与质检告警，通知接收人仅限该项目成员。',
     icon: <FolderKanban size={16} strokeWidth={1.75} aria-hidden />,
   },
 ]
@@ -134,31 +135,43 @@ export interface AlertStrategyBasicSectionProps {
   sectionId?: string
   /** 编辑目标策略（为空时为新建） */
   strategy?: AlertStrategySummary | AlertStrategyItem
-  /** 是否隐藏生效范围展示（项目详情内联编辑时顶部概览已展示范围） */
+  /** 当前表单生效范围 */
+  currentScope: AlertScope
+  /** 是否隐藏生效范围与所属项目输入（项目详情内联配置时固定为当前项目） */
   hideScope?: boolean
+  /** 是否启用所属项目下拉选项查询 */
+  projectSelectEnabled?: boolean
   /** 策略名称占位文案 */
   namePlaceholder?: string
   /** 切换生效范围回调 */
   onScopeChange?: (nextScope: AlertScope) => void
+  /** 切换所属项目回调 */
+  onProjectChange?: (nextProjectId: number | undefined) => void
 }
 
 /**
- * 策略表单 · 区块 1：基础信息（名称、生效范围与只读元信息、描述；启用停用仅在列表中操作）
+ * 策略表单 · 区块 1：基础信息（名称、生效范围、所属项目与只读元信息、描述；启用停用仅在列表中操作）
  */
 export const AlertStrategyBasicSection = ({
   sectionId,
   strategy,
+  currentScope,
   hideScope = false,
+  projectSelectEnabled = true,
   namePlaceholder = '例如：平台安全基线告警策略',
   onScopeChange,
+  onProjectChange,
 }: AlertStrategyBasicSectionProps) => {
   const isEdit = Boolean(strategy)
   const shape = alertStrategyFormSchema.shape
 
-  const strategyKindLabel = strategy?.is_template
-    ? '项目策略模板'
-    : strategy?.project_id
-      ? `项目运行策略 #${strategy.project_id}`
+  const strategyKindLabel =
+    strategy?.scope === 'project'
+      ? strategy.project_name
+        ? `所属项目：${strategy.project_name}`
+        : strategy.project_id
+          ? `所属项目：#${strategy.project_id}`
+          : '项目策略'
       : '平台运行策略'
 
   return (
@@ -192,7 +205,9 @@ export const AlertStrategyBasicSection = ({
               </span>
               <span className="inline-flex items-center gap-1 text-[11px] text-fg-3">
                 <Lock size={11} strokeWidth={2} aria-hidden />
-                生效范围创建后不可修改
+                {strategy.scope === 'project'
+                  ? '生效范围与所属项目创建后不可修改'
+                  : '生效范围创建后不可修改'}
               </span>
             </div>
             <span className="text-[11px] text-fg-3 tabular-nums">
@@ -208,9 +223,14 @@ export const AlertStrategyBasicSection = ({
       )}
 
       {(isEdit || hideScope) && (
-        <Form.Item name="scope" hidden>
-          <Input />
-        </Form.Item>
+        <>
+          <Form.Item name="scope" hidden>
+            <Input />
+          </Form.Item>
+          <Form.Item name="project_id" hidden>
+            <Input />
+          </Form.Item>
+        </>
       )}
 
       <Form.Item
@@ -226,6 +246,24 @@ export const AlertStrategyBasicSection = ({
       {!isEdit && !hideScope && (
         <Form.Item name="scope" rules={[zodRule(shape.scope)]} className="mb-3.5">
           <ScopeRadioCards onScopeChange={onScopeChange} />
+        </Form.Item>
+      )}
+
+      {!isEdit && !hideScope && currentScope === 'project' && (
+        <Form.Item
+          name="project_id"
+          label="所属项目"
+          required
+          rules={[{ required: true, message: '请选择所属项目' }]}
+          className="mb-3.5"
+          extra="选择该策略生效的项目；通知接收人将自动限制为所选项目的成员。"
+        >
+          <ProjectSelect
+            enabled={projectSelectEnabled}
+            allowClear
+            placeholder="请选择所属项目"
+            onProjectChange={onProjectChange}
+          />
         </Form.Item>
       )}
 

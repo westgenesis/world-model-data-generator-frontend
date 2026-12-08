@@ -6,6 +6,8 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AlertStrategyItem, AlertStrategySummary } from '@/api/alerts'
 import * as alertsApi from '@/api/alerts'
 import { ALERTS_QUERY_KEY } from '@/api/alerts'
+import { projectMemberOptionQueryOptions } from '@/api/project-members'
+import { projectOptionsQueryOptions } from '@/api/projects'
 import { USERS_QUERY_KEY } from '@/api/users'
 import { MOCK_ALERT_TYPES } from '../test-fixtures'
 import { AlertStrategyFormDrawer } from './AlertStrategyFormDrawer'
@@ -16,8 +18,8 @@ const MOCK_STRATEGY_SUMMARY: AlertStrategySummary = {
   description: '监控系统存储空间与运行水位',
   scope: 'platform',
   scope_label: '平台级',
-  is_template: false,
   project_id: null,
+  project_name: null,
   channel_settings: {
     inapp: { enabled: true, windows: [] },
     email: { enabled: false, windows: [] },
@@ -39,6 +41,39 @@ const MOCK_STRATEGY_DETAIL: AlertStrategyItem = {
       level: 'important',
       level_label: '重要',
       params: { operator: '>=', threshold: 85 },
+    },
+  ],
+}
+
+const MOCK_PROJECT_STRATEGY_SUMMARY: AlertStrategySummary = {
+  strategy_id: 102,
+  name: '自动驾驶项目告警策略',
+  description: '项目任务告警',
+  scope: 'project',
+  scope_label: '项目级',
+  project_id: 12,
+  project_name: '自动驾驶雨雾场景合成',
+  channel_settings: {
+    inapp: { enabled: true, windows: [] },
+    email: { enabled: false, windows: [] },
+  },
+  receiver_ids: [10],
+  version: 2,
+  enabled: true,
+  created_by: 1,
+  created_at: '2026-12-01T08:00:00Z',
+  updated_at: '2026-12-02T10:30:00Z',
+}
+
+const MOCK_PROJECT_STRATEGY_DETAIL: AlertStrategyItem = {
+  ...MOCK_PROJECT_STRATEGY_SUMMARY,
+  rules: [
+    {
+      rule_id: 502,
+      type_code: 'task.state_changed',
+      level: 'urgent',
+      level_label: '紧急',
+      params: { states: ['failed', 'terminated'] },
     },
   ],
 }
@@ -75,6 +110,48 @@ const renderDrawer = (strategy?: AlertStrategySummary, onClose = vi.fn()) => {
   })
   queryClient.setQueryData([...ALERTS_QUERY_KEY, 'types'], MOCK_ALERT_TYPES)
   queryClient.setQueryData([...ALERTS_QUERY_KEY, 'strategies', 'detail', 101], MOCK_STRATEGY_DETAIL)
+  queryClient.setQueryData(
+    [...ALERTS_QUERY_KEY, 'strategies', 'detail', 102],
+    MOCK_PROJECT_STRATEGY_DETAIL,
+  )
+  queryClient.setQueryData(projectOptionsQueryOptions.queryKey, [
+    { id: 12, name: '自动驾驶雨雾场景合成', archived: false },
+    { id: 13, name: '高速变道仿真项目', archived: false },
+  ])
+  queryClient.setQueryData(projectMemberOptionQueryOptions(12, '', 100).queryKey, {
+    items: [
+      {
+        user_id: 10,
+        full_name: '项目成员甲',
+        username: 'member_a',
+        data_range: 'all',
+        joined_at: '2026-12-01T08:00:00Z',
+        expired_at: null,
+        description: null,
+        last_login_at: null,
+      },
+    ],
+    total: 1,
+    page: 1,
+    size: 100,
+  })
+  queryClient.setQueryData(projectMemberOptionQueryOptions(13, '', 100).queryKey, {
+    items: [
+      {
+        user_id: 20,
+        full_name: '项目成员乙',
+        username: 'member_b',
+        data_range: 'all',
+        joined_at: '2026-12-01T08:00:00Z',
+        expired_at: null,
+        description: null,
+        last_login_at: null,
+      },
+    ],
+    total: 1,
+    page: 1,
+    size: 100,
+  })
   queryClient.setQueryData([...USERS_QUERY_KEY, 'option', '', 50], {
     items: [{ user_id: 1, username: 'admin', full_name: '管理员', department_name: '平台运维部' }],
     has_more: false,
@@ -123,6 +200,8 @@ describe('AlertStrategyFormDrawer', () => {
       expect(createSpy).toHaveBeenCalledWith(
         expect.objectContaining({
           name: '快捷配置告警策略',
+          scope: 'platform',
+          project_id: null,
           channel_settings: {
             inapp: { enabled: true, windows: [] },
             email: {
@@ -141,7 +220,7 @@ describe('AlertStrategyFormDrawer', () => {
     })
   })
 
-  it('编辑态不提供策略状态修改开关，关闭所有渠道时展示提示且项目策略模板隐藏通知接收人', async () => {
+  it('编辑态不提供策略状态修改开关，关闭所有渠道时展示提示且项目级策略限定该项目成员接收人', async () => {
     const updateSpy = vi
       .spyOn(alertsApi, 'updateAlertStrategy')
       .mockResolvedValue(MOCK_STRATEGY_DETAIL)
@@ -180,17 +259,38 @@ describe('AlertStrategyFormDrawer', () => {
 
     unmount()
 
-    // 编辑项目策略模板时不渲染通知接收人
-    renderDrawer({
-      ...MOCK_STRATEGY_SUMMARY,
-      strategy_id: 102,
-      name: '标准项目模板',
-      scope: 'project',
-      scope_label: '项目级',
-      is_template: true,
-      receiver_ids: [],
-    })
-    expect(await screen.findByText('项目策略模板')).toBeInTheDocument()
-    expect(screen.queryByText('通知接收人')).not.toBeInTheDocument()
+    // 编辑项目级策略时展示所属项目并限制通知接收人为该项目成员
+    renderDrawer(MOCK_PROJECT_STRATEGY_SUMMARY)
+    expect(await screen.findByText('所属项目：自动驾驶雨雾场景合成')).toBeInTheDocument()
+    expect(screen.getByText('生效范围与所属项目创建后不可修改')).toBeInTheDocument()
+    expect(screen.getByText('通知接收人')).toBeInTheDocument()
+
+    const receiverSelect = screen.getByRole('combobox', { name: '通知接收人' })
+    await user.click(receiverSelect)
+    expect(await screen.findByTitle('项目成员甲（member_a）')).toBeInTheDocument()
+  })
+
+  it('新建项目级策略切换所属项目时自动清空已选通知接收人并刷新可选项目成员', async () => {
+    const user = userEvent.setup()
+    renderDrawer()
+
+    await user.click(screen.getByRole('radio', { name: '项目级' }))
+    const projectSelect = await screen.findByRole('combobox', { name: '所属项目' })
+    await user.click(projectSelect)
+    await user.click(await screen.findByTitle('自动驾驶雨雾场景合成'))
+
+    const receiverSelect = screen.getByRole('combobox', { name: '通知接收人' })
+    await user.click(receiverSelect)
+    await user.click(await screen.findByTitle('项目成员甲（member_a）'))
+    expect(screen.getByText(/当前已选 1 人/)).toBeInTheDocument()
+
+    // 切换到另一个项目后已选接收人清空，下拉切换为新项目成员
+    await user.click(projectSelect)
+    await user.click(await screen.findByTitle('高速变道仿真项目'))
+    expect(screen.queryByText(/当前已选 1 人/)).not.toBeInTheDocument()
+
+    const nextReceiverSelect = screen.getByRole('combobox', { name: '通知接收人' })
+    await user.click(nextReceiverSelect)
+    expect(await screen.findByTitle('项目成员乙（member_b）')).toBeInTheDocument()
   })
 })

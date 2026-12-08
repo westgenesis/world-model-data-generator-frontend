@@ -32,13 +32,15 @@ export interface AlertStrategyFormFieldsProps {
   typesLoading: boolean
   /** 是否启用接收人远程下拉请求 */
   userSelectEnabled?: boolean
-  /** 是否隐藏生效范围单选项（项目详情内联编辑时范围固定为项目级，顶部概览已展示） */
+  /** 是否启用所属项目下拉请求 */
+  projectSelectEnabled?: boolean
+  /** 是否隐藏生效范围与所属项目选择（项目详情内联配置时范围与项目固定为当前项目） */
   hideScope?: boolean
   /** 策略名称输入占位提示 */
   namePlaceholder?: string
   /** 可选区块锚点 ID，供抽屉顶部分步导航平滑定位 */
   sectionIds?: AlertStrategySectionIds
-  /** 传入时通知接收人限制为该项目成员（项目详情 · 告警策略配置） */
+  /** 固定绑定的项目 ID（项目详情 · 告警策略配置传入，优先于表单中的 project_id） */
   memberProjectId?: number
 }
 
@@ -53,15 +55,21 @@ export const AlertStrategyFormFields = ({
   alertTypeMap,
   typesLoading,
   userSelectEnabled = true,
+  projectSelectEnabled = true,
   hideScope = false,
   namePlaceholder = '例如：平台安全基线告警策略',
   sectionIds,
   memberProjectId,
 }: AlertStrategyFormFieldsProps) => {
   const watchedScope = Form.useWatch('scope', form)
-  const currentScope = watchedScope ?? strategy?.scope ?? 'platform'
-  /** 项目策略模板（新建项目级策略或编辑模板）不配置通知接收人；项目运行时策略正常配置 */
-  const isTemplate = strategy ? strategy.is_template : currentScope === 'project'
+  const currentScope: AlertScope =
+    watchedScope ?? strategy?.scope ?? (memberProjectId !== undefined ? 'project' : 'platform')
+  const watchedProjectId = Form.useWatch('project_id', form)
+  /** 项目级策略下实际用于限定项目成员列表的项目 ID */
+  const effectiveProjectId =
+    currentScope === 'project'
+      ? (memberProjectId ?? strategy?.project_id ?? watchedProjectId ?? undefined)
+      : undefined
 
   /** 当前生效范围下的可选内置告警规则 */
   const scopedAlertTypes = useMemo(
@@ -69,10 +77,13 @@ export const AlertStrategyFormFields = ({
     [alertTypes, currentScope],
   )
 
-  /** 切换生效范围时移除不属于新范围的已选规则；切换为项目策略模板时同步清空接收人 */
+  /** 切换生效范围时清理不匹配的规则、所属项目与通知接收人 */
   const handleScopeChange = (nextScope: AlertScope) => {
-    if (!strategy && nextScope === 'project') {
+    if (!strategy) {
       form.setFieldValue('receiver_ids', [])
+      if (nextScope === 'platform') {
+        form.setFieldValue('project_id', undefined)
+      }
     }
     const currentRules: AlertStrategyRuleFormValue[] = form.getFieldValue('rules') ?? []
     if (currentRules.length === 0) return
@@ -86,14 +97,22 @@ export const AlertStrategyFormFields = ({
     }
   }
 
+  /** 切换所属项目时清空已选通知接收人，避免保留非新项目成员 */
+  const handleProjectChange = () => {
+    form.setFieldValue('receiver_ids', [])
+  }
+
   return (
     <>
       <AlertStrategyBasicSection
         sectionId={sectionIds?.basic}
         strategy={strategy}
+        currentScope={currentScope}
         hideScope={hideScope}
+        projectSelectEnabled={projectSelectEnabled}
         namePlaceholder={namePlaceholder}
         onScopeChange={handleScopeChange}
+        onProjectChange={handleProjectChange}
       />
 
       <AlertStrategyRulesSection
@@ -108,9 +127,9 @@ export const AlertStrategyFormFields = ({
         sectionId={sectionIds?.channels}
         form={form}
         strategy={strategy}
-        userSelectEnabled={userSelectEnabled && !isTemplate}
-        hideReceivers={isTemplate}
-        memberProjectId={memberProjectId}
+        currentScope={currentScope}
+        userSelectEnabled={userSelectEnabled}
+        memberProjectId={effectiveProjectId}
       />
     </>
   )

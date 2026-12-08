@@ -1,4 +1,4 @@
-import type { AlertTypeInfo } from '@/api/alerts'
+import type { AlertStrategyItem, AlertStrategySummary, AlertTypeInfo } from '@/api/alerts'
 
 /** `/api/v1/alerts/types` 标准测试样例数据 */
 export const MOCK_ALERT_TYPES: AlertTypeInfo[] = [
@@ -86,3 +86,90 @@ export const MOCK_ALERT_TYPES: AlertTypeInfo[] = [
     state_levels: {},
   },
 ]
+
+/** `/api/v1/alerts/statistics` 测试响应样例 */
+export const MOCK_ALERT_STATISTICS_RESPONSE = {
+  data: {
+    strategies: 8,
+    enabled_strategies: 6,
+    total: 120,
+    today: 15,
+    firing: 4,
+    resolved: 116,
+    open: 7,
+    urgent: 2,
+    important: 9,
+    notice: 109,
+  },
+  request_id: 'req-alert-stats-001',
+}
+
+/** `/api/v1/projects/options` 测试样例 */
+export const MOCK_ALERT_PROJECT_OPTIONS = [
+  { id: 12, name: '自动驾驶雨雾场景合成', archived: false },
+  { id: 18, name: '夜间高速场景归档项目', archived: true },
+]
+
+/** `/api/v1/alerts/strategies` 测试列表样例 */
+export const MOCK_ALERT_STRATEGIES: AlertStrategySummary[] = [
+  {
+    strategy_id: 101,
+    name: '平台安全基线策略',
+    description: '监控系统存储空间与运行水位',
+    scope: 'platform',
+    scope_label: '平台级',
+    project_id: null,
+    project_name: null,
+    channel_settings: {
+      inapp: { enabled: true, windows: [] },
+      email: {
+        enabled: true,
+        windows: [{ weekdays: [1, 2, 3, 4, 5], start: '09:00', end: '18:00' }],
+      },
+    },
+    receiver_ids: [1, 2],
+    version: 3,
+    enabled: true,
+    created_by: 1,
+    created_at: '2026-12-01T08:00:00Z',
+    updated_at: '2026-12-02T10:30:00Z',
+  },
+  {
+    strategy_id: 102,
+    name: '自动驾驶项目告警策略',
+    description: null,
+    scope: 'project',
+    scope_label: '项目级',
+    project_id: 12,
+    project_name: '自动驾驶雨雾场景合成',
+    channel_settings: {
+      inapp: { enabled: true, windows: [] },
+      email: { enabled: false, windows: [] },
+    },
+    receiver_ids: [10],
+    version: 1,
+    enabled: false,
+    created_by: 1,
+    created_at: '2026-12-01T09:00:00Z',
+    updated_at: '2026-12-01T09:00:00Z',
+  },
+]
+
+/** `/api/v1/alerts/strategies/101` 测试详情样例 */
+export const MOCK_ALERT_STRATEGY_DETAIL: AlertStrategyItem = {
+  ...MOCK_ALERT_STRATEGIES[0],
+  rules: [
+    {
+      rule_id: 501,
+      type_code: 'system.storage_high',
+      level: 'important',
+      level_label: '重要',
+      params: { operator: '>=', threshold: 85 },
+      channel_settings: null,
+      receiver_ids: null,
+      mandatory: false,
+      cooldown_minutes: 15,
+      enabled: true,
+    },
+  ],
+}

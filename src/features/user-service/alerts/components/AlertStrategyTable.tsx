@@ -53,6 +53,7 @@ const renderChannels = (strategy: AlertStrategySummary) => {
 export const AlertStrategyTable = ({
   data,
   loading,
+  projectNameMap,
   onEdit,
   onToggleEnabled,
   onDelete,
@@ -84,6 +85,29 @@ export const AlertStrategyTable = ({
       render: (scope: AlertStrategySummary['scope']) => (
         <EnumTag enumDef={AlertScope} value={scope} />
       ),
+    },
+    {
+      title: '所属项目',
+      dataIndex: 'project_name',
+      width: 170,
+      render: (_, strategy) => {
+        if (strategy.scope !== 'project' && strategy.project_id === null) {
+          return <span className="text-fg-3">{EMPTY_TEXT}</span>
+        }
+        const projectLabel =
+          strategy.project_name ??
+          (strategy.project_id !== null
+            ? (projectNameMap.get(strategy.project_id) ?? `#${strategy.project_id}`)
+            : null)
+        if (!projectLabel) {
+          return <span className="text-fg-3">{EMPTY_TEXT}</span>
+        }
+        return (
+          <span className="block max-w-44 truncate text-fg-2" title={projectLabel}>
+            {projectLabel}
+          </span>
+        )
+      },
     },
     {
       title: '通知渠道',
@@ -168,7 +192,7 @@ export const AlertStrategyTable = ({
           showTotal: (count) => `共 ${count} 条策略`,
           className: 'px-4',
         }}
-        scroll={{ x: 1080 }}
+        scroll={{ x: 1180 }}
       />
     </div>
   )

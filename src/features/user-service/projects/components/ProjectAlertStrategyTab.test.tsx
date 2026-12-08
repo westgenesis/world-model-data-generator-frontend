@@ -3,20 +3,16 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { App } from 'antd'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { z } from 'zod'
-import type { AlertStrategyItem, AlertStrategyOption } from '@/api/alerts'
+import type { AlertStrategyItem } from '@/api/alerts'
 import * as alertsApi from '@/api/alerts'
 import {
   ALERTS_QUERY_KEY,
-  alertStrategyDetailQueryOptions,
   alertStrategyItemSchema,
-  alertStrategyOptionSchema,
-  alertStrategyTemplatesQueryOptions,
   projectAlertStrategyQueryOptions,
 } from '@/api/alerts'
 import { envelope } from '@/api/common'
+import { projectMemberOptionQueryOptions } from '@/api/project-members'
 import type { Project } from '@/api/projects'
-import { USERS_QUERY_KEY } from '@/api/users'
 import { MOCK_ALERT_TYPES } from '@/features/user-service/alerts/test-fixtures'
 import { ProjectAlertStrategyTab } from './ProjectAlertStrategyTab'
 
@@ -36,56 +32,14 @@ const MOCK_PROJECT: Project = {
   updated_at: '2026-12-03T10:00:00Z',
 }
 
-const MOCK_TEMPLATES: AlertStrategyOption[] = [
-  {
-    strategy_id: 201,
-    name: '标准项目告警模板',
-    description: '适用于常规数据生产项目的任务与质检状态监控',
-  },
-  {
-    strategy_id: 202,
-    name: '高敏质检项目模板',
-    description: '覆盖全部任务异常与真值质检复核提醒，开启邮件通知',
-  },
-]
-
-const MOCK_TEMPLATE_201_DETAIL: AlertStrategyItem = {
-  strategy_id: 201,
-  name: '标准项目告警模板',
-  description: '适用于常规数据生产项目的任务与质检状态监控',
-  scope: 'project',
-  scope_label: '项目级',
-  is_template: true,
-  project_id: null,
-  channel_settings: {
-    inapp: { enabled: true, windows: [] },
-    email: { enabled: false, windows: [] },
-  },
-  receiver_ids: [],
-  version: 1,
-  enabled: true,
-  created_by: 1,
-  created_at: '2026-12-01T09:00:00Z',
-  updated_at: '2026-12-01T09:00:00Z',
-  rules: [
-    {
-      rule_id: 601,
-      type_code: 'task.state_changed',
-      level: 'urgent',
-      level_label: '紧急',
-      params: { states: ['failed', 'terminated'] },
-    },
-  ],
-}
-
 const MOCK_PROJECT_STRATEGY: AlertStrategyItem = {
   strategy_id: 301,
   name: '自动驾驶项目运行策略',
   description: '项目专属告警策略配置',
   scope: 'project',
   scope_label: '项目级',
-  is_template: false,
   project_id: 12,
+  project_name: '自动驾驶雨雾场景合成',
   channel_settings: {
     inapp: { enabled: true, windows: [] },
     email: {
@@ -93,7 +47,7 @@ const MOCK_PROJECT_STRATEGY: AlertStrategyItem = {
       windows: [{ weekdays: [1, 2, 3, 4, 5], start: '09:00', end: '18:00' }],
     },
   },
-  receiver_ids: [1],
+  receiver_ids: [10],
   version: 2,
   enabled: true,
   created_by: 1,
@@ -151,20 +105,33 @@ const renderStrategyTab = (initialStrategy: AlertStrategyItem | null) => {
     projectAlertStrategyQueryOptions(MOCK_PROJECT.id).queryKey,
     initialStrategy,
   )
-  queryClient.setQueryData(alertStrategyTemplatesQueryOptions.queryKey, MOCK_TEMPLATES)
   queryClient.setQueryData([...ALERTS_QUERY_KEY, 'types'], MOCK_ALERT_TYPES)
-  queryClient.setQueryData(alertStrategyDetailQueryOptions(201).queryKey, MOCK_TEMPLATE_201_DETAIL)
-  queryClient.setQueryData(alertStrategyDetailQueryOptions(202).queryKey, {
-    ...MOCK_TEMPLATE_201_DETAIL,
-    strategy_id: 202,
-    name: '高敏质检项目模板',
-  })
-  queryClient.setQueryData([...USERS_QUERY_KEY, 'option', '', 50], {
+  queryClient.setQueryData(projectMemberOptionQueryOptions(MOCK_PROJECT.id, '', 100).queryKey, {
     items: [
-      { user_id: 1, username: 'admin', full_name: '管理员', department_name: '平台运维部' },
-      { user_id: 2, username: 'ops', full_name: '值班员', department_name: '平台运维部' },
+      {
+        user_id: 10,
+        full_name: '项目成员甲',
+        username: 'member_a',
+        data_range: 'all',
+        joined_at: '2026-12-01T08:00:00Z',
+        expired_at: null,
+        description: null,
+        last_login_at: null,
+      },
+      {
+        user_id: 11,
+        full_name: '项目成员乙',
+        username: 'member_b',
+        data_range: 'seed_synth',
+        joined_at: '2026-12-01T08:00:00Z',
+        expired_at: null,
+        description: null,
+        last_login_at: null,
+      },
     ],
-    has_more: false,
+    total: 2,
+    page: 1,
+    size: 100,
   })
 
   return render(
@@ -177,7 +144,7 @@ const renderStrategyTab = (initialStrategy: AlertStrategyItem | null) => {
 }
 
 describe('ProjectAlertStrategyTab', () => {
-  it('可解析项目当前策略（含空值）与策略模板列表响应', () => {
+  it('可解析项目当前策略（含空值）响应', () => {
     expect(
       envelope(alertStrategyItemSchema.nullable()).parse({
         data: null,
@@ -190,36 +157,54 @@ describe('ProjectAlertStrategyTab', () => {
         request_id: 'req-configured',
       }),
     ).toEqual(MOCK_PROJECT_STRATEGY)
-    expect(
-      envelope(z.array(alertStrategyOptionSchema)).parse({
-        data: MOCK_TEMPLATES,
-        request_id: 'req-templates',
-      }),
-    ).toEqual(MOCK_TEMPLATES)
   })
 
-  it('未配置策略时展示模板列表，选择模板并应用后进入策略详情与配置编辑页', async () => {
-    const copySpy = vi
-      .spyOn(alertsApi, 'copyAlertStrategyToProject')
-      .mockResolvedValue(MOCK_PROJECT_STRATEGY)
+  it('未配置策略时走项目级新增逻辑，固定当前项目并限定项目成员接收人', async () => {
+    const createSpy = vi
+      .spyOn(alertsApi, 'createAlertStrategy')
+      .mockResolvedValue({ ...MOCK_PROJECT_STRATEGY, version: 1 })
 
     const user = userEvent.setup()
     renderStrategyTab(null)
 
-    expect(screen.getByRole('heading', { name: '为项目选择告警策略模板' })).toBeInTheDocument()
-    expect(screen.getByText('标准项目告警模板')).toBeInTheDocument()
-    expect(screen.getByText('高敏质检项目模板')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '配置项目告警策略' })).toBeInTheDocument()
+    // 隐藏生效范围与项目选择器，直接限定为当前项目
+    expect(screen.queryByRole('radio', { name: '平台级' })).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('所属项目')).not.toBeInTheDocument()
 
-    // 切换选中第二个模板
-    await user.click(screen.getByText('高敏质检项目模板'))
-    await user.click(screen.getByRole('button', { name: /应用所选模板/ }))
+    await user.type(screen.getByLabelText('策略名称'), '雨雾项目新建策略')
+    await user.click(screen.getByRole('button', { name: '任务状态变更' }))
+
+    // 接收人限定为当前项目成员
+    const receiverSelect = screen.getByRole('combobox', { name: '通知接收人' })
+    await user.click(receiverSelect)
+    await user.click(await screen.findByTitle('项目成员甲（member_a）'))
+
+    await user.click(screen.getByRole('button', { name: /创建告警策略/ }))
 
     await waitFor(() => {
-      expect(copySpy).toHaveBeenCalledWith(202, { project_id: 12 })
+      expect(createSpy).toHaveBeenCalledWith({
+        name: '雨雾项目新建策略',
+        description: null,
+        scope: 'project',
+        project_id: 12,
+        channel_settings: {
+          inapp: { enabled: true, windows: [] },
+          email: { enabled: false, windows: [] },
+        },
+        receiver_ids: [10],
+        rules: [
+          {
+            type_code: 'task.state_changed',
+            params: { states: ['completed', 'failed', 'terminated'] },
+          },
+        ],
+      })
     })
 
-    // 应用成功后自动进入已配置策略详情与编辑态
+    // 创建成功后自动切入已配置详情与编辑态
     expect(await screen.findByRole('heading', { name: '自动驾驶项目运行策略' })).toBeInTheDocument()
+    expect(screen.getByText('v1')).toBeInTheDocument()
     expect(screen.getByLabelText('策略名称')).toHaveValue('自动驾驶项目运行策略')
   })
 
@@ -236,12 +221,8 @@ describe('ProjectAlertStrategyTab', () => {
 
     expect(screen.getByRole('heading', { name: '自动驾驶项目运行策略' })).toBeInTheDocument()
     expect(screen.getByText('v2')).toBeInTheDocument()
-    // 项目运行时策略仍支持配置通知接收人，且编辑表单不包含策略状态切换控件
     expect(screen.getByText('通知接收人')).toBeInTheDocument()
     expect(screen.queryByLabelText('策略状态')).not.toBeInTheDocument()
-    // 已配置的项目策略不再提供重新选择模板或重置修改的入口
-    expect(screen.queryByRole('button', { name: /重新选择策略模板/ })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /重置修改/ })).not.toBeInTheDocument()
 
     const nameInput = screen.getByLabelText('策略名称')
     expect(nameInput).toHaveValue('自动驾驶项目运行策略')
@@ -259,7 +240,7 @@ describe('ProjectAlertStrategyTab', () => {
         301,
         expect.objectContaining({
           name: '雨雾项目自定义告警策略',
-          receiver_ids: [1],
+          receiver_ids: [10],
           rules: [
             {
               type_code: 'task.state_changed',

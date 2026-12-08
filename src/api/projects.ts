@@ -174,25 +174,20 @@ export const projectArchiveImpactQueryOptions = (id: number | undefined, enabled
     enabled: enabled && id !== undefined,
   })
 
-/** 项目精简信息（顶栏项目切换器使用） */
-export const projectBriefSchema = z.object({
+/** 项目下拉选项 schema（对应后端 ProjectOption，接口：GET /v1/projects/options） */
+export const projectOptionSchema = z.object({
   id: z.number().int(),
   name: z.string(),
-  description: z.string().nullable(),
-  owner_id: z.number().int(),
+  archived: z.boolean().default(false),
 })
 
-/** 项目精简信息 */
-export type ProjectBrief = z.infer<typeof projectBriefSchema>
+/** 项目下拉选项 */
+export type ProjectOption = z.infer<typeof projectOptionSchema>
 
-/** 可切换的项目列表（顶栏项目切换器，展示全部状态的项目） */
-export const projectsQueryOptions = queryOptions({
-  queryKey: [...PROJECTS_QUERY_KEY, 'switcher'],
-  queryFn: () =>
-    getJson('v1/projects', envelope(pagedSchema(projectBriefSchema)), {
-      page: 1,
-      size: 100,
-    }).then((page) => page.items),
+/** 全部项目下拉选项查询配置（接口：GET /v1/projects/options，供项目切换器、策略配置与筛选下拉复用） */
+export const projectOptionsQueryOptions = queryOptions({
+  queryKey: [...PROJECTS_QUERY_KEY, 'options'],
+  queryFn: () => getJson('v1/projects/options', envelope(z.array(projectOptionSchema))),
   staleTime: 60_000,
 })
 

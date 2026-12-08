@@ -38,14 +38,10 @@ const RULE_TYPE_CODE_PATTERN = /^[a-z][a-z0-9_.-]{2,63}$/
 
 /** 告警统计 schema（对应后端 AlertStatistics） */
 export const alertStatisticsSchema = z.object({
-  /** 策略总数（含运行时策略与项目模板） */
+  /** 策略总数 */
   strategies: z.number().int(),
   /** 已启用策略数 */
   enabled_strategies: z.number().int(),
-  /** 运行时策略数 */
-  runtime_strategies: z.number().int(),
-  /** 项目策略模板数 */
-  templates: z.number().int(),
   /** 触发记录总数 */
   total: z.number().int(),
   /** 今日触发记录数 */
@@ -136,20 +132,6 @@ export const alertTypeInfoSchema = z.object({
 /** 内置告警类型 */
 export type AlertTypeInfo = z.infer<typeof alertTypeInfoSchema>
 
-/** 告警策略下拉/模板选项（对应后端 AlertStrategyOption） */
-export const alertStrategyOptionSchema = z.object({
-  strategy_id: z.number().int(),
-  name: z.string(),
-  description: z
-    .string()
-    .nullable()
-    .optional()
-    .transform((v) => v ?? null),
-})
-
-/** 告警策略下拉/模板选项 */
-export type AlertStrategyOption = z.infer<typeof alertStrategyOptionSchema>
-
 /** 告警策略列表项（对应后端 AlertStrategySummaryItem，不带 rules） */
 export const alertStrategySummarySchema = z.object({
   strategy_id: z.number().int(),
@@ -157,8 +139,8 @@ export const alertStrategySummarySchema = z.object({
   description: z.string().nullable(),
   scope: z.enum(AlertScope.values),
   scope_label: z.string(),
-  is_template: z.boolean(),
   project_id: z.number().int().nullable(),
+  project_name: z.string().nullable(),
   channel_settings: alertChannelSettingsSchema,
   receiver_ids: z.array(z.number().int()),
   version: z.number().int(),
@@ -219,35 +201,47 @@ export const alertStrategyRuleFormSchema = z.object({
 export type AlertStrategyRuleFormValue = z.infer<typeof alertStrategyRuleFormSchema>
 
 /** 新增 / 编辑告警策略表单 schema（同时用于表单校验） */
-export const alertStrategyFormSchema = z.object({
-  name: z
-    .string('请输入策略名称')
-    .trim()
-    .min(1, '请输入策略名称')
-    .max(128, '策略名称不超过 128 个字符'),
-  description: z.string().max(500, '策略描述不超过 500 个字符').default(''),
-  scope: z.enum(AlertScope.values, '请选择生效范围'),
-  /** 站内信通知开关（全天候立即投递，不受时段限制） */
-  inapp_enabled: z.boolean().default(true),
-  /** 邮件通知开关 */
-  email_enabled: z.boolean().default(false),
-  /** 邮件可接收时段；邮件关闭未挂载时回退为空数组，为空表示全天可收 */
-  email_windows: z.array(alertTimeWindowSchema).max(10, '最多配置 10 个接收时段').default([]),
-  /** 接收人用户 ID 列表 */
-  receiver_ids: z.array(z.number().int()).max(200, '接收人最多选择 200 人').default([]),
-  /** 告警规则列表（至少 1 条且不可重复） */
-  rules: z
-    .array(alertStrategyRuleFormSchema)
-    .min(1, '请至少添加一条告警规则')
-    .max(100, '最多添加 100 条告警规则')
-    .refine(
-      (rules) => {
-        const codes = rules.map((r) => r.type_code).filter(Boolean)
-        return new Set(codes).size === codes.length
-      },
-      { message: '同一策略下不能重复添加相同的告警规则' },
-    ),
-})
+export const alertStrategyFormSchema = z
+  .object({
+    name: z
+      .string('请输入策略名称')
+      .trim()
+      .min(1, '请输入策略名称')
+      .max(128, '策略名称不超过 128 个字符'),
+    description: z.string().max(500, '策略描述不超过 500 个字符').default(''),
+    scope: z.enum(AlertScope.values, '请选择生效范围'),
+    /** 所属项目 ID（项目级策略必填，平台级为空） */
+    project_id: z.number('请选择所属项目').int().positive('请选择所属项目').nullish(),
+    /** 站内信通知开关（全天候立即投递，不受时段限制） */
+    inapp_enabled: z.boolean().default(true),
+    /** 邮件通知开关 */
+    email_enabled: z.boolean().default(false),
+    /** 邮件可接收时段；邮件关闭未挂载时回退为空数组，为空表示全天可收 */
+    email_windows: z.array(alertTimeWindowSchema).max(10, '最多配置 10 个接收时段').default([]),
+    /** 接收人用户 ID 列表 */
+    receiver_ids: z.array(z.number().int()).max(200, '接收人最多选择 200 人').default([]),
+    /** 告警规则列表（至少 1 条且不可重复） */
+    rules: z
+      .array(alertStrategyRuleFormSchema)
+      .min(1, '请至少添加一条告警规则')
+      .max(100, '最多添加 100 条告警规则')
+      .refine(
+        (rules) => {
+          const codes = rules.map((r) => r.type_code).filter(Boolean)
+          return new Set(codes).size === codes.length
+        },
+        { message: '同一策略下不能重复添加相同的告警规则' },
+      ),
+  })
+  .superRefine((data, ctx) => {
+    if (data.scope === 'project' && !data.project_id) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['project_id'],
+        message: '请选择所属项目',
+      })
+    }
+  })
 
 /** 新增 / 编辑告警策略表单值 */
 export type AlertStrategyFormValues = z.infer<typeof alertStrategyFormSchema>
@@ -269,6 +263,7 @@ export interface AlertStrategyCreateInput {
   name: string
   description: string | null
   scope: AlertScope
+  project_id: number | null
   channel_settings: NormalizedAlertChannelSettings
   receiver_ids: number[]
   rules: AlertStrategyRuleCreateInput[]
@@ -284,26 +279,15 @@ export interface AlertStrategyUpdateInput {
   rules?: AlertStrategyRuleCreateInput[] | null
 }
 
-/** 复制策略模板为指定项目运行时策略请求体（对应后端 AlertStrategyCopyRequest） */
-export interface AlertStrategyCopyInput {
-  project_id: number
-  name?: string | null
-  description?: string | null
-  channel_settings?: NormalizedAlertChannelSettings | null
-  receiver_ids?: number[] | null
-}
-
 /** 告警策略列表查询参数（对应 GET /api/v1/alerts/strategies） */
 export interface AlertStrategyListParams {
   /** 生效范围：platform / project */
   scope?: AlertScope
   /** 按项目筛选 */
   project_id?: number
-  /** 是否项目策略模板 */
-  is_template?: boolean
   /** 启用 / 停用筛选 */
   enabled?: boolean
-  /** 按编码或名称模糊匹配 */
+  /** 按策略名称模糊匹配 */
   keyword?: string
 }
 
@@ -327,7 +311,7 @@ export const alertTypesQueryOptions = queryOptions({
 
 /**
  * 告警策略列表查询配置（接口：GET /api/v1/alerts/strategies）
- * @param params - 范围、项目、模板标识、启用状态与关键词筛选
+ * @param params - 范围、项目、启用状态与关键词筛选
  */
 export const alertStrategyListQueryOptions = (params: AlertStrategyListParams = {}) =>
   queryOptions({
@@ -336,7 +320,6 @@ export const alertStrategyListQueryOptions = (params: AlertStrategyListParams = 
       getJson('v1/alerts/strategies', envelope(z.array(alertStrategySummarySchema)), {
         scope: params.scope,
         project_id: params.project_id,
-        is_template: params.is_template,
         enabled: params.enabled,
         keyword: params.keyword,
       }),
@@ -354,13 +337,6 @@ export const alertStrategyDetailQueryOptions = (strategyId: number | undefined, 
     queryFn: () => getJson(`v1/alerts/strategies/${strategyId}`, envelope(alertStrategyItemSchema)),
     enabled: enabled && strategyId !== undefined,
   })
-
-/** 可选项目策略模板列表查询配置（接口：GET /api/v1/alerts/strategies/templates） */
-export const alertStrategyTemplatesQueryOptions = queryOptions({
-  queryKey: [...ALERTS_QUERY_KEY, 'strategies', 'templates'],
-  queryFn: () =>
-    getJson('v1/alerts/strategies/templates', envelope(z.array(alertStrategyOptionSchema))),
-})
 
 /**
  * 项目当前告警策略查询配置（接口：GET /api/v1/alerts/projects/{project_id}/strategy）
@@ -406,20 +382,3 @@ export const updateAlertStrategy = (
  */
 export const deleteAlertStrategy = (strategyId: number): Promise<void> =>
   sendJson('delete', `v1/alerts/strategies/${strategyId}`)
-
-/**
- * 基于策略模板为指定项目生成/覆盖运行时告警策略（接口：POST /api/v1/alerts/strategies/{strategy_id}/copy）
- * @param templateStrategyId - 策略模板 ID
- * @param input - 目标项目 ID 及可选覆盖参数
- * @returns 生成后的项目运行时策略详情
- */
-export const copyAlertStrategyToProject = (
-  templateStrategyId: number,
-  input: AlertStrategyCopyInput,
-): Promise<AlertStrategyItem> =>
-  sendJson(
-    'post',
-    `v1/alerts/strategies/${templateStrategyId}/copy`,
-    input,
-    envelope(alertStrategyItemSchema),
-  )

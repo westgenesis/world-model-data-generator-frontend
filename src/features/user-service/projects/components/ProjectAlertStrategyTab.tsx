@@ -1,19 +1,15 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Alert, Button, Form, Skeleton, Tag } from 'antd'
-import { BellRing, Clock, Power, PowerOff, Save, ShieldCheck, Sparkles, Users } from 'lucide-react'
-import { useEffect, useId, useMemo, useState } from 'react'
-import type {
-  AlertStrategyFormValues,
-  AlertStrategyItem,
-  AlertStrategyOption,
-  AlertTypeInfo,
-} from '@/api/alerts'
+import { BellRing, Clock, Plus, Power, PowerOff, Save, ShieldCheck, Users } from 'lucide-react'
+import { useEffect, useId, useMemo } from 'react'
+import type { AlertStrategyFormValues, AlertStrategyItem, AlertTypeInfo } from '@/api/alerts'
 import {
   ALERTS_QUERY_KEY,
   alertStrategyFormSchema,
   alertTypesQueryOptions,
-  copyAlertStrategyToProject,
+  createAlertStrategy,
   projectAlertStrategyQueryOptions,
+  toAlertStrategyCreateInput,
   toAlertStrategyFormValues,
   toAlertStrategyUpdateInput,
   updateAlertStrategy,
@@ -25,16 +21,16 @@ import { AlertStrategyFormFields } from '@/features/user-service/alerts/componen
 import { useActionMutation } from '@/hooks/use-action-mutation'
 import { EMPTY_TEXT, formatDateTime, formatNumber } from '@/lib/format'
 import { getErrorMessage } from '@/lib/http'
-import { ProjectStrategyTemplatePicker } from './ProjectStrategyTemplatePicker'
 
 interface ProjectAlertStrategyTabProps {
   /** 当前项目 */
   project: Project
 }
 
-interface ConfiguredStrategySectionProps {
+interface ProjectStrategyEditorProps {
   project: Project
-  strategy: AlertStrategyItem
+  /** 当前项目已配置的告警策略；为空时走新增逻辑 */
+  strategy?: AlertStrategyItem
 }
 
 /**
@@ -65,9 +61,11 @@ const renderChannelSummary = (strategy: AlertStrategyItem) => {
 }
 
 /**
- * 已配置策略视图：顶部展示当前策略详情摘要与启用 / 停用操作，主体复用 `AlertStrategyFormFields` 支持直接修改策略本身
+ * 项目告警策略新增 / 编辑视图：
+ * 复用 `AlertStrategyFormFields`，生效范围固定为项目级且绑定当前项目，接收人限定为本项目成员。
  */
-const ConfiguredStrategySection = ({ project, strategy }: ConfiguredStrategySectionProps) => {
+const ProjectStrategyEditor = ({ project, strategy }: ProjectStrategyEditorProps) => {
+  const isEdit = Boolean(strategy)
   const headingId = useId()
   const queryClient = useQueryClient()
   const [form] = Form.useForm<AlertStrategyFormValues>()
@@ -79,24 +77,50 @@ const ConfiguredStrategySection = ({ project, strategy }: ConfiguredStrategySect
     [alertTypes],
   )
 
-  const initialValues = useMemo(() => toAlertStrategyFormValues(strategy), [strategy])
+  const initialValues = useMemo<AlertStrategyFormValues>(
+    () =>
+      strategy
+        ? {
+            ...toAlertStrategyFormValues(strategy),
+            scope: 'project',
+            project_id: strategy.project_id ?? project.id,
+          }
+        : {
+            name: '',
+            description: '',
+            scope: 'project',
+            project_id: project.id,
+            inapp_enabled: true,
+            email_enabled: false,
+            email_windows: [],
+            receiver_ids: [],
+            rules: [],
+          },
+    [strategy, project.id],
+  )
 
   useEffect(() => {
     form.setFieldsValue(initialValues)
   }, [form, initialValues])
 
-  const updateMutation = useActionMutation<AlertStrategyFormValues, AlertStrategyItem>({
+  const saveMutation = useActionMutation<AlertStrategyFormValues, AlertStrategyItem>({
     mutationFn: (values) => {
-      const parsed = alertStrategyFormSchema.parse(values)
-      return updateAlertStrategy(
-        strategy.strategy_id,
-        toAlertStrategyUpdateInput(parsed, alertTypeMap),
-      )
+      const parsed = alertStrategyFormSchema.parse({
+        ...values,
+        scope: 'project',
+        project_id: project.id,
+      })
+      return strategy
+        ? updateAlertStrategy(
+            strategy.strategy_id,
+            toAlertStrategyUpdateInput(parsed, alertTypeMap),
+          )
+        : createAlertStrategy(toAlertStrategyCreateInput(parsed, alertTypeMap))
     },
-    successMessage: '项目告警策略已保存',
+    successMessage: isEdit ? '项目告警策略已保存' : '项目告警策略已创建',
     invalidateKeys: [ALERTS_QUERY_KEY],
-    onSuccess: (updated) => {
-      queryClient.setQueryData(projectAlertStrategyQueryOptions(project.id).queryKey, updated)
+    onSuccess: (saved) => {
+      queryClient.setQueryData(projectAlertStrategyQueryOptions(project.id).queryKey, saved)
     },
   })
 
@@ -112,94 +136,119 @@ const ConfiguredStrategySection = ({ project, strategy }: ConfiguredStrategySect
 
   return (
     <div className="flex animate-fade-up flex-col gap-4 motion-reduce:animate-none">
-      {/* 策略详情摘要头部 */}
+      {/* 已配置策略时展示顶部详情摘要与启停操作 */}
+      {isEdit && strategy && (
+        <section
+          aria-labelledby={headingId}
+          className="rounded-xl border border-line bg-card p-5 shadow-card"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  aria-hidden
+                  className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary"
+                >
+                  <ShieldCheck size={17} strokeWidth={1.75} />
+                </span>
+                <h2 id={headingId} className="truncate text-base font-semibold text-fg">
+                  {strategy.name}
+                </h2>
+                <span className="rounded bg-sunken px-1.5 py-0.5 font-mono text-[11px] font-normal text-fg-3">
+                  v{strategy.version}
+                </span>
+                <EnumTag
+                  enumDef={AlertStrategyStatus}
+                  value={strategy.enabled ? 'enabled' : 'disabled'}
+                />
+                <EnumTag enumDef={AlertScope} value={strategy.scope} />
+              </div>
+
+              {strategy.description && (
+                <p className="mt-2 max-w-3xl text-xs leading-relaxed text-fg-2">
+                  {strategy.description}
+                </p>
+              )}
+
+              <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-fg-3">
+                <span className="inline-flex items-center gap-1.5">
+                  <BellRing size={13} strokeWidth={1.75} aria-hidden />
+                  监控规则：
+                  <span className="font-medium text-fg-2 tabular-nums">
+                    {formatNumber(strategy.rules.length)} 条
+                  </span>
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  通知渠道：
+                  {renderChannelSummary(strategy)}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Users size={13} strokeWidth={1.75} aria-hidden />
+                  接收人：
+                  <span className="font-medium text-fg-2 tabular-nums">
+                    {strategy.receiver_ids.length > 0
+                      ? `${formatNumber(strategy.receiver_ids.length)} 人`
+                      : '未指定'}
+                  </span>
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Clock size={13} strokeWidth={1.75} aria-hidden />
+                  更新于{' '}
+                  <span className="text-fg-2 tabular-nums">
+                    {formatDateTime(strategy.updated_at)}
+                  </span>
+                </span>
+              </div>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-2">
+              <Button
+                htmlType="button"
+                danger={strategy.enabled}
+                loading={toggleEnabledMutation.isPending}
+                icon={
+                  strategy.enabled ? (
+                    <PowerOff size={15} strokeWidth={1.75} aria-hidden />
+                  ) : (
+                    <Power size={15} strokeWidth={1.75} aria-hidden />
+                  )
+                }
+                onClick={() => toggleEnabledMutation.mutate(strategy)}
+              >
+                {strategy.enabled ? '停用策略' : '启用策略'}
+              </Button>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* 策略新增 / 编辑表单 */}
       <section
-        aria-labelledby={headingId}
+        aria-labelledby={isEdit ? undefined : headingId}
         className="rounded-xl border border-line bg-card p-5 shadow-card"
       >
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span
-                aria-hidden
-                className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary"
-              >
-                <ShieldCheck size={17} strokeWidth={1.75} />
-              </span>
-              <h2 id={headingId} className="truncate text-base font-semibold text-fg">
-                {strategy.name}
-              </h2>
-              <EnumTag
-                enumDef={AlertStrategyStatus}
-                value={strategy.enabled ? 'enabled' : 'disabled'}
-              />
-              <EnumTag enumDef={AlertScope} value={strategy.scope} />
-            </div>
-
-            {strategy.description && (
-              <p className="mt-2 max-w-3xl text-xs leading-relaxed text-fg-2">
-                {strategy.description}
-              </p>
-            )}
-
-            <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-fg-3">
-              <span className="inline-flex items-center gap-1.5">
-                <BellRing size={13} strokeWidth={1.75} aria-hidden />
-                监控规则：
-                <span className="font-medium text-fg-2 tabular-nums">
-                  {formatNumber(strategy.rules.length)} 条
-                </span>
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                通知渠道：
-                {renderChannelSummary(strategy)}
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Users size={13} strokeWidth={1.75} aria-hidden />
-                接收人：
-                <span className="font-medium text-fg-2 tabular-nums">
-                  {strategy.receiver_ids.length > 0
-                    ? `${formatNumber(strategy.receiver_ids.length)} 人`
-                    : '未指定'}
-                </span>
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Clock size={13} strokeWidth={1.75} aria-hidden />
-                更新于{' '}
-                <span className="text-fg-2 tabular-nums">
-                  {formatDateTime(strategy.updated_at)}
-                </span>
-              </span>
-            </div>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-2">
-            <Button
-              htmlType="button"
-              danger={strategy.enabled}
-              loading={toggleEnabledMutation.isPending}
-              icon={
-                strategy.enabled ? (
-                  <PowerOff size={15} strokeWidth={1.75} aria-hidden />
-                ) : (
-                  <Power size={15} strokeWidth={1.75} aria-hidden />
-                )
-              }
-              onClick={() => toggleEnabledMutation.mutate(strategy)}
+        <div className="mb-4 flex items-start gap-3 border-b border-line pb-3.5">
+          {!isEdit && (
+            <span
+              aria-hidden
+              className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary"
             >
-              {strategy.enabled ? '停用策略' : '启用策略'}
-            </Button>
+              <ShieldCheck size={18} strokeWidth={1.75} />
+            </span>
+          )}
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 id={isEdit ? undefined : headingId} className="text-[15px] font-semibold text-fg">
+                {isEdit ? '策略配置详情与修改' : '配置项目告警策略'}
+              </h2>
+              {!isEdit && <EnumTag enumDef={AlertScope} value="project" />}
+            </div>
+            <p className="mt-0.5 text-xs text-fg-3">
+              {isEdit
+                ? '当前策略为项目独立告警策略，修改名称、描述、通知渠道、接收人或告警规则参数仅对本项目生效。'
+                : '当前项目尚未配置告警策略，填写基础信息、添加项目级告警规则并配置通知渠道与项目成员接收人，创建后立即生效。'}
+            </p>
           </div>
-        </div>
-      </section>
-
-      {/* 策略本身与规则参数编辑表单 */}
-      <section className="rounded-xl border border-line bg-card p-5 shadow-card">
-        <div className="mb-4 border-b border-line pb-3">
-          <h2 className="text-[15px] font-semibold text-fg">策略配置详情与修改</h2>
-          <p className="mt-0.5 text-xs text-fg-3">
-            当前策略为项目独立运行时策略，修改名称、描述、通知渠道、接收人或告警规则参数仅对本项目生效。
-          </p>
         </div>
 
         {typesQuery.isError && (
@@ -222,7 +271,7 @@ const ConfiguredStrategySection = ({ project, strategy }: ConfiguredStrategySect
           initialValues={initialValues}
           preserve
           scrollToFirstError={{ focus: true }}
-          onFinish={(values) => updateMutation.mutate(values)}
+          onFinish={(values) => saveMutation.mutate(values)}
           className="grid grid-cols-1 gap-4 sm:grid-cols-2"
         >
           <AlertStrategyFormFields
@@ -240,10 +289,16 @@ const ConfiguredStrategySection = ({ project, strategy }: ConfiguredStrategySect
             <Button
               type="primary"
               htmlType="submit"
-              loading={updateMutation.isPending}
-              icon={<Save size={15} strokeWidth={1.75} aria-hidden />}
+              loading={saveMutation.isPending}
+              icon={
+                isEdit ? (
+                  <Save size={15} strokeWidth={1.75} aria-hidden />
+                ) : (
+                  <Plus size={15} strokeWidth={1.75} aria-hidden />
+                )
+              }
             >
-              保存策略配置
+              {isEdit ? '保存策略配置' : '创建告警策略'}
             </Button>
           </div>
         </Form>
@@ -255,25 +310,11 @@ const ConfiguredStrategySection = ({ project, strategy }: ConfiguredStrategySect
 /**
  * 项目详情 · 告警策略配置页签：
  * 1. 查询 `/api/v1/alerts/projects/{project_id}/strategy` 判断当前项目是否已配置策略
- * 2. 未配置时加载 `/api/v1/alerts/strategies/templates` 引导用户选择模板并生成项目策略
- * 3. 已配置时展示策略详情，支持启用 / 停用策略，并复用 `AlertStrategyFormFields` 直接修改策略本身（`PUT /api/v1/alerts/strategies/{strategy_id}`）
- * 4. 已配置策略不允许重新选择模板，避免覆盖项目已自定义的渠道、接收人与规则参数
+ * 2. 未配置时走项目级策略新增逻辑（`POST /api/v1/alerts/strategies`，`scope: 'project'`，`project_id` 为当前项目）
+ * 3. 已配置时展示策略详情摘要，支持启用 / 停用并走策略编辑逻辑（`PUT /api/v1/alerts/strategies/{strategy_id}`）
  */
 export const ProjectAlertStrategyTab = ({ project }: ProjectAlertStrategyTabProps) => {
-  const queryClient = useQueryClient()
-  const emptyHeadingId = useId()
-  const [selectedTemplate, setSelectedTemplate] = useState<AlertStrategyOption | undefined>()
-
   const strategyQuery = useQuery(projectAlertStrategyQueryOptions(project.id))
-
-  const initMutation = useActionMutation<number, AlertStrategyItem>({
-    mutationFn: (templateId) => copyAlertStrategyToProject(templateId, { project_id: project.id }),
-    successMessage: '已应用告警策略模板，可继续按需调整策略配置',
-    invalidateKeys: [ALERTS_QUERY_KEY],
-    onSuccess: (created) => {
-      queryClient.setQueryData(projectAlertStrategyQueryOptions(project.id).queryKey, created)
-    },
-  })
 
   if (strategyQuery.isPending) {
     return (
@@ -307,58 +348,11 @@ export const ProjectAlertStrategyTab = ({ project }: ProjectAlertStrategyTabProp
 
   const currentStrategy = strategyQuery.data
 
-  if (!currentStrategy) {
-    return (
-      <section
-        aria-labelledby={emptyHeadingId}
-        className="animate-fade-up rounded-xl border border-line bg-card p-5 shadow-card motion-reduce:animate-none sm:p-6"
-      >
-        <div className="mb-5 flex items-start gap-3 border-b border-line pb-4">
-          <span
-            aria-hidden
-            className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary"
-          >
-            <Sparkles size={20} strokeWidth={1.75} />
-          </span>
-          <div className="min-w-0">
-            <h2 id={emptyHeadingId} className="text-base font-semibold text-fg">
-              为项目选择告警策略模板
-            </h2>
-            <p className="mt-1 text-[13px] leading-relaxed text-fg-3">
-              当前项目尚未配置告警策略。请先从以下项目策略模板中选择一个初始化策略，应用后可在本页签自由调整策略信息、通知渠道与触发规则。
-            </p>
-          </div>
-        </div>
-
-        <ProjectStrategyTemplatePicker
-          selectedId={selectedTemplate?.strategy_id}
-          onSelect={setSelectedTemplate}
-        />
-
-        <div className="mt-5 flex justify-end border-t border-line pt-4">
-          <Button
-            type="primary"
-            htmlType="button"
-            disabled={selectedTemplate === undefined}
-            loading={initMutation.isPending}
-            onClick={() => {
-              if (selectedTemplate) {
-                initMutation.mutate(selectedTemplate.strategy_id)
-              }
-            }}
-          >
-            应用所选模板
-          </Button>
-        </div>
-      </section>
-    )
-  }
-
   return (
-    <ConfiguredStrategySection
-      key={currentStrategy.strategy_id}
+    <ProjectStrategyEditor
+      key={currentStrategy?.strategy_id ?? 'create'}
       project={project}
-      strategy={currentStrategy}
+      strategy={currentStrategy ?? undefined}
     />
   )
 }

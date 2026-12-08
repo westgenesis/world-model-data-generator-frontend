@@ -37,6 +37,7 @@ const CREATE_DEFAULTS: AlertStrategyFormValues = {
   name: '',
   description: '',
   scope: 'platform',
+  project_id: undefined,
   inapp_enabled: true,
   email_enabled: false,
   email_windows: [],
@@ -82,7 +83,6 @@ export const AlertStrategyFormDrawer = ({
 
   const watchedScope = Form.useWatch('scope', form)
   const currentScope = watchedScope ?? strategy?.scope ?? 'platform'
-  const isTemplate = strategy ? strategy.is_template : currentScope === 'project'
   const watchedInappEnabled = Form.useWatch('inapp_enabled', form)
   const inappEnabled =
     watchedInappEnabled ?? (strategy ? Boolean(strategy.channel_settings.inapp?.enabled) : true)
@@ -115,7 +115,7 @@ export const AlertStrategyFormDrawer = ({
       return strategy
         ? updateAlertStrategy(
             strategy.strategy_id,
-            toAlertStrategyUpdateInput(parsed, alertTypeMap, { isTemplate: strategy.is_template }),
+            toAlertStrategyUpdateInput(parsed, alertTypeMap),
           )
         : createAlertStrategy(toAlertStrategyCreateInput(parsed, alertTypeMap))
     },
@@ -174,7 +174,7 @@ export const AlertStrategyFormDrawer = ({
       <span>
         {activeChannelLabels.length > 0 ? activeChannelLabels.join(' + ') : '未开启通知渠道'}
       </span>
-      {!isTemplate && receiverCount > 0 && (
+      {receiverCount > 0 && (
         <>
           <span aria-hidden="true" className="text-line-strong">
             ·
@@ -302,6 +302,7 @@ export const AlertStrategyFormDrawer = ({
         alertTypeMap={alertTypeMap}
         typesLoading={typesQuery.isFetching}
         userSelectEnabled={open}
+        projectSelectEnabled={open}
         sectionIds={sectionIds}
       />
     </FormDrawer>

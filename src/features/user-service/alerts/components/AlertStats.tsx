@@ -38,7 +38,7 @@ export const AlertStats = () => {
           value: data?.enabled_strategies,
           icon: <ShieldCheck size={ICON_SIZE} strokeWidth={1.75} aria-hidden />,
           sub: data
-            ? `共 ${formatNumber(data.strategies)} 条 · 运行 ${formatNumber(data.runtime_strategies)} / 模板 ${formatNumber(data.templates)}`
+            ? `共 ${formatNumber(data.strategies)} 条 · 停用 ${formatNumber(Math.max(0, data.strategies - data.enabled_strategies))} 条`
             : EMPTY_TEXT,
         },
         {

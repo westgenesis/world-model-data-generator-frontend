@@ -14,7 +14,7 @@ import {
 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { Dataset } from '@/api/datasets'
-import { projectsQueryOptions } from '@/api/projects'
+import { projectOptionsQueryOptions } from '@/api/projects'
 import { EnumTag } from '@/components/EnumTag'
 import { DatasetType, EnabledState } from '@/constants/enums'
 import { formatBytes, formatDateTime, formatNumber } from '@/lib/format'
@@ -57,7 +57,7 @@ const MetaItem = ({ icon, label, value }: { icon: ReactNode; label: string; valu
  * @param props - 数据集与操作回调
  */
 export const DatasetDetail = ({ dataset, onEdit, onToggleStatus }: DatasetDetailProps) => {
-  const { data: projects = [] } = useQuery(projectsQueryOptions)
+  const { data: projects = [] } = useQuery(projectOptionsQueryOptions)
   const surface = TYPE_SURFACE[dataset.type]
   const projectName = projects.find((project) => project.id === dataset.project_id)?.name
 
