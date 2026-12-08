@@ -49,7 +49,7 @@ export const ElementPalette = () => {
       const result = addElementAt(element, viewCenter.x, viewCenter.y)
       if (result.upgraded) message.info(UPGRADE_NOTICE)
       if (result.autoEgo) message.info(`「${result.name}」已设为自车`)
-      setUi({ inspectorTab: 'entity' })
+      setUi({ inspectorTab: result.isRoadItem ? 'road' : 'entity' })
     } catch (e) {
       message.error(e instanceof Error ? e.message : String(e))
     }
@@ -69,7 +69,7 @@ export const ElementPalette = () => {
       <div className="flex flex-col gap-2 border-b border-line p-3">
         <h2 className="flex items-center gap-1 text-xs font-medium text-fg-2">
           元件库
-          <Hint title="拖到画布上放置，或单击添加到视野中心；带 1.2 标记的元件需要 OpenSCENARIO 1.2" />
+          <Hint title="拖到画布上放置，或单击添加到视野中心；带 XODR 标记的元件写入 OpenDRIVE 路网，带 1.2 标记的元件需要 OpenSCENARIO 1.2" />
         </h2>
         <Input
           size="small"
@@ -150,15 +150,32 @@ const PaletteItem = ({
           1.2
         </span>
       )}
+      {element.roadItem && (
+        <span className="absolute top-0.5 right-1 text-[9px] leading-none font-medium text-primary/80">
+          XODR
+        </span>
+      )}
       <Icon size={20} strokeWidth={1.6} className="transition-transform group-hover:scale-110" />
       <span className="max-w-full truncate">{element.label}</span>
     </button>
   )
-  return element.role ? (
-    <Tooltip title="需要 OpenSCENARIO 1.2，旧版本场景会自动升级" mouseEnterDelay={0.4}>
-      {item}
-    </Tooltip>
-  ) : (
-    item
-  )
+  if (element.role) {
+    return (
+      <Tooltip title="需要 OpenSCENARIO 1.2，旧版本场景会自动升级" mouseEnterDelay={0.4}>
+        {item}
+      </Tooltip>
+    )
+  }
+  if (element.roadItem) {
+    const tip =
+      element.roadItem.kind === 'trafficLight'
+        ? '写入 OpenDRIVE 路网信号，配时方案写入 OpenSCENARIO TrafficSignals'
+        : '写入 OpenDRIVE 路网物体，放置后自动适配所在道路/车道'
+    return (
+      <Tooltip title={tip} mouseEnterDelay={0.4}>
+        {item}
+      </Tooltip>
+    )
+  }
+  return item
 }

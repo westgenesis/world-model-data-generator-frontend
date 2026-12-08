@@ -13,9 +13,11 @@ const target = (name: string) => (): HTMLElement =>
 /** 快捷键说明 */
 const SHORTCUTS: [string, string][] = [
   ['V / H / D', '选择 / 平移 / 绘制轨迹'],
-  ['空格', '播放 / 暂停'],
+  ['空格 / Home', '播放暂停 / 回到开头'],
   ['← →', '逐帧'],
-  ['Delete', '删除选中的关键帧或目标物'],
+  ['R / ⇧R', '顺 / 逆时针旋转 15°'],
+  ['⌘D', '复制选中的目标物或路网设施'],
+  ['Delete', '删除选中的关键帧、目标物或路网设施'],
   ['⌘Z / ⌘⇧Z', '撤销 / 重做'],
   ['⌘S', '保存草稿；在 XML 编辑器内为应用修改'],
   ['F', '适应视图'],
@@ -23,14 +25,16 @@ const SHORTCUTS: [string, string][] = [
 
 const STEPS: TourProps['steps'] = [
   {
-    title: '添加目标物',
-    description: '从元件库拖到画布上，或单击添加到视野中心。场景里的第一辆车会自动设为自车。',
+    title: '添加目标物与路网设施',
+    description:
+      '从元件库拖到画布上，或单击添加到视野中心。带 XODR 标记的斑马线、转弯箭头和红绿灯会自动适配道路并写入路网。',
     target: target('palette'),
     placement: 'right',
   },
   {
     title: '在画布上编辑',
-    description: '拖动目标物调整位置，滚轮缩放。选中目标物后，可拖动轨迹上的关键帧。',
+    description:
+      '拖动目标物或设施调整位置，拖动前方旋转圆柄调整朝向（按住 Shift 15° 吸附），滚轮缩放画布。',
     target: target('canvas'),
     placement: 'bottom',
   },
@@ -44,14 +48,14 @@ const STEPS: TourProps['steps'] = [
   {
     title: '时间轴',
     description:
-      '播放预览运动。把播放头移到某一时刻再拖动目标物，会自动记录关键帧；拖动菱形可调整时刻。',
+      '播放预览关键帧轨迹、Storyboard 行为预仿真与红绿灯配时色带；拖动菱形调整关键帧时刻，点击事件可快速跳转。',
     target: target('timeline'),
     placement: 'top',
   },
   {
     title: '属性面板',
     description:
-      '编辑目标物的属性和关键帧；在「自车」页签指定自车并配置传感器；「校验」页签列出待处理的问题。',
+      '「目标物」编辑实体与轨迹；「设施」编辑斑马线、箭头与红绿灯配时；「自车」配置传感器；「校验」检查碰撞与引用问题。',
     target: target('inspector'),
     placement: 'left',
   },

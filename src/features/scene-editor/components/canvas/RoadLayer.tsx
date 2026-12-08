@@ -19,18 +19,32 @@ export const LaneShapes = memo(function LaneShapes({
   colors: CanvasColors
   onHover: (lane: LaneMesh | undefined) => void
 }) {
-  return mesh.lanes.map((lane) => (
-    <Line
-      key={`${lane.roadId}/${lane.sectionIndex}/${lane.laneId}`}
-      points={lane.polygon}
-      closed
-      fill={laneFill(lane, colors)}
-      perfectDrawEnabled={false}
-      shadowForStrokeEnabled={false}
-      onMouseEnter={() => onHover(lane)}
-      onMouseLeave={() => onHover(undefined)}
-    />
-  ))
+  return (
+    <>
+      {mesh.junctionAprons?.map((pts, idx) => (
+        <Line
+          key={`apron-${idx}`}
+          points={pts}
+          closed
+          fill={colors.junction}
+          listening={false}
+          perfectDrawEnabled={false}
+        />
+      ))}
+      {mesh.lanes.map((lane) => (
+        <Line
+          key={`${lane.roadId}/${lane.sectionIndex}/${lane.laneId}`}
+          points={lane.polygon}
+          closed
+          fill={laneFill(lane, colors)}
+          perfectDrawEnabled={false}
+          shadowForStrokeEnabled={false}
+          onMouseEnter={() => onHover(lane)}
+          onMouseLeave={() => onHover(undefined)}
+        />
+      ))}
+    </>
+  )
 })
 
 /**

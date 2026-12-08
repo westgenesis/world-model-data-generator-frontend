@@ -83,6 +83,92 @@ export interface LaneSection {
   right: Lane[]
 }
 
+/** 地面导向箭头类型 */
+export type TurnArrowType =
+  'straight' | 'left' | 'right' | 'straight-left' | 'straight-right' | 'left-right' | 'u-turn'
+
+/** 斑马线条纹样式 */
+export interface CrosswalkStyle {
+  /** 条纹宽度（m），默认 0.45 */
+  stripeWidth: number
+  /** 条纹间距（m），默认 0.45 */
+  stripeGap: number
+}
+
+/** 物体多边形顶点（相对物体局部坐标系 u/v 或道路坐标系 s/t） */
+export type ObjectOutlineCorner =
+  { kind: 'local'; u: number; v: number } | { kind: 'road'; s: number; t: number }
+
+/** 道路物体（<objects><object>）：斑马线、地面箭头等 */
+export interface RoadObject {
+  id: string
+  name: string
+  /** OpenDRIVE object@type，如 crosswalk / roadMark */
+  type: string
+  /** OpenDRIVE object@subtype，如 left / straight-left */
+  subtype?: string
+  s: number
+  t: number
+  zOffset: number
+  /** 相对参考线切线的偏航角（弧度） */
+  hdg: number
+  length: number
+  width: number
+  height: number
+  orientation: '+' | '-' | 'none'
+  /** 可选多边形轮廓（外部 xodr 常用 cornerLocal / cornerRoad 描述斑马线） */
+  outline?: ObjectOutlineCorner[]
+  /** 语义分类（解析后供渲染与编辑识别） */
+  semantic?: 'crosswalk' | 'arrow'
+  /** 当 semantic === 'arrow' 时的导向箭头类型 */
+  arrowType?: TurnArrowType
+  /** 当 semantic === 'crosswalk' 时的条纹样式 */
+  crosswalkStyle?: CrosswalkStyle
+}
+
+/** 信号灯灯型 */
+export type TrafficLightKind = 'standard' | 'straight' | 'left' | 'right'
+
+/** 信号灯安装方式 */
+export type TrafficLightMount = 'cantilever' | 'pole'
+
+/** 信号适用车道范围 */
+export interface SignalValidity {
+  fromLane: number
+  toLane: number
+}
+
+/** 道路信号（<signals><signal>）：红绿灯与交通标志 */
+export interface RoadSignal {
+  id: string
+  name: string
+  s: number
+  t: number
+  dynamic: boolean
+  orientation: '+' | '-' | 'none'
+  zOffset: number
+  country: string
+  type: string
+  subtype: string
+  value?: number
+  unit?: string
+  height: number
+  width: number
+  /** 相对默认朝向的附加偏航角（弧度） */
+  hOffset: number
+  validities: SignalValidity[]
+  /** 是否识别为红绿灯 */
+  isTrafficLight: boolean
+  /** 是否识别为停止线（如 OpenDRIVE/StVO type="294"） */
+  isStopLine?: boolean
+  /** 红绿灯灯型（圆盘三灯或方向箭头灯） */
+  lightKind: TrafficLightKind
+  /** 安装方式（悬臂式或立柱式） */
+  mount: TrafficLightMount
+  /** 悬臂长度（m，正值沿行车方向左侧伸出，负值沿右侧伸出） */
+  armLength: number
+}
+
 /** 道路 */
 export interface Road {
   id: string
@@ -100,6 +186,10 @@ export interface Road {
   laneOffsets: Poly3[]
   /** 按 s 升序 */
   laneSections: LaneSection[]
+  /** 道路物体（斑马线、地面导向箭头等） */
+  objects: RoadObject[]
+  /** 道路信号（红绿灯、标志等） */
+  signals: RoadSignal[]
 }
 
 /** 路口内车道连接 */

@@ -17,17 +17,43 @@ const MIN_SEG_DIST = 1e-3
 
 /**
  * 计算轨迹各段的方向箭头位置与角度。
- * 过短的段与原地停留段不生成箭头，长段按固定屏幕间距均匀分布。
+ * - 稀疏关键帧（dense=false）：按单段屏幕长度分布，跳过过短段与原地停留段；
+ * - 密集/仿真轨迹（dense=true）：按累计弧长每隔固定屏幕间距放置一个切线箭头，避免短采样段不显示箭头。
  * @param keyframes - 关键帧列表
  * @param px - 一个屏幕像素对应的世界长度（米）
+ * @param dense - 是否按累计弧长采样（适用于行为仿真等密集轨迹）
  * @returns 箭头列表
  */
 export const computeTrajectoryArrows = (
   keyframes: readonly Pick<Keyframe, 'x' | 'y'>[],
   px: number,
+  dense = false,
 ): TrajectoryArrow[] => {
   if (keyframes.length < 2 || px <= 0) return []
   const arrows: TrajectoryArrow[] = []
+
+  if (dense) {
+    const stepWorld = ARROW_STEP_PX * px
+    let nextAt = stepWorld * 0.5
+    let acc = 0
+    for (let i = 0; i < keyframes.length - 1; i++) {
+      const a = keyframes[i]
+      const b = keyframes[i + 1]
+      const dx = b.x - a.x
+      const dy = b.y - a.y
+      const dist = Math.hypot(dx, dy)
+      if (dist <= MIN_SEG_DIST) continue
+      const angle = Math.atan2(dy, dx)
+      while (acc + dist >= nextAt) {
+        const r = (nextAt - acc) / dist
+        arrows.push({ x: a.x + dx * r, y: a.y + dy * r, angle })
+        nextAt += stepWorld
+      }
+      acc += dist
+    }
+    return arrows
+  }
+
   for (let i = 0; i < keyframes.length - 1; i++) {
     const a = keyframes[i]
     const b = keyframes[i + 1]

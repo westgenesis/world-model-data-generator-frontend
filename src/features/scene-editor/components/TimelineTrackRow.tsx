@@ -1,6 +1,16 @@
 import type { PointerEvent as ReactPointerEvent, RefObject } from 'react'
 import { memo, useMemo } from 'react'
 import type { Keyframe } from '../core/openscenario/edit'
+import type { SignalTimingPlan } from '../core/openscenario/signals'
+import {
+  expandSignalBands,
+  findSignalTiming,
+  SIGNAL_LAMP_LABELS,
+} from '../core/openscenario/signals'
+import type { SimulatedEventMark } from '../core/openscenario/simulate'
+import type { SignalLampState } from '../core/openscenario/types'
+import type { RoadModel, SceneModel } from '../hooks/use-scene-model'
+import { useSceneEditorStore } from '../stores/scene-editor-store'
 import { collectVisibleKeyframes, formatTick } from './timeline-utils'
 
 interface TimelineRulerProps {
@@ -66,6 +76,8 @@ interface TimelineTrackRowProps {
   rowHeight: number
   nameColWidth: number
   keyframes: readonly Required<Keyframe>[]
+  simulated?: boolean
+  simEvents?: readonly SimulatedEventMark[]
   active: boolean
   selectedKey?: number
   pxPerSec: number
@@ -96,6 +108,8 @@ export const TimelineTrackRow = memo(function TimelineTrackRow({
   rowHeight,
   nameColWidth,
   keyframes,
+  simulated,
+  simEvents,
   active,
   selectedKey,
   pxPerSec,
@@ -112,15 +126,17 @@ export const TimelineTrackRow = memo(function TimelineTrackRow({
 }: TimelineTrackRowProps) {
   const { items: visibleKeys, hasDense } = useMemo(
     () =>
-      collectVisibleKeyframes(keyframes, {
-        pxPerSec,
-        viewStartT,
-        viewEndT,
-        minGapPx: MIN_KEY_GAP_PX,
-        selectedIndex: active ? selectedKey : undefined,
-        dragOverride,
-      }),
-    [keyframes, pxPerSec, viewStartT, viewEndT, active, selectedKey, dragOverride],
+      simulated
+        ? { items: [], hasDense: false }
+        : collectVisibleKeyframes(keyframes, {
+            pxPerSec,
+            viewStartT,
+            viewEndT,
+            minGapPx: MIN_KEY_GAP_PX,
+            selectedIndex: active ? selectedKey : undefined,
+            dragOverride,
+          }),
+    [simulated, keyframes, pxPerSec, viewStartT, viewEndT, active, selectedKey, dragOverride],
   )
 
   const barLeft = keyframes.length >= 2 ? keyframes[0].t * pxPerSec : 0
@@ -156,17 +172,30 @@ export const TimelineTrackRow = memo(function TimelineTrackRow({
         {keyframes.length >= 2 && (
           <div
             className={`pointer-events-none absolute top-1/2 -translate-y-1/2 ${
-              hasDense
+              simulated
                 ? active
-                  ? 'h-2 rounded-sm bg-primary/25'
-                  : 'h-2 rounded-sm bg-line-strong/65'
-                : active
-                  ? 'h-0.5 bg-primary'
-                  : 'h-0.5 bg-line-strong'
+                  ? 'h-2 rounded-full bg-cyan-500/75'
+                  : 'h-1.5 rounded-full bg-cyan-500/45'
+                : hasDense
+                  ? active
+                    ? 'h-2 rounded-sm bg-primary/25'
+                    : 'h-2 rounded-sm bg-line-strong/65'
+                  : active
+                    ? 'h-0.5 bg-primary'
+                    : 'h-0.5 bg-line-strong'
             }`}
             style={{ left: barLeft, width: barWidth }}
           />
         )}
+        {simulated &&
+          simEvents?.map((ev, i) => (
+            <span
+              key={i}
+              title={`${ev.name} · ${ev.t.toFixed(1)} s`}
+              className="absolute top-1/2 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-card bg-cyan-600 shadow-xs"
+              style={{ left: ev.t * pxPerSec }}
+            />
+          ))}
         {visibleKeys.map(({ index: i, t, clusterCount }) => {
           const on = active && i === selectedKey
           return (
@@ -191,6 +220,171 @@ export const TimelineTrackRow = memo(function TimelineTrackRow({
             />
           )
         })}
+      </div>
+    </div>
+  )
+})
+
+const BAND_COLORS: Record<SignalLampState, string> = {
+  green: '#22c55e',
+  yellow: '#f59e0b',
+  red: '#ef4444',
+  'red-yellow': '#f97316',
+  'flashing-yellow': '#eab308',
+  off: '#94a3b8',
+}
+
+interface TimelineSignalRowProps {
+  label: string
+  top: number
+  rowHeight: number
+  nameColWidth: number
+  plan: SignalTimingPlan
+  span: number
+  active: boolean
+  pxPerSec: number
+  viewStartT: number
+  viewEndT: number
+  onSelect: () => void
+  onPointerDown: (e: ReactPointerEvent<HTMLDivElement>) => void
+}
+
+/** 批量渲染红绿灯配时轨道行 */
+export const TimelineSignalTracks = memo(function TimelineSignalTracks({
+  road,
+  scene,
+  startRow,
+  rowHeight,
+  nameColWidth,
+  span,
+  pxPerSec,
+  viewStartT,
+  viewEndT,
+  timeAt,
+}: {
+  road: RoadModel | undefined
+  scene: SceneModel | undefined
+  startRow: number
+  rowHeight: number
+  nameColWidth: number
+  span: number
+  pxPerSec: number
+  viewStartT: number
+  viewEndT: number
+  timeAt: (clientX: number) => number
+}) {
+  const selectedRoadItem = useSceneEditorStore((s) => s.selectedRoadItem)
+  const selectRoadItem = useSceneEditorStore((s) => s.selectRoadItem)
+  const setUi = useSceneEditorStore((s) => s.setUi)
+
+  const tracks = useMemo(() => {
+    const controllers = scene?.scenario.trafficSignalControllers ?? []
+    if (!road || !controllers.length) return []
+    return road.trafficLights.flatMap((tl) => {
+      const plan = findSignalTiming(controllers, tl.signal.id)
+      return plan && plan.cycleDuration > 0 ? [{ tl, plan }] : []
+    })
+  }, [road, scene])
+
+  return tracks.map(({ tl, plan }, idx) => {
+    const active =
+      selectedRoadItem?.kind === 'signal' &&
+      selectedRoadItem.roadId === tl.roadId &&
+      selectedRoadItem.id === tl.signal.id
+    return (
+      <TimelineSignalRow
+        key={`${tl.roadId}/${tl.signal.id}`}
+        label={tl.signal.name || `红绿灯 #${tl.signal.id}`}
+        top={(startRow + idx) * rowHeight}
+        rowHeight={rowHeight}
+        nameColWidth={nameColWidth}
+        plan={plan}
+        span={span}
+        active={active}
+        pxPerSec={pxPerSec}
+        viewStartT={viewStartT}
+        viewEndT={viewEndT}
+        onSelect={() => {
+          selectRoadItem({ kind: 'signal', roadId: tl.roadId, id: tl.signal.id })
+          setUi({
+            inspectorTab: 'road',
+            canvasFocus: { x: tl.headX, y: tl.headY, nonce: Date.now() },
+          })
+        }}
+        onPointerDown={(ev) => {
+          selectRoadItem({ kind: 'signal', roadId: tl.roadId, id: tl.signal.id })
+          setUi({ time: timeAt(ev.clientX), playing: false })
+        }}
+      />
+    )
+  })
+})
+/** 关键帧悬停浮动提示（全局单例） */
+export const TimelineHoverTooltip = ({
+  hover,
+}: {
+  hover: { index: number; t: number; clusterCount: number; x: number; y: number }
+}) => (
+  <div
+    className="pointer-events-none absolute z-40 -translate-x-1/2 -translate-y-full rounded bg-fg px-2 py-0.5 text-[11px] whitespace-nowrap text-card shadow-pop"
+    style={{ left: hover.x, top: Math.max(4, hover.y - 6) }}
+  >
+    第 {hover.index + 1} 帧 · {hover.t.toFixed(2)} s
+    {hover.clusterCount > 1 && `（附近 ${hover.clusterCount} 帧，放大查看）`}
+  </div>
+)
+
+/** 红绿灯配时轨道行：沿时间轴展示红/黄/绿相位色带，点击选中并定位到该信号灯 */
+export const TimelineSignalRow = memo(function TimelineSignalRow({
+  label,
+  top,
+  rowHeight,
+  nameColWidth,
+  plan,
+  span,
+  active,
+  pxPerSec,
+  viewStartT,
+  viewEndT,
+  onSelect,
+  onPointerDown,
+}: TimelineSignalRowProps) {
+  const bands = useMemo(
+    () => expandSignalBands(plan, span).filter((b) => b.end >= viewStartT && b.start <= viewEndT),
+    [plan, span, viewStartT, viewEndT],
+  )
+
+  return (
+    <div
+      style={{ top, height: rowHeight }}
+      className={`absolute right-0 left-0 flex border-b border-line/60 text-xs ${
+        active ? 'bg-primary-soft/60' : ''
+      }`}
+    >
+      <button
+        type="button"
+        onClick={onSelect}
+        style={{ width: nameColWidth }}
+        className={`sticky left-0 z-10 flex shrink-0 cursor-pointer items-center gap-1.5 truncate border-r border-line px-3 text-left transition-colors hover:text-primary ${
+          active ? 'bg-primary-soft font-medium text-primary' : 'bg-card text-fg-2'
+        }`}
+      >
+        <span className="inline-block size-2 shrink-0 rounded-full bg-warning" />
+        <span className="truncate">{label}</span>
+      </button>
+      <div className="relative flex-1 overflow-hidden" onPointerDown={onPointerDown}>
+        {bands.map((b, idx) => (
+          <div
+            key={idx}
+            title={`${label} · ${SIGNAL_LAMP_LABELS[b.lamp]}（${b.start.toFixed(1)}–${b.end.toFixed(1)} s）`}
+            className="absolute top-1.5 bottom-1.5 rounded-[2px] opacity-85"
+            style={{
+              left: b.start * pxPerSec,
+              width: Math.max(2, (b.end - b.start) * pxPerSec - 1),
+              backgroundColor: BAND_COLORS[b.lamp],
+            }}
+          />
+        ))}
       </div>
     </div>
   )

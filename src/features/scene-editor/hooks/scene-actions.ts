@@ -26,6 +26,7 @@ import type { OscEntity } from '../core/openscenario/types'
 import type { SceneElement } from '../constants/elements'
 import { SCENE_ELEMENTS } from '../constants/elements'
 import { useSceneEditorStore } from '../stores/scene-editor-store'
+import { addCrosswalkAt, addTrafficLightAt, addTurnArrowAt } from './road-actions'
 import { getSceneModel } from './use-scene-model'
 
 /** 同一位置判定为同一关键帧的时间窗（秒） */
@@ -85,7 +86,17 @@ export const addElementAt = (
   element: SceneElement,
   x: number,
   y: number,
-): { name: string; upgraded: boolean; autoEgo: boolean } => {
+): { name: string; upgraded: boolean; autoEgo: boolean; isRoadItem?: boolean } => {
+  if (element.roadItem) {
+    const spec = element.roadItem
+    const created =
+      spec.kind === 'crosswalk'
+        ? addCrosswalkAt(x, y)
+        : spec.kind === 'arrow'
+          ? addTurnArrowAt(spec.arrowType, element.label, x, y)
+          : addTrafficLightAt(spec.lightKind, element.label, x, y)
+    return { name: created.name, upgraded: false, autoEgo: false, isRoadItem: true }
+  }
   const doc = ensureScene()
   const { scene } = getSceneModel()
   // 默认名称用元件中文名加序号，如「轿车1」
@@ -173,7 +184,7 @@ export const moveEntity = (name: string, x: number, y: number) => {
   const hit = snapPoint(x, y)
   const px = hit?.x ?? x
   const py = hit?.y ?? y
-  const keys = motion?.keyframes ?? []
+  const keys = motion?.simulated ? [] : (motion?.keyframes ?? [])
   const t = snapToFrame(time, fps)
 
   if (
@@ -222,7 +233,7 @@ export const appendKeyframe = (name: string, x: number, y: number, speed: number
   const hit = snapPoint(x, y)
   const px = hit?.x ?? x
   const py = hit?.y ?? y
-  const keys: Keyframe[] = (motion?.keyframes ?? []).map((k) => ({ ...k }))
+  const keys: Keyframe[] = motion?.simulated ? [] : (motion?.keyframes ?? []).map((k) => ({ ...k }))
   if (!keys.length && init) keys.push({ t: 0, x: init.x, y: init.y, h: init.hdg })
   const last = keys.at(-1)
   const dist = last ? Math.hypot(px - last.x, py - last.y) : 0
@@ -316,7 +327,7 @@ export const updateInitPose = (name: string, pose: InitPose) => {
   const { xosc } = store()
   const { motion } = entityInfo(name)
   if (!xosc) return
-  const keys = motion?.keyframes ?? []
+  const keys = motion?.simulated ? [] : (motion?.keyframes ?? [])
   if (keys.length >= 2 && pose.kind === 'world') {
     // 有轨迹时首帧即初始位置，一并更新
     const next: Keyframe[] = keys.map((k) => ({ ...k }))
@@ -325,6 +336,27 @@ export const updateInitPose = (name: string, pose: InitPose) => {
     return
   }
   store().commit('xosc', setInitPose(xosc.doc, name, pose), `修改 ${name} 初始位置`)
+}
+
+/**
+ * 将行为预仿真轨迹抽稀烘焙为可手工编辑的 Polyline 关键帧轨迹（约每 1 秒取一帧并保留首尾与事件点）
+ * @param name - 实体名
+ */
+export const bakeSimulatedTrajectory = (name: string) => {
+  const { motion } = entityInfo(name)
+  if (!motion?.simulated || motion.keyframes.length < 2) return
+  const eventTimes = new Set((motion.simEvents ?? []).map((e) => Number(e.t.toFixed(2))))
+  const baked: Keyframe[] = []
+  let lastT = -Infinity
+  motion.keyframes.forEach((k, idx) => {
+    const isEnd = idx === 0 || idx === motion.keyframes.length - 1
+    const isEvent = eventTimes.has(Number(k.t.toFixed(2)))
+    if (isEnd || isEvent || k.t - lastT >= 1 - 1e-6) {
+      baked.push({ t: Number(k.t.toFixed(2)), x: k.x, y: k.y, h: k.h })
+      lastT = k.t
+    }
+  })
+  if (baked.length >= 2) commitKeyframes(name, baked, `烘焙 ${name} 仿真轨迹为关键帧`)
 }
 
 /**
@@ -353,6 +385,53 @@ export const convertToInline = (entity: OscEntity) => {
     height: entity.height,
   })
   store().commit('xosc', doc, `${entity.name} 转为内联定义`)
+}
+
+/**
+ * 复制已有实体（同类别/角色/尺寸与初始速度，沿前方偏移 5 m 放置，不复制自车标记）
+ * @param name - 源实体名
+ * @returns 新实体名；源实体不存在时返回 undefined
+ */
+export const duplicateEntity = (name: string): string | undefined => {
+  const { xosc } = store()
+  const { scene } = getSceneModel()
+  const src = scene?.scenario.entities.find((e) => e.name === name)
+  const pose = scene?.poses.get(name)
+  if (!xosc || !src || !pose) return undefined
+  const base = src.name.replace(/\d+$/, '') || src.name
+  const nextName = uniqueName(scene?.scenario.entities.map((e) => e.name) ?? [], base)
+  const offset = Math.max(src.length + 1.5, 3)
+  const nx = pose.x + offset * Math.cos(pose.hdg)
+  const ny = pose.y + offset * Math.sin(pose.hdg)
+  const speed = scene?.scenario.initSpeeds.get(name)
+  const nextDoc = addEntity(
+    xosc.doc,
+    {
+      name: nextName,
+      kind: src.kind,
+      category: src.category,
+      length: src.length,
+      width: src.width,
+      height: src.height,
+      role: src.role,
+    },
+    { kind: 'world', x: nx, y: ny, h: pose.hdg },
+    speed,
+  )
+  store().commit('xosc', nextDoc, `复制 ${name} → ${nextName}`)
+  store().select(nextName)
+  return nextName
+}
+
+/**
+ * 按角度增量旋转实体初始朝向
+ * @param name - 实体名
+ * @param deltaRad - 增量（弧度）
+ */
+export const rotateEntityBy = (name: string, deltaRad: number) => {
+  const { init } = entityInfo(name)
+  if (!init) return
+  updateInitPose(name, { kind: 'world', x: init.x, y: init.y, h: init.hdg + deltaRad })
 }
 
 /**

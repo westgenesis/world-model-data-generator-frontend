@@ -1,6 +1,7 @@
 import { Button, Divider, Select, Switch, Tooltip } from 'antd'
 import { Pause, Play, SkipBack, StepBack, StepForward, ZoomIn, ZoomOut } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
+import { updateStopTime } from '../hooks/scene-actions'
 import { useSceneEditorStore } from '../stores/scene-editor-store'
 
 /**
@@ -53,6 +54,11 @@ export const TimelineToolbar = ({
   const setUi = useSceneEditorStore((s) => s.setUi)
 
   const zoomLabel = zoom < 10 ? `${zoom.toFixed(1).replace(/\.0$/, '')}×` : `${Math.round(zoom)}×`
+  const durationOptions = useMemo(() => {
+    const preset = new Set([10, 20, 25, 30, 60, 120])
+    if (duration > 0) preset.add(duration)
+    return [...preset].sort((a, b) => a - b).map((v) => ({ value: v, label: `${v} s` }))
+  }, [duration])
 
   return (
     <div className="flex shrink-0 items-center gap-1.5 border-b border-line px-3 py-1.5">
@@ -102,8 +108,8 @@ export const TimelineToolbar = ({
       <Select
         size="small"
         value={duration}
-        onChange={(v) => setUi({ duration: v })}
-        options={[10, 20, 30, 60, 120].map((v) => ({ value: v, label: `${v} s` }))}
+        onChange={(v) => updateStopTime(v)}
+        options={durationOptions}
         className="w-20"
       />
 

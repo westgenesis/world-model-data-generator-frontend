@@ -1,11 +1,11 @@
-import { App, Button, Pagination, Tooltip } from 'antd'
+import { App, Button, Pagination, Tag, Tooltip } from 'antd'
 import { Plus, Trash2 } from 'lucide-react'
 import { memo, useMemo, useState } from 'react'
 import type { Keyframe } from '../../core/openscenario/edit'
 import { clearAffectedHeadings } from '../../core/openscenario/edit'
 import type { EntityMotion } from '../../core/openscenario/motion'
 import { headingToDeg, poseAt, segmentSpeeds, snapToFrame } from '../../core/openscenario/motion'
-import { commitKeyframes, deleteKeyframe } from '../../hooks/scene-actions'
+import { bakeSimulatedTrajectory, commitKeyframes, deleteKeyframe } from '../../hooks/scene-actions'
 import { useSceneEditorStore } from '../../stores/scene-editor-store'
 import { NumberField } from './fields'
 
@@ -211,3 +211,56 @@ export const KeyframeTable = memo(function KeyframeTable({ name, motion }: Keyfr
     </div>
   )
 })
+
+/** 行为预仿真轨迹摘要卡：展示触发的事件列表（点击可跳至触发时刻），支持一键烘焙为可手工编辑的关键帧 */
+export const SimulatedMotionCard = ({ name, motion }: { name: string; motion: EntityMotion }) => {
+  const { message } = App.useApp()
+  const setUi = useSceneEditorStore((s) => s.setUi)
+  return (
+    <div className="flex flex-col gap-2 rounded-lg border border-line bg-sunken/50 p-2.5 text-xs">
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-medium text-fg-2">Storyboard 行为预仿真</span>
+        <Tag variant="filled" color="cyan" className="me-0!">
+          实时计算
+        </Tag>
+      </div>
+      {motion.simEvents && motion.simEvents.length > 0 ? (
+        <ul className="-mx-1 space-y-0.5 text-fg-3">
+          {motion.simEvents.map((ev, idx) => (
+            <li key={idx}>
+              <button
+                type="button"
+                title="点击将播放头跳到该事件触发时刻"
+                onClick={() =>
+                  setUi({
+                    time: ev.t,
+                    playing: false,
+                    canvasFocus: { name, nonce: Date.now() },
+                  })
+                }
+                className="flex w-full cursor-pointer items-center justify-between gap-2 rounded px-1.5 py-0.5 text-left transition-colors hover:bg-card hover:text-primary"
+              >
+                <span className="truncate text-fg-2">{ev.name}</span>
+                <span className="shrink-0 font-mono tabular-nums">{ev.t.toFixed(1)} s</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-fg-3">按初始速度沿道路/车道拓扑自动巡航</p>
+      )}
+      <Button
+        size="small"
+        onClick={() => {
+          try {
+            bakeSimulatedTrajectory(name)
+          } catch (e) {
+            message.error(e instanceof Error ? e.message : String(e))
+          }
+        }}
+      >
+        转为可编辑关键帧
+      </Button>
+    </div>
+  )
+}

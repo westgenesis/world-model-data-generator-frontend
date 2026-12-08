@@ -34,6 +34,8 @@ export const ScenePanel = ({ road, scene }: ScenePanelProps) => {
   }
 
   const stopTime = xosc ? getStopTime(xosc.doc) : undefined
+  const effectiveStopTime = stopTime ?? scene?.scenario.stopTime
+  const env = scene?.scenario.environment
   const geometryCounts = road?.network.roads
     .flatMap((r) => r.geometries)
     .reduce<Record<string, number>>((acc, g) => ({ ...acc, [g.kind]: (acc[g.kind] ?? 0) + 1 }), {})
@@ -56,7 +58,7 @@ export const ScenePanel = ({ road, scene }: ScenePanelProps) => {
           </Field>
           <Field label="仿真时长 s">
             <NumberField
-              value={stopTime ?? duration}
+              value={effectiveStopTime ?? duration}
               min={1}
               max={3600}
               step={1}
@@ -75,10 +77,37 @@ export const ScenePanel = ({ road, scene }: ScenePanelProps) => {
           <p className="col-span-full flex items-center gap-1 text-xs text-fg-3">
             OpenSCENARIO {scene.scenario.version} · 实体 {scene.scenario.entities.length} · 轨迹{' '}
             {scene.scenario.trajectories.length}
+            {scene.scenario.maneuverGroups.length > 0 &&
+              ` · 行为组 ${scene.scenario.maneuverGroups.length}`}
             {stopTime === undefined && (
               <Hint title="停止条件由原文件定义，修改仿真时长后由编辑器管理" />
             )}
           </p>
+          {env && (
+            <div className="col-span-full flex flex-wrap items-center gap-1 pt-0.5 text-xs">
+              <Tag variant="filled" color="blue" className="me-0!">
+                环境：{env.name || '自定义'}
+              </Tag>
+              {env.cloudState && (
+                <Tag variant="filled" className="me-0!">
+                  {env.cloudState}
+                </Tag>
+              )}
+              {env.precipitationType && (
+                <Tag variant="filled" className="me-0!">
+                  {env.precipitationType}
+                  {env.precipitationIntensity !== undefined
+                    ? ` ${(env.precipitationIntensity * 100).toFixed(0)}%`
+                    : ''}
+                </Tag>
+              )}
+              {env.frictionScaleFactor !== undefined && (
+                <Tag variant="filled" className="me-0!">
+                  摩擦系数 {env.frictionScaleFactor}
+                </Tag>
+              )}
+            </div>
+          )}
         </section>
       )}
 
@@ -96,8 +125,14 @@ export const ScenePanel = ({ road, scene }: ScenePanelProps) => {
               { label: '道路', children: road.network.roads.length },
               { label: '路口', children: road.network.junctions.length },
               { label: '车道片', children: road.mesh.lanes.length },
-              { label: '解析', children: `${road.timings.parse.toFixed(0)} ms` },
-              { label: '采样', children: `${road.timings.mesh.toFixed(0)} ms` },
+              {
+                label: '标线设施',
+                children: `${road.roadObjects.length} 标线 / ${road.trafficLights.length} 红绿灯`,
+              },
+              {
+                label: '解析 / 采样',
+                children: `${road.timings.parse.toFixed(0)} / ${road.timings.mesh.toFixed(0)} ms`,
+              },
             ]}
           />
           <div className="mt-1 flex flex-wrap gap-1">

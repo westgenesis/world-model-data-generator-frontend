@@ -41,6 +41,12 @@ export const CANVAS_PALETTE = {
     sensorCamera: '#0ea5e9',
     sensorLidar: '#a855f7',
     sensorRadar: '#f59e0b',
+    signalHousing: '#1e2430',
+    signalPole: '#475467',
+    signalRed: '#ef4444',
+    signalYellow: '#f59e0b',
+    signalGreen: '#22c55e',
+    signalOff: 'rgba(148,163,184,0.32)',
   },
   dark: {
     bg: '#0b0f17',
@@ -81,6 +87,12 @@ export const CANVAS_PALETTE = {
     sensorCamera: '#38bdf8',
     sensorLidar: '#c084fc',
     sensorRadar: '#fbbf24',
+    signalHousing: '#0f172a',
+    signalPole: '#94a3b8',
+    signalRed: '#f87171',
+    signalYellow: '#fbbf24',
+    signalGreen: '#4ade80',
+    signalOff: 'rgba(148,163,184,0.24)',
   },
 } as const
 

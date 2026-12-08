@@ -1,0 +1,362 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OpenSCENARIO>
+    <FileHeader revMajor="1" revMinor="2" date="2026-12-08T14:00:00" description="Complex Signalized Intersection with Cut-In, Unprotected Left Turn and Pedestrian" author="Gemini"/>
+
+    <ParameterDeclarations>
+        <ParameterDeclaration name="EgoSpeed" parameterType="double" value="13.89"/> <!-- 50 km/h -->
+        <ParameterDeclaration name="LeadSpeed" parameterType="double" value="11.11"/> <!-- 40 km/h -->
+        <ParameterDeclaration name="CutInSpeed" parameterType="double" value="15.28"/> <!-- 55 km/h -->
+        <ParameterDeclaration name="CrossSpeed" parameterType="double" value="12.50"/> <!-- 45 km/h -->
+    </ParameterDeclarations>
+
+    <CatalogLocations/>
+
+    <!-- ==================== 路网与红绿灯相位控制器 ==================== -->
+    <RoadNetwork>
+        <LogicFile filepath="complex_intersection.xodr"/>
+        <TrafficSignals>
+            <!-- 东西向信号灯周期 (状态顺序: 红;黄;绿): 红(8s) -> 绿(12s) -> 黄(3s) -> 全红(2s) -->
+            <TrafficSignalController name="ctrl_EW" delay="0.0">
+                <Phase name="EW_Red" duration="8.0">
+                    <TrafficSignalState trafficSignalId="1001" state="on;off;off"/>
+                    <TrafficSignalState trafficSignalId="1002" state="on;off;off"/>
+                </Phase>
+                <Phase name="EW_Green" duration="12.0">
+                    <TrafficSignalState trafficSignalId="1001" state="off;off;on"/>
+                    <TrafficSignalState trafficSignalId="1002" state="off;off;on"/>
+                </Phase>
+                <Phase name="EW_Yellow" duration="3.0">
+                    <TrafficSignalState trafficSignalId="1001" state="off;on;off"/>
+                    <TrafficSignalState trafficSignalId="1002" state="off;on;off"/>
+                </Phase>
+                <Phase name="EW_AllRed" duration="2.0">
+                    <TrafficSignalState trafficSignalId="1001" state="on;off;off"/>
+                    <TrafficSignalState trafficSignalId="1002" state="on;off;off"/>
+                </Phase>
+            </TrafficSignalController>
+
+            <!-- 南北向信号灯周期 (与东西向互斥): 绿(5s) -> 黄(2s) -> 全红(1s) -> 红(17s) -->
+            <TrafficSignalController name="ctrl_NS" delay="0.0">
+                <Phase name="NS_Green" duration="5.0">
+                    <TrafficSignalState trafficSignalId="1003" state="off;off;on"/>
+                    <TrafficSignalState trafficSignalId="1004" state="off;off;on"/>
+                </Phase>
+                <Phase name="NS_Yellow" duration="2.0">
+                    <TrafficSignalState trafficSignalId="1003" state="off;on;off"/>
+                    <TrafficSignalState trafficSignalId="1004" state="off;on;off"/>
+                </Phase>
+                <Phase name="NS_AllRed" duration="1.0">
+                    <TrafficSignalState trafficSignalId="1003" state="on;off;off"/>
+                    <TrafficSignalState trafficSignalId="1004" state="on;off;off"/>
+                </Phase>
+                <Phase name="NS_Red" duration="17.0">
+                    <TrafficSignalState trafficSignalId="1003" state="on;off;off"/>
+                    <TrafficSignalState trafficSignalId="1004" state="on;off;off"/>
+                </Phase>
+            </TrafficSignalController>
+        </TrafficSignals>
+    </RoadNetwork>
+
+    <!-- ==================== 参与实体定义 ==================== -->
+    <Entities>
+        <ScenarioObject name="Ego">
+            <Vehicle name="car_white" vehicleCategory="car">
+                <BoundingBox><Center x="1.4" y="0.0" z="0.75"/><Dimensions width="1.9" length="4.7" height="1.5"/></BoundingBox>
+                <Performance maxSpeed="50.0" maxAcceleration="6.0" maxDeceleration="9.0"/>
+                <Axles>
+                    <FrontAxle maxSteering="0.52" wheelDiameter="0.65" trackWidth="1.65" positionX="2.8" positionZ="0.325"/>
+                    <RearAxle maxSteering="0.0" wheelDiameter="0.65" trackWidth="1.65" positionX="0.0" positionZ="0.325"/>
+                </Axles>
+            </Vehicle>
+        </ScenarioObject>
+
+        <ScenarioObject name="NPC_Lead">
+            <Vehicle name="car_blue" vehicleCategory="car">
+                <BoundingBox><Center x="1.4" y="0.0" z="0.75"/><Dimensions width="1.85" length="4.5" height="1.45"/></BoundingBox>
+                <Performance maxSpeed="45.0" maxAcceleration="5.0" maxDeceleration="8.5"/>
+                <Axles>
+                    <FrontAxle maxSteering="0.5" wheelDiameter="0.64" trackWidth="1.6" positionX="2.7" positionZ="0.32"/>
+                    <RearAxle maxSteering="0.0" wheelDiameter="0.64" trackWidth="1.6" positionX="0.0" positionZ="0.32"/>
+                </Axles>
+            </Vehicle>
+        </ScenarioObject>
+
+        <ScenarioObject name="NPC_CutIn">
+            <Vehicle name="car_red" vehicleCategory="car">
+                <BoundingBox><Center x="1.4" y="0.0" z="0.75"/><Dimensions width="1.9" length="4.6" height="1.4"/></BoundingBox>
+                <Performance maxSpeed="55.0" maxAcceleration="7.0" maxDeceleration="9.0"/>
+                <Axles>
+                    <FrontAxle maxSteering="0.5" wheelDiameter="0.65" trackWidth="1.65" positionX="2.8" positionZ="0.325"/>
+                    <RearAxle maxSteering="0.0" wheelDiameter="0.65" trackWidth="1.65" positionX="0.0" positionZ="0.325"/>
+                </Axles>
+            </Vehicle>
+        </ScenarioObject>
+
+        <ScenarioObject name="NPC_Cross_NS">
+            <Vehicle name="truck_yellow" vehicleCategory="truck">
+                <BoundingBox><Center x="2.5" y="0.0" z="1.5"/><Dimensions width="2.4" length="7.5" height="3.0"/></BoundingBox>
+                <Performance maxSpeed="30.0" maxAcceleration="3.0" maxDeceleration="6.0"/>
+                <Axles>
+                    <FrontAxle maxSteering="0.45" wheelDiameter="1.0" trackWidth="2.1" positionX="4.8" positionZ="0.5"/>
+                    <RearAxle maxSteering="0.0" wheelDiameter="1.0" trackWidth="2.1" positionX="0.0" positionZ="0.5"/>
+                </Axles>
+            </Vehicle>
+        </ScenarioObject>
+
+        <ScenarioObject name="NPC_Oncoming_Left">
+            <Vehicle name="car_black" vehicleCategory="car">
+                <BoundingBox><Center x="1.4" y="0.0" z="0.75"/><Dimensions width="1.85" length="4.5" height="1.5"/></BoundingBox>
+                <Performance maxSpeed="45.0" maxAcceleration="5.5" maxDeceleration="8.5"/>
+                <Axles>
+                    <FrontAxle maxSteering="0.5" wheelDiameter="0.64" trackWidth="1.6" positionX="2.7" positionZ="0.32"/>
+                    <RearAxle maxSteering="0.0" wheelDiameter="0.64" trackWidth="1.6" positionX="0.0" positionZ="0.32"/>
+                </Axles>
+            </Vehicle>
+        </ScenarioObject>
+
+        <ScenarioObject name="Pedestrian_East">
+            <Pedestrian name="pedestrian_adult" mass="75.0" model="walker" pedestrianCategory="pedestrian">
+                <BoundingBox><Center x="0.0" y="0.0" z="0.9"/><Dimensions width="0.5" length="0.5" height="1.8"/></BoundingBox>
+            </Pedestrian>
+        </ScenarioObject>
+    </Entities>
+
+    <!-- ==================== 剧本逻辑 (Storyboard) ==================== -->
+    <Storyboard>
+        <Init>
+            <Actions>
+                <!-- 环境: 黄昏 + 小雨 + 湿滑路面 -->
+                <GlobalAction>
+                    <EnvironmentAction>
+                        <Environment name="DuskRain">
+                            <TimeOfDay animation="false" dateTime="2026-12-08T17:45:00"/>
+                            <Weather cloudState="overcast">
+                                <Sun illuminance="5000.0" azimuth="4.5" elevation="0.15"/>
+                                <Fog visualRange="350.0"/>
+                                <Precipitation precipitationType="rain" precipitationIntensity="0.4"/>
+                            </Weather>
+                            <RoadCondition frictionScaleFactor="0.75"/>
+                        </Environment>
+                    </EnvironmentAction>
+                </GlobalAction>
+
+                <!-- Ego 初始化: 西侧主路 -1 车道, s=10m -->
+                <Private entityRef="Ego">
+                    <PrivateAction>
+                        <TeleportAction><Position><LanePosition roadId="1" laneId="-1" offset="0.0" s="10.0"/></Position></TeleportAction>
+                    </PrivateAction>
+                    <PrivateAction>
+                        <LongitudinalAction><SpeedAction>
+                            <SpeedActionDynamics dynamicsShape="step" value="0.0" dynamicsDimension="time"/>
+                            <SpeedActionTarget><AbsoluteTargetSpeed value="$EgoSpeed"/></SpeedActionTarget>
+                        </SpeedAction></LongitudinalAction>
+                    </PrivateAction>
+                </Private>
+
+                <!-- 前车初始化: 西侧主路 -1 车道, s=45m -->
+                <Private entityRef="NPC_Lead">
+                    <PrivateAction>
+                        <TeleportAction><Position><LanePosition roadId="1" laneId="-1" offset="0.0" s="45.0"/></Position></TeleportAction>
+                    </PrivateAction>
+                    <PrivateAction>
+                        <LongitudinalAction><SpeedAction>
+                            <SpeedActionDynamics dynamicsShape="step" value="0.0" dynamicsDimension="time"/>
+                            <SpeedActionTarget><AbsoluteTargetSpeed value="$LeadSpeed"/></SpeedActionTarget>
+                        </SpeedAction></LongitudinalAction>
+                    </PrivateAction>
+                </Private>
+
+                <!-- 切入车初始化: 西侧主路 -2 车道, s=22m -->
+                <Private entityRef="NPC_CutIn">
+                    <PrivateAction>
+                        <TeleportAction><Position><LanePosition roadId="1" laneId="-2" offset="0.0" s="22.0"/></Position></TeleportAction>
+                    </PrivateAction>
+                    <PrivateAction>
+                        <LongitudinalAction><SpeedAction>
+                            <SpeedActionDynamics dynamicsShape="step" value="0.0" dynamicsDimension="time"/>
+                            <SpeedActionTarget><AbsoluteTargetSpeed value="$CutInSpeed"/></SpeedActionTarget>
+                        </SpeedAction></LongitudinalAction>
+                    </PrivateAction>
+                </Private>
+
+                <!-- 南北向穿行卡车初始化: 南侧主路 -1 车道, s=60m -->
+                <Private entityRef="NPC_Cross_NS">
+                    <PrivateAction>
+                        <TeleportAction><Position><LanePosition roadId="3" laneId="-1" offset="0.0" s="60.0"/></Position></TeleportAction>
+                    </PrivateAction>
+                    <PrivateAction>
+                        <LongitudinalAction><SpeedAction>
+                            <SpeedActionDynamics dynamicsShape="step" value="0.0" dynamicsDimension="time"/>
+                            <SpeedActionTarget><AbsoluteTargetSpeed value="$CrossSpeed"/></SpeedActionTarget>
+                        </SpeedAction></LongitudinalAction>
+                    </PrivateAction>
+                </Private>
+
+                <!-- 对向无保护左转车初始化: 东侧主路 1 车道 (朝西), s=35m -->
+                <Private entityRef="NPC_Oncoming_Left">
+                    <PrivateAction>
+                        <TeleportAction><Position><LanePosition roadId="2" laneId="1" offset="0.0" s="35.0"/></Position></TeleportAction>
+                    </PrivateAction>
+                    <PrivateAction>
+                        <LongitudinalAction><SpeedAction>
+                            <SpeedActionDynamics dynamicsShape="step" value="0.0" dynamicsDimension="time"/>
+                            <SpeedActionTarget><AbsoluteTargetSpeed value="0.0"/></SpeedActionTarget>
+                        </SpeedAction></LongitudinalAction>
+                    </PrivateAction>
+                </Private>
+
+                <!-- 行人初始化: 东侧斑马线南端人行道 -->
+                <Private entityRef="Pedestrian_East">
+                    <PrivateAction>
+                        <TeleportAction><Position><WorldPosition x="23.0" y="-8.0" z="0.0" h="1.570796"/></Position></TeleportAction>
+                    </PrivateAction>
+                </Private>
+            </Actions>
+        </Init>
+
+        <!-- ==================== Story 1: 前车红灯刹停与绿灯起步 ==================== -->
+        <Story name="Story_TrafficLightResponse">
+            <Act name="Act_LeadVehicle">
+                <ManeuverGroup maximumExecutionCount="1" name="MG_LeadStopAndGo">
+                    <Actors selectTriggeringEntities="false"><EntityRef entityRef="NPC_Lead"/></Actors>
+                    <Maneuver name="M_LeadStopAndGo">
+                        <!-- 靠近停止线遇到红灯，减速至 0 -->
+                        <Event name="Event_StopForRed" priority="override">
+                            <Action name="Action_Brake">
+                                <PrivateAction><LongitudinalAction><SpeedAction>
+                                    <SpeedActionDynamics dynamicsShape="linear" value="3.5" dynamicsDimension="rate"/>
+                                    <SpeedActionTarget><AbsoluteTargetSpeed value="0.0"/></SpeedActionTarget>
+                                </SpeedAction></LongitudinalAction></PrivateAction>
+                            </Action>
+                            <StartTrigger>
+                                <ConditionGroup>
+                                    <Condition name="Cond_NearStopLine" delay="0.0" conditionEdge="rising">
+                                        <ByEntityCondition>
+                                            <TriggeringEntities triggeringEntitiesRule="any"><EntityRef entityRef="NPC_Lead"/></TriggeringEntities>
+                                            <EntityCondition><ReachPositionCondition tolerance="3.0"><Position><LanePosition roadId="1" laneId="-1" s="78.0"/></Position></ReachPositionCondition></EntityCondition>
+                                        </ByEntityCondition>
+                                    </Condition>
+                                    <Condition name="Cond_LightIsRed" delay="0.0" conditionEdge="none">
+                                        <ByValueCondition><TrafficSignalCondition name="1001" state="on;off;off"/></ByValueCondition>
+                                    </Condition>
+                                </ConditionGroup>
+                            </StartTrigger>
+                        </Event>
+
+                        <!-- 绿灯亮起后重新起步通过路口 -->
+                        <Event name="Event_GoOnGreen" priority="override">
+                            <Action name="Action_Accelerate">
+                                <PrivateAction><LongitudinalAction><SpeedAction>
+                                    <SpeedActionDynamics dynamicsShape="sinusoidal" value="3.0" dynamicsDimension="time"/>
+                                    <SpeedActionTarget><AbsoluteTargetSpeed value="13.89"/></SpeedActionTarget>
+                                </SpeedAction></LongitudinalAction></PrivateAction>
+                            </Action>
+                            <StartTrigger>
+                                <ConditionGroup>
+                                    <Condition name="Cond_LightTurnsGreen" delay="0.5" conditionEdge="rising">
+                                        <ByValueCondition><TrafficSignalCondition name="1001" state="off;off;on"/></ByValueCondition>
+                                    </Condition>
+                                </ConditionGroup>
+                            </StartTrigger>
+                        </Event>
+                    </Maneuver>
+                </ManeuverGroup>
+                <StartTrigger><ConditionGroup><Condition name="StartAct1" delay="0.0" conditionEdge="rising"><ByValueCondition><SimulationTimeCondition value="0.0" rule="greaterThan"/></ByValueCondition></Condition></ConditionGroup></StartTrigger>
+            </Act>
+        </Story>
+
+        <!-- ==================== Story 2: 邻道车辆近距离 Cut-In ==================== -->
+        <Story name="Story_CutIn">
+            <Act name="Act_CutIn">
+                <ManeuverGroup maximumExecutionCount="1" name="MG_CutIn">
+                    <Actors selectTriggeringEntities="false"><EntityRef entityRef="NPC_CutIn"/></Actors>
+                    <Maneuver name="M_CutIn">
+                        <Event name="Event_LaneChange" priority="override">
+                            <Action name="Action_CutIn">
+                                <PrivateAction><LateralAction><LaneChangeAction>
+                                    <LaneChangeActionDynamics dynamicsShape="sinusoidal" value="2.2" dynamicsDimension="time"/>
+                                    <LaneChangeTarget><AbsoluteTargetLane value="-1"/></LaneChangeTarget>
+                                </LaneChangeAction></LateralAction></PrivateAction>
+                            </Action>
+                            <StartTrigger>
+                                <ConditionGroup>
+                                    <Condition name="Cond_TimeCutIn" delay="0.0" conditionEdge="rising">
+                                        <ByValueCondition><SimulationTimeCondition value="2.0" rule="greaterThan"/></ByValueCondition>
+                                    </Condition>
+                                </ConditionGroup>
+                            </StartTrigger>
+                        </Event>
+                    </Maneuver>
+                </ManeuverGroup>
+                <StartTrigger><ConditionGroup><Condition name="StartAct2" delay="0.0" conditionEdge="rising"><ByValueCondition><SimulationTimeCondition value="0.0" rule="greaterThan"/></ByValueCondition></Condition></ConditionGroup></StartTrigger>
+            </Act>
+        </Story>
+
+        <!-- ==================== Story 3: 绿灯时对向车无保护左转 + 斑马线行人横穿 ==================== -->
+        <Story name="Story_IntersectionConflicts">
+            <Act name="Act_Conflicts">
+                <!-- 对向车沿 104 号左转弧线驶入南侧主路 -->
+                <ManeuverGroup maximumExecutionCount="1" name="MG_OncomingLeftTurn">
+                    <Actors selectTriggeringEntities="false"><EntityRef entityRef="NPC_Oncoming_Left"/></Actors>
+                    <Maneuver name="M_LeftTurn">
+                        <Event name="Event_StartLeftTurn" priority="override">
+                            <Action name="Action_AssignLeftRoute">
+                                <PrivateAction><RoutingAction><AssignRouteAction>
+                                    <Route name="Route_EastToSouth" closed="false">
+                                        <Waypoint routeStrategy="shortest"><Position><LanePosition roadId="2" laneId="1" s="5.0"/></Position></Waypoint>
+                                        <Waypoint routeStrategy="shortest"><Position><LanePosition roadId="104" laneId="-1" s="15.0"/></Position></Waypoint>
+                                        <Waypoint routeStrategy="shortest"><Position><LanePosition roadId="3" laneId="1" s="80.0"/></Position></Waypoint>
+                                    </Route>
+                                </AssignRouteAction></RoutingAction></PrivateAction>
+                            </Action>
+                            <Action name="Action_LeftTurnSpeed">
+                                <PrivateAction><LongitudinalAction><SpeedAction>
+                                    <SpeedActionDynamics dynamicsShape="linear" value="2.5" dynamicsDimension="rate"/>
+                                    <SpeedActionTarget><AbsoluteTargetSpeed value="8.5"/></SpeedActionTarget>
+                                </SpeedAction></LongitudinalAction></PrivateAction>
+                            </Action>
+                            <StartTrigger>
+                                <ConditionGroup>
+                                    <Condition name="Cond_EWGreenForLeftTurn" delay="0.8" conditionEdge="rising">
+                                        <ByValueCondition><TrafficSignalCondition name="1002" state="off;off;on"/></ByValueCondition>
+                                    </Condition>
+                                </ConditionGroup>
+                            </StartTrigger>
+                        </Event>
+                    </Maneuver>
+                </ManeuverGroup>
+
+                <!-- 东侧斑马线行人在 t=11s 时横穿马路 -->
+                <ManeuverGroup maximumExecutionCount="1" name="MG_PedestrianCross">
+                    <Actors selectTriggeringEntities="false"><EntityRef entityRef="Pedestrian_East"/></Actors>
+                    <Maneuver name="M_PedWalk">
+                        <Event name="Event_PedWalk" priority="override">
+                            <Action name="Action_PedSpeed">
+                                <PrivateAction><LongitudinalAction><SpeedAction>
+                                    <SpeedActionDynamics dynamicsShape="step" value="0.0" dynamicsDimension="time"/>
+                                    <SpeedActionTarget><AbsoluteTargetSpeed value="1.6"/></SpeedActionTarget>
+                                </SpeedAction></LongitudinalAction></PrivateAction>
+                            </Action>
+                            <StartTrigger>
+                                <ConditionGroup>
+                                    <Condition name="Cond_PedStart" delay="0.0" conditionEdge="rising">
+                                        <ByValueCondition><SimulationTimeCondition value="11.0" rule="greaterThan"/></ByValueCondition>
+                                    </Condition>
+                                </ConditionGroup>
+                            </StartTrigger>
+                        </Event>
+                    </Maneuver>
+                </ManeuverGroup>
+                <StartTrigger><ConditionGroup><Condition name="StartAct3" delay="0.0" conditionEdge="rising"><ByValueCondition><SimulationTimeCondition value="0.0" rule="greaterThan"/></ByValueCondition></Condition></ConditionGroup></StartTrigger>
+            </Act>
+        </Story>
+
+        <StopTrigger>
+            <ConditionGroup>
+                <Condition name="EndOfScenario" delay="0.0" conditionEdge="rising">
+                    <ByValueCondition><SimulationTimeCondition value="25.0" rule="greaterThan"/></ByValueCondition>
+                </Condition>
+            </ConditionGroup>
+        </StopTrigger>
+    </Storyboard>
+</OpenSCENARIO>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect } from 'react'
+import { BUILTIN_TEMPLATES } from '../constants/templates'
 import { createEmptyScenario } from '../core/openscenario/edit'
 import { parseOpenScenario } from '../core/openscenario/parse'
 import {
@@ -150,7 +151,12 @@ export const useSceneIo = (sceneId: string) => {
       if (!kind) {
         throw new Error(`不支持的文件类型：${fileName}（仅支持 .xodr / .xosc / 传感器配置 .json）`)
       }
-      load(kind, parseXml(text), fileName)
+      const parsed = parseXml(text)
+      load(kind, parsed, fileName)
+      if (kind === 'xosc') {
+        const stop = parseOpenScenario(parsed.doc).stopTime
+        if (stop && stop > 0) useSceneEditorStore.getState().setUi({ duration: stop, time: 0 })
+      }
       return kind
     },
     [load],
@@ -188,6 +194,14 @@ export const useSceneIo = (sceneId: string) => {
     if (source) downloadText(kind === 'xodr' ? s.xodrName : s.xoscName, serializeXml(source))
   }, [])
 
+  /** 依次导出当前已加载的全部文件（.xodr / .xosc / .sensors.json） */
+  const exportAll = useCallback(() => {
+    const s = useSceneEditorStore.getState()
+    if (s.xodr) downloadText(s.xodrName, serializeXml(s.xodr))
+    if (s.xosc) downloadText(s.xoscName, serializeXml(s.xosc))
+    if (s.sensors) downloadText(s.sensors.fileName, serializeSensorConfig(s.sensors.config))
+  }, [])
+
   /** 新建空场景（引用当前路网） */
   const newScenario = useCallback(() => {
     const s = useSceneEditorStore.getState()
@@ -197,7 +211,31 @@ export const useSceneIo = (sceneId: string) => {
       'scene.xosc',
     )
     s.select(undefined)
+    s.setUi({ duration: 20, time: 0, playing: false })
   }, [load])
+
+  /** 加载内置路网 / 示例场景模板 */
+  const loadTemplate = useCallback(
+    (templateId: string) => {
+      const tpl = BUILTIN_TEMPLATES.find((t) => t.id === templateId)
+      if (!tpl) return
+      const s = useSceneEditorStore.getState()
+      s.setUi({ playing: false, time: 0 })
+      importText(tpl.xodrName, tpl.xodr)
+      if (tpl.xosc && tpl.xoscName) {
+        importText(tpl.xoscName, tpl.xosc)
+      } else {
+        load(
+          'xosc',
+          createEmptyScenario({ logicFile: tpl.xodrName, description: tpl.label }),
+          tpl.xodrName.replace(/\.xodr$/i, '.xosc'),
+        )
+        s.setUi({ duration: 20, time: 0 })
+      }
+      s.select(undefined)
+    },
+    [importText, load],
+  )
 
   /**
    * 保存草稿到本地
@@ -243,5 +281,14 @@ export const useSceneIo = (sceneId: string) => {
     return () => window.removeEventListener('beforeunload', handler)
   }, [])
 
-  return { importFiles, importFetched, exportDoc, newScenario, saveDraft, restoreDraft }
+  return {
+    importFiles,
+    importFetched,
+    exportDoc,
+    exportAll,
+    newScenario,
+    loadTemplate,
+    saveDraft,
+    restoreDraft,
+  }
 }

@@ -1,4 +1,5 @@
 import { child, children, numAttr, strAttr } from '../xml'
+import { readRoadObject, readRoadSignal } from './parse-items'
 import type {
   Geometry,
   Junction,
@@ -11,6 +12,8 @@ import type {
   RoadMark,
   RoadNetwork,
 } from './types'
+
+export { DEFAULT_CROSSWALK_STYLE, parseTurnArrowType } from './parse-items'
 
 /** OpenDRIVE 格式错误（根节点不对等无法继续解析的情况） */
 export class OpenDriveError extends Error {
@@ -198,6 +201,8 @@ const readRoad = (el: Element, warnings: OdrWarning[]): Road => {
       .map((o) => readPoly3(o, 's'))
       .sort((a, b) => a.sOffset - b.sOffset),
     laneSections,
+    objects: children(child(el, 'objects'), 'object').map(readRoadObject),
+    signals: children(child(el, 'signals'), 'signal').map(readRoadSignal),
   }
 }
 

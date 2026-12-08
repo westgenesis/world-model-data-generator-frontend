@@ -36,23 +36,35 @@ export const ValidationPanel = ({ issues }: { issues: Issue[] }) => {
         </span>
       </div>
       <ul className="space-y-0.5">
-        {issues.map((issue, i) => (
-          <li key={i}>
-            <button
-              type="button"
-              disabled={!issue.entity}
-              onClick={() => {
-                if (!issue.entity) return
-                select(issue.entity, issue.keyIndex)
-                setUi({ inspectorTab: 'entity' })
-              }}
-              className="flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left text-fg-2 transition-colors focus-visible:outline-2 focus-visible:outline-primary enabled:cursor-pointer enabled:hover:bg-sunken"
-            >
-              {ICONS[issue.level]}
-              <span>{issue.message}</span>
-            </button>
-          </li>
-        ))}
+        {issues.map((issue, i) => {
+          const clickable = Boolean(issue.entity || issue.tab || issue.time !== undefined)
+          return (
+            <li key={i}>
+              <button
+                type="button"
+                disabled={!clickable}
+                onClick={() => {
+                  if (issue.entity) {
+                    select(issue.entity, issue.keyIndex)
+                    setUi({
+                      inspectorTab: issue.tab ?? 'entity',
+                      ...(issue.time !== undefined ? { time: issue.time, playing: false } : {}),
+                      canvasFocus: { name: issue.entity, nonce: Date.now() },
+                    })
+                  } else if (issue.tab) {
+                    setUi({ inspectorTab: issue.tab })
+                  } else if (issue.time !== undefined) {
+                    setUi({ time: issue.time, playing: false })
+                  }
+                }}
+                className="flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left text-fg-2 transition-colors focus-visible:outline-2 focus-visible:outline-primary enabled:cursor-pointer enabled:hover:bg-sunken"
+              >
+                {ICONS[issue.level]}
+                <span>{issue.message}</span>
+              </button>
+            </li>
+          )
+        })}
       </ul>
     </div>
   )

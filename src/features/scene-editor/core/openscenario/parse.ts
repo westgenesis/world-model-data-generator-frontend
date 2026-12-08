@@ -2,6 +2,8 @@ import { child, children } from '../xml'
 import type { ParamTable } from './expression'
 import { paramNum, paramStr, readParams } from './expression'
 import { getEgoNames, getSensorFileRef } from './edit-ego'
+import { readEnvironment, readManeuverGroups, readStopTime } from './parse-storyboard'
+import { parseSignalLampState } from './signals'
 import { EDITOR_STORY } from './types'
 import type {
   EntityKind,
@@ -10,6 +12,9 @@ import type {
   OscTrajectory,
   OscWarning,
   Scenario,
+  SignalLampState,
+  TrafficSignalController,
+  TrafficSignalPhase,
 } from './types'
 
 /** OpenSCENARIO 格式错误 */
@@ -266,6 +271,36 @@ const readTrajectories = (
 }
 
 /**
+ * 读取 RoadNetwork/TrafficSignals 中的信号控制器列表
+ * @param root - 根元素
+ * @param global - 顶层参数表
+ * @returns 控制器列表
+ */
+const readTrafficSignalControllers = (
+  root: Element,
+  global: ParamTable,
+): TrafficSignalController[] => {
+  const signalsEl = child(child(root, 'RoadNetwork'), 'TrafficSignals')
+  return children(signalsEl, 'TrafficSignalController').map((ctrl) => ({
+    name: paramStr(ctrl, 'name', global),
+    delay: paramNum(ctrl, 'delay', global, 0),
+    reference: paramStr(ctrl, 'reference', global) || undefined,
+    phases: children(ctrl, 'Phase').map((phase): TrafficSignalPhase => ({
+      name: paramStr(phase, 'name', global),
+      duration: paramNum(phase, 'duration', global, 0),
+      states: children(phase, 'TrafficSignalState').map((st) => {
+        const rawState = paramStr(st, 'state', global)
+        return {
+          trafficSignalId: paramStr(st, 'trafficSignalId', global),
+          rawState,
+          lamp: parseSignalLampState(rawState),
+        }
+      }),
+    })),
+  }))
+}
+
+/**
  * 将 OpenSCENARIO DOM 解析为只读场景模型
  * @param doc - XML 文档
  * @returns 场景
@@ -296,8 +331,21 @@ export const parseOpenScenario = (doc: XMLDocument): Scenario => {
 
   const initPositions = new Map<string, OscPosition>()
   const initSpeeds = new Map<string, number>()
+  const initSignalStates = new Map<string, SignalLampState>()
   const init = child(child(root, 'Storyboard'), 'Init')
-  for (const priv of children(child(init, 'Actions'), 'Private')) {
+  const initActions = child(init, 'Actions')
+  for (const globalAct of children(initActions, 'GlobalAction')) {
+    const stateAct = child(
+      child(child(globalAct, 'InfrastructureAction'), 'TrafficSignalAction'),
+      'TrafficSignalStateAction',
+    )
+    if (stateAct) {
+      const id = paramStr(stateAct, 'name', global)
+      const raw = paramStr(stateAct, 'state', global)
+      if (id) initSignalStates.set(id, parseSignalLampState(raw))
+    }
+  }
+  for (const priv of children(initActions, 'Private')) {
     const params = scopeParams(priv, global, cache)
     const entity = paramStr(priv, 'entityRef', params)
     for (const action of children(priv, 'PrivateAction')) {
@@ -317,6 +365,7 @@ export const parseOpenScenario = (doc: XMLDocument): Scenario => {
     }
   }
 
+  const resolveScope = (el: Element) => scopeParams(el, global, cache)
   return {
     version: `${header?.getAttribute('revMajor') ?? '1'}.${header?.getAttribute('revMinor') ?? '?'}`,
     description: header?.getAttribute('description') ?? '',
@@ -326,6 +375,11 @@ export const parseOpenScenario = (doc: XMLDocument): Scenario => {
     initPositions,
     initSpeeds,
     trajectories: readTrajectories(root, global, cache, warnings),
+    maneuverGroups: readManeuverGroups(root, resolveScope, readPosition),
+    stopTime: readStopTime(root, resolveScope),
+    environment: readEnvironment(initActions, resolveScope),
+    trafficSignalControllers: readTrafficSignalControllers(root, global),
+    initSignalStates,
     sensorFile: getSensorFileRef(doc),
     warnings,
   }

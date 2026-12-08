@@ -1,8 +1,8 @@
-import type { LucideIcon } from 'lucide-react'
+import type { ComponentType } from 'react'
 import {
   Accessibility,
   Ambulance,
-  ArrowBigUp,
+  ArrowUp,
   Baby,
   Bike,
   Box,
@@ -13,10 +13,11 @@ import {
   CarFront,
   Caravan,
   Container,
+  CornerUpLeft,
+  CornerUpRight,
   Dog,
   Fence,
   Flame,
-  Footprints,
   LampFloor,
   LandPlot,
   Motorbike,
@@ -38,7 +39,29 @@ import {
   Van,
   Wrench,
 } from 'lucide-react'
+import type { TrafficLightKind, TurnArrowType } from '../core/opendrive/types'
 import type { EntityKind } from '../core/openscenario/types'
+import {
+  CrosswalkIcon,
+  LeftRightIcon,
+  StraightLeftIcon,
+  StraightRightIcon,
+  TrafficLightIcon,
+  UTurnIcon,
+} from './road-icons'
+
+/** 元件图标组件（兼容 LucideIcon 与自定义路网图标） */
+export type ElementIcon = ComponentType<{
+  size?: number | string
+  strokeWidth?: number | string
+  className?: string
+}>
+
+/** 写入 OpenDRIVE (.xodr) 的路网元素定义 */
+export type RoadElementSpec =
+  | { kind: 'crosswalk' }
+  | { kind: 'arrow'; arrowType: TurnArrowType }
+  | { kind: 'trafficLight'; lightKind: TrafficLightKind }
 
 /** 元件库分组（按显示顺序） */
 export const ELEMENT_GROUPS = [
@@ -54,17 +77,19 @@ export const ELEMENT_GROUPS = [
 /** 元件分组名 */
 export type ElementGroup = (typeof ELEMENT_GROUPS)[number]
 
-/** 元件库中的一种目标物 */
+/** 元件库中的一种目标物（OpenSCENARIO 实体或 OpenDRIVE 路网设施/标线） */
 export interface SceneElement {
   id: string
   label: string
-  icon: LucideIcon
+  icon: ElementIcon
   group: ElementGroup
   kind: EntityKind
   /** 写入 vehicleCategory / pedestrianCategory / miscObjectCategory 的值 */
   category: string
   /** 角色（OpenSCENARIO 1.2+）：写入时文件会升级到 1.2 */
   role?: string
+  /** 若存在，则放置时写入 OpenDRIVE 路网（红绿灯配时同步写入 OpenSCENARIO） */
+  roadItem?: RoadElementSpec
   length: number
   width: number
   height: number
@@ -77,7 +102,7 @@ export interface SceneElement {
 }
 
 type Size = [length: number, width: number, height: number]
-type Extra = Partial<Pick<SceneElement, 'role' | 'maxSpeed' | 'keywords'>>
+type Extra = Partial<Pick<SceneElement, 'role' | 'maxSpeed' | 'keywords' | 'roadItem'>>
 
 /**
  * 创建某一分组的元件构造函数：车辆 / 行人默认为动态目标，静态物体默认为静态
@@ -90,7 +115,7 @@ const itemOf =
   (
     id: string,
     label: string,
-    icon: LucideIcon,
+    icon: ElementIcon,
     category: string,
     [length, width, height]: Size,
     extra: Extra = {},
@@ -191,6 +216,36 @@ export const SCENE_ELEMENTS: SceneElement[] = [
     keywords: '声屏障 墙',
   }),
 
+  facility('traffic-light', '红绿灯', TrafficLightIcon, 'trafficLight', [0.35, 1.0, 5.2], {
+    roadItem: { kind: 'trafficLight', lightKind: 'standard' },
+    keywords: '信号灯 交通灯 三色灯 signal',
+  }),
+  facility('traffic-light-left', '左转信号灯', TrafficLightIcon, 'trafficLight', [0.35, 1.0, 5.2], {
+    roadItem: { kind: 'trafficLight', lightKind: 'left' },
+    keywords: '红绿灯 箭头灯 左转灯 signal',
+  }),
+  facility(
+    'traffic-light-straight',
+    '直行信号灯',
+    TrafficLightIcon,
+    'trafficLight',
+    [0.35, 1.0, 5.2],
+    {
+      roadItem: { kind: 'trafficLight', lightKind: 'straight' },
+      keywords: '红绿灯 箭头灯 直行灯 signal',
+    },
+  ),
+  facility(
+    'traffic-light-right',
+    '右转信号灯',
+    TrafficLightIcon,
+    'trafficLight',
+    [0.35, 1.0, 5.2],
+    {
+      roadItem: { kind: 'trafficLight', lightKind: 'right' },
+      keywords: '红绿灯 箭头灯 右转灯 signal',
+    },
+  ),
   facility('pole', '杆', Signpost, 'pole', [0.2, 0.2, 3], { keywords: '立柱 标志杆' }),
   facility('street-lamp', '路灯', LampFloor, 'streetLamp', [0.3, 0.3, 8]),
   facility('gantry', '龙门架', SignpostBig, 'gantry', [1, 12, 6], {
@@ -206,11 +261,37 @@ export const SCENE_ELEMENTS: SceneElement[] = [
     keywords: '房屋 楼',
   }),
 
-  marking('crosswalk', '人行横道', Footprints, 'crosswalk', [3, 8, 0.01], {
-    keywords: '斑马线',
+  marking('crosswalk', '斑马线', CrosswalkIcon, 'crosswalk', [3.5, 7, 0.01], {
+    roadItem: { kind: 'crosswalk' },
+    keywords: '人行横道 zebra crosswalk',
   }),
-  marking('road-mark', '路面标记', ArrowBigUp, 'roadMark', [3, 1, 0.01], {
-    keywords: '箭头 导向',
+  marking('arrow-straight', '直行箭头', ArrowUp, 'roadMark', [6, 1.8, 0.01], {
+    roadItem: { kind: 'arrow', arrowType: 'straight' },
+    keywords: '导向 路面标记 转弯箭头 straight',
+  }),
+  marking('arrow-left', '左转箭头', CornerUpLeft, 'roadMark', [6, 1.8, 0.01], {
+    roadItem: { kind: 'arrow', arrowType: 'left' },
+    keywords: '导向 路面标记 转弯箭头 left',
+  }),
+  marking('arrow-right', '右转箭头', CornerUpRight, 'roadMark', [6, 1.8, 0.01], {
+    roadItem: { kind: 'arrow', arrowType: 'right' },
+    keywords: '导向 路面标记 转弯箭头 right',
+  }),
+  marking('arrow-straight-left', '直行左转', StraightLeftIcon, 'roadMark', [6, 1.8, 0.01], {
+    roadItem: { kind: 'arrow', arrowType: 'straight-left' },
+    keywords: '导向 箭头 转弯箭头 直左 straight-left',
+  }),
+  marking('arrow-straight-right', '直行右转', StraightRightIcon, 'roadMark', [6, 1.8, 0.01], {
+    roadItem: { kind: 'arrow', arrowType: 'straight-right' },
+    keywords: '导向 箭头 转弯箭头 直右 straight-right',
+  }),
+  marking('arrow-left-right', '左右转', LeftRightIcon, 'roadMark', [6, 1.8, 0.01], {
+    roadItem: { kind: 'arrow', arrowType: 'left-right' },
+    keywords: '导向 箭头 转弯箭头 left-right',
+  }),
+  marking('arrow-u-turn', '掉头箭头', UTurnIcon, 'roadMark', [6, 1.8, 0.01], {
+    roadItem: { kind: 'arrow', arrowType: 'u-turn' },
+    keywords: '导向 箭头 转弯箭头 调头 u-turn',
   }),
   marking('patch', '路面区域', SquareDashed, 'patch', [4, 3, 0.01], {
     keywords: '积水 坑洼 修补',

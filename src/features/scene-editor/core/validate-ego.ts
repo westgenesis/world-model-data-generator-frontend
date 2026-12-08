@@ -19,33 +19,46 @@ export const validateEgo = (scenario: Scenario, sensors: SensorConfig | undefine
   const issues: Issue[] = []
   const egos = scenario.entities.filter((e) => e.ego)
   if (egos.length === 0) {
-    issues.push({ level: 'info', message: '未指定自车（在「自车」页签选择一辆车）' })
+    issues.push({
+      level: 'info',
+      message: '未指定自车（在「自车」页签选择一辆车）',
+      tab: 'ego',
+    })
   } else if (egos.length > 1) {
     issues.push({
       level: 'error',
       message: `有 ${egos.length} 个实体标记为自车：${egos.map((e) => e.name).join('、')}`,
+      tab: 'ego',
     })
   }
   for (const e of egos) {
     if (e.kind !== 'vehicle') {
-      issues.push({ level: 'error', message: `自车「${e.name}」不是车辆`, entity: e.name })
+      issues.push({
+        level: 'error',
+        message: `自车「${e.name}」不是车辆`,
+        entity: e.name,
+        tab: 'ego',
+      })
     }
   }
   if (scenario.sensorFile && !sensors) {
     issues.push({
       level: 'warning',
       message: `场景引用了传感器配置「${scenario.sensorFile}」，但未加载该文件`,
+      tab: 'ego',
     })
   }
   if (!sensors) return issues
   if (sensors.sensors.length && egos.length === 0) {
-    issues.push({ level: 'warning', message: '有传感器配置，但场景中没有自车' })
+    issues.push({ level: 'warning', message: '有传感器配置，但场景中没有自车', tab: 'ego' })
   }
 
   const ego = egos.length === 1 ? egos[0] : undefined
   const ids = new Set<string>()
   for (const s of sensors.sensors) {
-    if (ids.has(s.id)) issues.push({ level: 'error', message: `传感器 id「${s.id}」重复` })
+    if (ids.has(s.id)) {
+      issues.push({ level: 'error', message: `传感器 id「${s.id}」重复`, tab: 'ego' })
+    }
     ids.add(s.id)
     if (s.type === 'camera') {
       const derived = fovFromIntrinsics(s.camera.intrinsics.fx, s.camera.width)
@@ -53,6 +66,7 @@ export const validateEgo = (scenario: Scenario, sensors: SensorConfig | undefine
         issues.push({
           level: 'info',
           message: `相机「${s.name}」内参对应的水平 FOV 为 ${derived.toFixed(1)}°，与配置的 ${s.camera.fov}° 不一致`,
+          tab: 'ego',
         })
       }
     }
@@ -66,6 +80,7 @@ export const validateEgo = (scenario: Scenario, sensors: SensorConfig | undefine
           level: 'warning',
           message: `传感器「${s.name}」安装点距车身 ${off.toFixed(1)} m，请检查位姿`,
           entity: ego.name,
+          tab: 'ego',
         })
       }
     }

@@ -6,10 +6,11 @@ import type { InspectorTab } from '../../stores/scene-editor-store'
 import { useSceneEditorStore } from '../../stores/scene-editor-store'
 import { EgoPanel } from './EgoPanel'
 import { EntityInspector } from './EntityInspector'
+import { RoadItemInspector } from './RoadItemInspector'
 import { ScenePanel } from './ScenePanel'
 import { ValidationPanel } from './ValidationPanel'
 
-/** 右侧面板：目标物 / 自车 / 场景 / 校验 */
+/** 右侧面板：目标物 / 设施 / 自车 / 场景 / 校验 */
 export const InspectorPanel = () => {
   const { road, scene } = useSceneModel()
   const xosc = useSceneEditorStore((s) => s.xosc)
@@ -23,6 +24,7 @@ export const InspectorPanel = () => {
         scenario: scene?.scenario,
         doc: xosc?.doc,
         mesh: road?.mesh,
+        network: road?.network,
         poses: scene?.poses,
         motions: scene?.motions,
         sensors: sensors?.config,
@@ -42,6 +44,7 @@ export const InspectorPanel = () => {
       className="h-full [&_.ant-tabs-body-holder]:min-h-0! [&_.ant-tabs-body-holder]:overflow-x-hidden! [&_.ant-tabs-body-holder]:overflow-y-auto! [&_.ant-tabs-nav]:mb-0! [&_.ant-tabs-nav]:px-3"
       items={[
         { key: 'entity', label: '目标物', children: <EntityInspector scene={scene} /> },
+        { key: 'road', label: '设施', children: <RoadItemInspector road={road} scene={scene} /> },
         { key: 'ego', label: '自车', children: <EgoPanel scene={scene} /> },
         { key: 'scene', label: '场景', children: <ScenePanel road={road} scene={scene} /> },
         {

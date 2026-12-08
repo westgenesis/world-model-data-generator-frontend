@@ -17,9 +17,42 @@ export const entityPoseAt = (
   time: number,
 ): Pose | undefined => {
   if (!scene) return undefined
-  const keys = scene.motions.get(name)?.keyframes ?? []
-  const pose = keys.length >= 2 ? poseAt(keys, time) : scene.poses.get(name)
+  const motion = scene.motions.get(name)
+  const keys = motion?.keyframes ?? []
+  const pose = keys.length >= 2 ? poseAt(keys, time, !!motion?.simulated) : scene.poses.get(name)
   return pose ? { x: pose.x, y: pose.y, hdg: pose.hdg } : undefined
+}
+
+/**
+ * 计算指定时刻单个实体的瞬时速度（m/s）
+ * @param scene - 场景派生数据
+ * @param name - 实体名
+ * @param time - 时刻（秒）
+ * @returns 瞬时速度（m/s）
+ */
+export const entitySpeedAt = (
+  scene: SceneModel | undefined,
+  name: string,
+  time: number,
+): number => {
+  if (!scene) return 0
+  const motion = scene.motions.get(name)
+  const keys = motion?.keyframes ?? []
+  if (keys.length < 2) return 0
+  const first = keys[0]
+  const last = keys[keys.length - 1]
+  if (time < first.t || time > last.t) return 0
+  let lo = 0
+  let hi = keys.length - 2
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1
+    if (keys[mid].t <= time) lo = mid
+    else hi = mid - 1
+  }
+  const a = keys[lo]
+  const b = keys[lo + 1]
+  const dt = b.t - a.t
+  return dt > 1e-6 ? Math.hypot(b.x - a.x, b.y - a.y) / dt : 0
 }
 
 /**
@@ -35,8 +68,10 @@ export const computeEntityPoses = (
   const result = new Map<string, Pose>()
   if (!scene) return result
   for (const e of scene.scenario.entities) {
-    const keys = scene.motions.get(e.name)?.keyframes ?? []
-    const pose = keys.length >= 2 ? poseAt(keys, time) : scene.poses.get(e.name)
+    const motion = scene.motions.get(e.name)
+    const keys = motion?.keyframes ?? []
+    const pose =
+      keys.length >= 2 ? poseAt(keys, time, !!motion?.simulated) : scene.poses.get(e.name)
     if (pose) result.set(e.name, { x: pose.x, y: pose.y, hdg: pose.hdg })
   }
   return result

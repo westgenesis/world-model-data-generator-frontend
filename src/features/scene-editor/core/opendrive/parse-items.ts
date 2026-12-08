@@ -1,0 +1,292 @@
+/**
+ * OpenDRIVE 道路物体（<objects><object>）与道路信号（<signals><signal>）解析。
+ * 从 parse.ts 拆出以保持单文件职责清晰。
+ */
+import { child, children, numAttr, strAttr } from '../xml'
+import type {
+  CrosswalkStyle,
+  ObjectOutlineCorner,
+  RoadObject,
+  RoadSignal,
+  SignalValidity,
+  TrafficLightKind,
+  TrafficLightMount,
+  TurnArrowType,
+} from './types'
+
+/** 默认斑马线条纹样式 */
+export const DEFAULT_CROSSWALK_STYLE: CrosswalkStyle = {
+  stripeWidth: 0.45,
+  stripeGap: 0.45,
+}
+
+/** 导向箭头 subtype 别名映射 */
+const ARROW_ALIASES: Record<string, TurnArrowType> = {
+  straight: 'straight',
+  forward: 'straight',
+  ahead: 'straight',
+  through: 'straight',
+  left: 'left',
+  leftturn: 'left',
+  turnleft: 'left',
+  right: 'right',
+  rightturn: 'right',
+  turnright: 'right',
+  straightleft: 'straight-left',
+  'straight-left': 'straight-left',
+  straight_left: 'straight-left',
+  throughleft: 'straight-left',
+  leftstraight: 'straight-left',
+  straightright: 'straight-right',
+  'straight-right': 'straight-right',
+  straight_right: 'straight-right',
+  throughright: 'straight-right',
+  rightstraight: 'straight-right',
+  leftright: 'left-right',
+  'left-right': 'left-right',
+  left_right: 'left-right',
+  uturn: 'u-turn',
+  'u-turn': 'u-turn',
+  u_turn: 'u-turn',
+}
+
+/**
+ * 归一化导向箭头类型字符串
+ * @param raw - 原始 subtype 或关键字
+ * @returns 箭头类型，无法识别时返回 undefined
+ */
+export const parseTurnArrowType = (raw: string | undefined): TurnArrowType | undefined => {
+  if (!raw) return undefined
+  const key = raw.trim().toLowerCase()
+  if (ARROW_ALIASES[key]) return ARROW_ALIASES[key]
+  const hasLeft = key.includes('left') || key.includes('左')
+  const hasRight = key.includes('right') || key.includes('右')
+  const hasStraight = key.includes('straight') || key.includes('ahead') || key.includes('直')
+  if (
+    key.includes('uturn') ||
+    key.includes('u-turn') ||
+    key.includes('u_turn') ||
+    key.includes('掉头')
+  ) {
+    return 'u-turn'
+  }
+  if (hasStraight && hasLeft) return 'straight-left'
+  if (hasStraight && hasRight) return 'straight-right'
+  if (hasLeft && hasRight) return 'left-right'
+  if (hasLeft) return 'left'
+  if (hasRight) return 'right'
+  if (hasStraight) return 'straight'
+  return undefined
+}
+
+/** 读取指定 code 的 userData 元素 */
+const findUserData = (el: Element, code: string): Element | undefined =>
+  children(el, 'userData').find((u) => strAttr(u, 'code') === code)
+
+/** 规范化 orientation 属性 */
+const readOrientation = (el: Element): '+' | '-' | 'none' => {
+  const o = strAttr(el, 'orientation')
+  return o === '+' || o === '-' ? o : 'none'
+}
+
+/**
+ * 读取 object 的 outline 顶点（支持 OpenDRIVE 1.4 的 <outline> 与 1.6+ 的 <outlines><outline>）
+ * @param el - object 元素
+ * @returns 顶点列表；无轮廓时返回 undefined
+ */
+const readOutline = (el: Element): ObjectOutlineCorner[] | undefined => {
+  const outlineEl = child(el, 'outline') ?? child(child(el, 'outlines'), 'outline')
+  if (!outlineEl) return undefined
+  const corners: ObjectOutlineCorner[] = []
+  for (const c of children(outlineEl)) {
+    if (c.tagName === 'cornerLocal') {
+      corners.push({ kind: 'local', u: numAttr(c, 'u'), v: numAttr(c, 'v') })
+    } else if (c.tagName === 'cornerRoad') {
+      corners.push({ kind: 'road', s: numAttr(c, 's'), t: numAttr(c, 't') })
+    }
+  }
+  return corners.length >= 3 ? corners : undefined
+}
+
+/**
+ * 读取道路物体 <object>
+ * @param el - object 元素
+ * @returns 道路物体
+ */
+export const readRoadObject = (el: Element): RoadObject => {
+  const id = strAttr(el, 'id')
+  const name = strAttr(el, 'name')
+  const type = strAttr(el, 'type')
+  const subtype = strAttr(el, 'subtype') || undefined
+  const typeLower = type.toLowerCase()
+  const nameLower = name.toLowerCase()
+
+  const cwData = findUserData(el, 'wmdg:crosswalk')
+  const arrowData = findUserData(el, 'wmdg:arrow')
+
+  let semantic: 'crosswalk' | 'arrow' | undefined
+  let arrowType: TurnArrowType | undefined
+  let crosswalkStyle: CrosswalkStyle | undefined
+
+  if (
+    typeLower === 'crosswalk' ||
+    cwData ||
+    nameLower.includes('crosswalk') ||
+    nameLower.includes('zebra') ||
+    name.includes('斑马线') ||
+    name.includes('人行横道')
+  ) {
+    semantic = 'crosswalk'
+    crosswalkStyle = {
+      stripeWidth: Math.max(
+        0.1,
+        numAttr(cwData, 'stripeWidth', DEFAULT_CROSSWALK_STYLE.stripeWidth),
+      ),
+      stripeGap: Math.max(0.1, numAttr(cwData, 'stripeGap', DEFAULT_CROSSWALK_STYLE.stripeGap)),
+    }
+  } else if (
+    typeLower === 'roadmark' ||
+    typeLower === 'arrow' ||
+    typeLower === 'marking' ||
+    arrowData ||
+    nameLower.includes('arrow') ||
+    name.includes('箭头')
+  ) {
+    semantic = 'arrow'
+    arrowType =
+      parseTurnArrowType(strAttr(arrowData, 'arrowType')) ??
+      parseTurnArrowType(subtype) ??
+      parseTurnArrowType(name) ??
+      'straight'
+  }
+
+  return {
+    id,
+    name,
+    type,
+    subtype,
+    s: numAttr(el, 's'),
+    t: numAttr(el, 't'),
+    zOffset: numAttr(el, 'zOffset'),
+    hdg: numAttr(el, 'hdg'),
+    length: numAttr(el, 'length'),
+    width: numAttr(el, 'width'),
+    height: numAttr(el, 'height'),
+    orientation: readOrientation(el),
+    outline: readOutline(el),
+    semantic,
+    arrowType,
+    crosswalkStyle,
+  }
+}
+
+/** OpenDRIVE / StVO 常见红绿灯 type 编码 */
+const TRAFFIC_LIGHT_TYPES = new Set([
+  '1000001',
+  '1000002',
+  '1000007',
+  '1000008',
+  '1000009',
+  '1000010',
+  '1000011',
+  '1000012',
+  '1000013',
+  'trafficlight',
+  'traffic_light',
+  'signal',
+])
+
+/** 推断红绿灯灯型 */
+const inferTrafficLightKind = (
+  type: string,
+  subtype: string,
+  udKind: string,
+  name: string,
+): TrafficLightKind => {
+  if (udKind === 'standard' || udKind === 'straight' || udKind === 'left' || udKind === 'right') {
+    return udKind
+  }
+  if (type === '1000011') {
+    if (subtype === '10' || subtype === '40') return 'left'
+    if (subtype === '20' || subtype === '50') return 'right'
+    if (subtype === '30') return 'straight'
+  }
+  const lower = `${subtype} ${name}`.toLowerCase()
+  if (lower.includes('left') || lower.includes('左')) return 'left'
+  if (lower.includes('right') || lower.includes('右')) return 'right'
+  if (lower.includes('straight') || lower.includes('直')) return 'straight'
+  return 'standard'
+}
+
+/**
+ * 读取道路信号 <signal>
+ * @param el - signal 元素
+ * @returns 道路信号
+ */
+export const readRoadSignal = (el: Element): RoadSignal => {
+  const id = strAttr(el, 'id')
+  const name = strAttr(el, 'name')
+  const dynamic = strAttr(el, 'dynamic').toLowerCase() === 'yes'
+  const type = strAttr(el, 'type')
+  const subtype = strAttr(el, 'subtype')
+  const zOffset = numAttr(el, 'zOffset')
+  const typeLower = type.toLowerCase()
+  const nameLower = name.toLowerCase()
+  const tlData = findUserData(el, 'wmdg:trafficLight')
+
+  const isTrafficLight =
+    !!tlData ||
+    TRAFFIC_LIGHT_TYPES.has(typeLower) ||
+    (dynamic &&
+      (typeLower === '' ||
+        typeLower === '-1' ||
+        nameLower.includes('light') ||
+        nameLower.includes('signal') ||
+        name.includes('红绿灯') ||
+        name.includes('信号灯')))
+
+  const udMount = strAttr(tlData, 'mount')
+  const mount: TrafficLightMount =
+    udMount === 'cantilever' || udMount === 'pole' ? udMount : zOffset >= 4 ? 'cantilever' : 'pole'
+
+  const defaultArm = mount === 'cantilever' ? 4.5 : 0
+  const armLength = tlData?.hasAttribute('armLength')
+    ? numAttr(tlData, 'armLength', defaultArm)
+    : defaultArm
+
+  const validities: SignalValidity[] = children(el, 'validity').map((v) => ({
+    fromLane: numAttr(v, 'fromLane'),
+    toLane: numAttr(v, 'toLane'),
+  }))
+
+  const isStopLine =
+    !isTrafficLight &&
+    (type === '294' ||
+      nameLower.includes('stopline') ||
+      nameLower.includes('stop_line') ||
+      name.includes('停止线'))
+
+  return {
+    id,
+    name,
+    s: numAttr(el, 's'),
+    t: numAttr(el, 't'),
+    dynamic,
+    orientation: readOrientation(el),
+    zOffset,
+    country: strAttr(el, 'country'),
+    type,
+    subtype,
+    value: el.hasAttribute('value') ? numAttr(el, 'value') : undefined,
+    unit: strAttr(el, 'unit') || undefined,
+    height: numAttr(el, 'height', 1),
+    width: numAttr(el, 'width', 0.35),
+    hOffset: numAttr(el, 'hOffset'),
+    validities,
+    isTrafficLight,
+    isStopLine,
+    lightKind: inferTrafficLightKind(type, subtype, strAttr(tlData, 'lightKind'), name),
+    mount,
+    armLength,
+  }
+}

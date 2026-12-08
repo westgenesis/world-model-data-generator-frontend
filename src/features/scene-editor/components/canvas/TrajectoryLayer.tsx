@@ -30,11 +30,12 @@ export const TrajectoryLines = memo(function TrajectoryLines({
   return (
     <>
       {entities.map((e) => {
-        const keys = motions?.get(e.name)?.keyframes ?? []
+        const motion = motions?.get(e.name)
+        const keys = motion?.keyframes ?? []
         if (keys.length < 2) return null
         const active = e.name === selected
         const color = active ? colors.trajectory : colors.trajectoryMuted
-        const arrows = computeTrajectoryArrows(keys, px)
+        const arrows = computeTrajectoryArrows(keys, px, Boolean(motion?.simulated))
         // 燕尾箭头顶点（局部坐标系，指向 +x）
         const tip = (active ? 5 : 4) * px
         const tail = (active ? -4 : -3.2) * px

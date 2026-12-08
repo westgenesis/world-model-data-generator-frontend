@@ -1,5 +1,5 @@
 import { Alert, App, Button, Empty, Popconfirm, Segmented, Select, Tag, Tooltip } from 'antd'
-import { Code2, Crosshair, Trash2 } from 'lucide-react'
+import { Code2, Copy, Crosshair, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import {
   CATEGORY_OPTIONS,
@@ -14,6 +14,7 @@ import {
   commitKeyframes,
   convertToInline,
   deleteEntity,
+  duplicateEntity,
   renameSelected,
   updateEntityProps,
   updateInitPose,
@@ -22,7 +23,7 @@ import {
 import type { SceneModel } from '../../hooks/use-scene-model'
 import { useSceneEditorStore } from '../../stores/scene-editor-store'
 import { Field, Hint, NumberField, TextField } from './fields'
-import { KeyframeTable } from './KeyframeTable'
+import { KeyframeTable, SimulatedMotionCard } from './KeyframeTable'
 
 /** 位置写法的中文名 */
 const POSITION_LABEL: Record<string, string> = {
@@ -141,8 +142,14 @@ export const EntityInspector = ({ scene }: { scene: SceneModel | undefined }) =>
                       </Tag>
                     )}
                     {isDynamic(e) && (
-                      <Tag variant="filled" color="blue" className="me-0!">
-                        {motions.get(e.name)?.keyframes.length} 帧
+                      <Tag
+                        variant="filled"
+                        color={motions.get(e.name)?.simulated ? 'cyan' : 'blue'}
+                        className="me-0!"
+                      >
+                        {motions.get(e.name)?.simulated
+                          ? '仿真'
+                          : `${motions.get(e.name)?.keyframes.length} 帧`}
                       </Tag>
                     )}
                     {!poses.has(e.name) && (
@@ -169,7 +176,14 @@ export const EntityInspector = ({ scene }: { scene: SceneModel | undefined }) =>
       )}
 
       {entity && (
-        <div className="flex gap-2 border-t border-line p-3">
+        <div className="flex flex-wrap gap-1.5 border-t border-line p-3">
+          <Button
+            size="small"
+            icon={<Copy size={14} strokeWidth={1.75} />}
+            onClick={() => run(() => duplicateEntity(entity.name))}
+          >
+            复制
+          </Button>
           <Button
             size="small"
             icon={<Code2 size={14} strokeWidth={1.75} />}
@@ -181,7 +195,7 @@ export const EntityInspector = ({ scene }: { scene: SceneModel | undefined }) =>
               })
             }
           >
-            在 XML 中定位
+            XML 定位
           </Button>
         </div>
       )}
@@ -444,7 +458,9 @@ const EntityProps = ({ entity, scene, run, onRemove }: EntityPropsProps) => {
               title={motion.notice}
             />
           )}
-          {hasTrajectory && motion ? (
+          {hasTrajectory && motion?.simulated ? (
+            <SimulatedMotionCard name={entity.name} motion={motion} />
+          ) : hasTrajectory && motion ? (
             <KeyframeTable name={entity.name} motion={motion} />
           ) : (
             <div className="flex items-center gap-1.5 rounded-lg border border-dashed border-line px-3 py-2 text-xs text-fg-3">

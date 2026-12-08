@@ -52,4 +52,13 @@ describe('computeTrajectoryArrows', () => {
     expect(arrows.map((a) => a.x)).toEqual([6, 12, 18])
     arrows.forEach((a) => expect(a.angle).toBeCloseTo(0))
   })
+
+  it('密集仿真轨迹（dense=true）按累计弧长均匀放置方向箭头', () => {
+    // 50 个间距 1m 的密集采样点（单段仅 4px < 24px），总长 50m = 200px，step = 80px -> 约 2-3 个箭头
+    const densePts = Array.from({ length: 51 }, (_, i) => ({ x: i, y: 0 }))
+    expect(computeTrajectoryArrows(densePts, 0.25, false)).toHaveLength(0)
+    const arrows = computeTrajectoryArrows(densePts, 0.25, true)
+    expect(arrows.length).toBeGreaterThanOrEqual(2)
+    arrows.forEach((a) => expect(a.angle).toBeCloseTo(0))
+  })
 })

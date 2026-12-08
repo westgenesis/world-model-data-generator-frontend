@@ -8,6 +8,7 @@ import { ELEMENT_DRAG_TYPE, UPGRADE_NOTICE } from '../../constants/elements'
 import type { LaneMesh } from '../../core/opendrive/lanes'
 import type { Keyframe } from '../../core/openscenario/edit'
 import { clearAffectedHeadings } from '../../core/openscenario/edit'
+import type { TrafficSignalController } from '../../core/openscenario/types'
 import {
   addElementById,
   appendKeyframe,
@@ -23,7 +24,12 @@ import { DynamicEntitiesLayer, DynamicEntityLabelsLayer } from './DynamicLayers'
 import { isGroundEntity } from './entity-variant'
 import { CANVAS_PALETTE } from './palette'
 import { LaneMarks, LaneShapes } from './RoadLayer'
+import { RoadObjectsLayer } from './RoadObjectsLayer'
+import { SelectedTelemetry, SelectionRotateOverlay } from './RotationHandle'
+import { TrafficLightsLayer } from './TrafficLightsLayer'
 import { KeyframeHandles, KeyframeTimeLabels, TrajectoryLines } from './TrajectoryLayer'
+
+const EMPTY_CONTROLLERS: readonly TrafficSignalController[] = []
 
 type Bounds = [number, number, number, number]
 
@@ -62,7 +68,10 @@ export const SceneCanvas = ({ onDropFiles }: SceneCanvasProps) => {
   const selectedSensor = useSceneEditorStore((s) => s.selectedSensor)
   const selected = useSceneEditorStore((s) => s.selected)
   const selectedKey = useSceneEditorStore((s) => s.selectedKey)
+  const selectedRoadItem = useSceneEditorStore((s) => s.selectedRoadItem)
+  const xodrLoadId = useSceneEditorStore((s) => s.xodrLoadId)
   const select = useSceneEditorStore((s) => s.select)
+  const selectRoadItem = useSceneEditorStore((s) => s.selectRoadItem)
   const setUi = useSceneEditorStore((s) => s.setUi)
 
   const containerRef = useRef<HTMLDivElement>(null)
@@ -96,8 +105,8 @@ export const SceneCanvas = ({ onDropFiles }: SceneCanvasProps) => {
     if (bounds && size.width > 0) setView(fitView(bounds, size.width, size.height))
   }, [contentBounds, size])
 
-  // 路网变化（或首次有内容）时自动适配视图
-  const fitKey = road ?? (scene ? 'scene' : undefined)
+  // 仅在导入新路网（或首次加载场景）时自动适配视图；编辑路网设施（拖动斑马线/箭头/红绿灯等）保持当前缩放与平移
+  const fitKey = road ? `xodr:${xodrLoadId}` : scene ? 'scene' : undefined
   const [fittedFor, setFittedFor] = useState<unknown>()
   if (fitKey && size.width > 0 && fittedFor !== fitKey) {
     const bounds = contentBounds()
@@ -116,22 +125,25 @@ export const SceneCanvas = ({ onDropFiles }: SceneCanvasProps) => {
     if (bounds) setView(fitView(bounds, size.width, size.height))
   }
 
-  // 外部请求：平移到实体（在列表中选中时），实体已在视野内则不动
+  // 外部请求：平移到实体或世界坐标（在列表中选中时），已在视野内则不动
   const canvasFocus = useSceneEditorStore((s) => s.canvasFocus)
   const [handledFocus, setHandledFocus] = useState(canvasFocus)
   if (canvasFocus !== handledFocus && size.width > 0) {
     setHandledFocus(canvasFocus)
-    const pose =
-      canvasFocus && entityPoseAt(scene, canvasFocus.name, useSceneEditorStore.getState().time)
-    if (pose) {
-      const sx = view.x + pose.x * view.scale
-      const sy = view.y - pose.y * view.scale
+    const target = canvasFocus
+      ? 'name' in canvasFocus
+        ? entityPoseAt(scene, canvasFocus.name, useSceneEditorStore.getState().time)
+        : { x: canvasFocus.x, y: canvasFocus.y }
+      : undefined
+    if (target) {
+      const sx = view.x + target.x * view.scale
+      const sy = view.y - target.y * view.scale
       const margin = 60
       if (sx < margin || sx > size.width - margin || sy < margin || sy > size.height - margin) {
         setView({
           ...view,
-          x: size.width / 2 - pose.x * view.scale,
-          y: size.height / 2 + pose.y * view.scale,
+          x: size.width / 2 - target.x * view.scale,
+          y: size.height / 2 + target.y * view.scale,
         })
       }
     }
@@ -204,7 +216,11 @@ export const SceneCanvas = ({ onDropFiles }: SceneCanvasProps) => {
     }
     // 点击空白处取消选中（点到车道也视为空白）
     const onEntity = e.target.findAncestor?.('.entity', true)
-    if (!onEntity && e.target.name() !== 'keyframe') select(undefined)
+    const onRoadItem = e.target.findAncestor?.('.road-item', true)
+    const targetName = e.target.name()
+    if (!onEntity && !onRoadItem && targetName !== 'keyframe' && targetName !== 'rotate-handle') {
+      select(undefined)
+    }
   }
 
   // 拖入元件或文件
@@ -228,7 +244,7 @@ export const SceneCanvas = ({ onDropFiles }: SceneCanvasProps) => {
         if (result?.autoEgo) {
           message.info(`「${result.name}」已设为自车`)
         }
-        setUi({ inspectorTab: 'entity' })
+        setUi({ inspectorTab: result?.isRoadItem ? 'road' : 'entity' })
       } catch (err) {
         message.error(err instanceof Error ? err.message : String(err))
       }
@@ -245,6 +261,12 @@ export const SceneCanvas = ({ onDropFiles }: SceneCanvasProps) => {
     [entities],
   )
   const selectedMotion = selected ? scene?.motions.get(selected) : undefined
+  const selectedRoadObj =
+    selectedRoadItem?.kind === 'object'
+      ? road?.roadObjects.find(
+          (o) => o.roadId === selectedRoadItem.roadId && o.object.id === selectedRoadItem.id,
+        )
+      : undefined
   // 唯一自车名称（多辆车标记为自车时不显示传感器覆盖范围，由校验面板提示）
   const egoName = useMemo(() => {
     const egos = entities.filter((e) => e.ego)
@@ -253,6 +275,7 @@ export const SceneCanvas = ({ onDropFiles }: SceneCanvasProps) => {
   const px = 1 / view.scale
 
   const handleOpenEntityTab = useCallback(() => setUi({ inspectorTab: 'entity' }), [setUi])
+  const handleOpenRoadTab = useCallback(() => setUi({ inspectorTab: 'road' }), [setUi])
 
   const handleKeySelect = useCallback(
     (i: number, t: number) => {
@@ -330,6 +353,17 @@ export const SceneCanvas = ({ onDropFiles }: SceneCanvasProps) => {
                 />
               )}
               {layers.marks && road && <LaneMarks mesh={road.mesh} colors={colors} />}
+              {layers.marks && road && road.roadObjects.length > 0 && (
+                <RoadObjectsLayer
+                  items={road.roadObjects}
+                  selected={selectedRoadItem}
+                  tool={tool}
+                  colors={colors}
+                  px={px}
+                  onSelect={selectRoadItem}
+                  onOpenRoadTab={handleOpenRoadTab}
+                />
+              )}
               {layers.trajectories && (
                 <TrajectoryLines
                   entities={entities}
@@ -342,7 +376,7 @@ export const SceneCanvas = ({ onDropFiles }: SceneCanvasProps) => {
             </Group>
           </Layer>
 
-          {/* 层 2：动态目标物与自车传感器范围（仅此层与标签层随播放头重绘） */}
+          {/* 层 2：动态目标物与自车传感器范围（仅此层与标签层、信号灯层随播放头重绘） */}
           <DynamicEntitiesLayer
             scene={scene}
             drawOrder={drawOrder}
@@ -360,11 +394,37 @@ export const SceneCanvas = ({ onDropFiles }: SceneCanvasProps) => {
             onOpenEntityTab={handleOpenEntityTab}
           />
 
-          {/* 层 3：选中目标物的静态关键帧手柄与时刻标签（位于实体之上、播放期间零重绘） */}
+          {/* 层 2.5：动态红绿灯（悬臂/立柱位于车辆上方，播放时实时切换灯色） */}
+          {road && road.trafficLights.length > 0 && (
+            <TrafficLightsLayer
+              lights={road.trafficLights}
+              controllers={scene?.scenario.trafficSignalControllers ?? EMPTY_CONTROLLERS}
+              initSignalStates={scene?.scenario.initSignalStates}
+              view={view}
+              px={px}
+              tool={tool}
+              selected={selectedRoadItem}
+              colors={colors}
+              onSelect={selectRoadItem}
+              onOpenRoadTab={handleOpenRoadTab}
+            />
+          )}
+
+          {/* 层 3：选中目标物的静态关键帧手柄、旋转手柄与时刻标签（位于实体之上、播放期间零重绘） */}
           <Layer>
+            <SelectionRotateOverlay
+              tool={tool}
+              view={view}
+              px={px}
+              colors={colors}
+              scene={scene}
+              selected={selected}
+              selectedRoadObj={selectedRoadObj}
+            />
             {layers.trajectories &&
               selected &&
               selectedMotion &&
+              !selectedMotion.simulated &&
               selectedMotion.keyframes.length >= 2 && (
                 <>
                   <Group x={view.x} y={view.y} scaleX={view.scale} scaleY={-view.scale}>
@@ -409,6 +469,7 @@ export const SceneCanvas = ({ onDropFiles }: SceneCanvasProps) => {
 
       <div className="pointer-events-none absolute bottom-2 left-3 flex items-center gap-3 rounded-md bg-card/85 px-2 py-1 font-mono text-[11px] text-fg-2 shadow-card backdrop-blur">
         <span ref={statusRef}>x — y —</span>
+        <SelectedTelemetry scene={scene} selected={selected} />
         {hovered && (
           <span>
             道路 {hovered.roadId} · 车道 {hovered.laneId} · {hovered.type}

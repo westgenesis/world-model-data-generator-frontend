@@ -1,0 +1,309 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OpenDRIVE>
+    <header revMajor="1" revMinor="6" name="ComplexSignalizedIntersection" version="1.00" date="2026-12-08T14:00:00" north="120.0" south="-120.0" east="120.0" west="-120.0">
+        <geoReference><![CDATA[+proj=tmerc +lat_0=29.5630 +lon_0=106.5516 +k=1 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs]]></geoReference>
+    </header>
+
+    <!-- ==================== 1. 西侧主路 (x: -120 -> -20, 朝东) ==================== -->
+    <road name="West_Approach" length="100.0" id="1" junction="-1">
+        <link>
+            <successor elementType="junction" elementId="100"/>
+        </link>
+        <planView>
+            <geometry s="0.0" x="-120.0" y="0.0" hdg="0.0" length="100.0">
+                <line/>
+            </geometry>
+        </planView>
+        <elevationProfile>
+            <elevation s="0.0" a="0.0" b="0.01" c="0.0" d="0.0"/>
+            <elevation s="50.0" a="0.5" b="-0.01" c="0.0" d="0.0"/>
+        </elevationProfile>
+        <lanes>
+            <laneSection s="0.0">
+                <left>
+                    <lane id="3" type="sidewalk" level="false">
+                        <width sOffset="0.0" a="2.0" b="0.0" c="0.0" d="0.0"/>
+                    </lane>
+                    <lane id="2" type="driving" level="false">
+                        <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0"/>
+                        <roadMark sOffset="0.0" type="solid" color="standard" width="0.15"/>
+                    </lane>
+                    <lane id="1" type="driving" level="false">
+                        <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0"/>
+                        <roadMark sOffset="0.0" type="broken" color="standard" width="0.15"/>
+                    </lane>
+                </left>
+                <center>
+                    <lane id="0" type="none" level="false">
+                        <roadMark sOffset="0.0" type="solid solid" color="yellow" width="0.15"/>
+                    </lane>
+                </center>
+                <right>
+                    <lane id="-1" type="driving" level="false">
+                        <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0"/>
+                        <roadMark sOffset="0.0" type="broken" color="standard" width="0.15"/>
+                    </lane>
+                    <lane id="-2" type="driving" level="false">
+                        <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0"/>
+                        <roadMark sOffset="0.0" type="solid" color="standard" width="0.15"/>
+                    </lane>
+                    <lane id="-3" type="sidewalk" level="false">
+                        <width sOffset="0.0" a="2.0" b="0.0" c="0.0" d="0.0"/>
+                    </lane>
+                </right>
+            </laneSection>
+        </lanes>
+        <signals>
+            <!-- 西进口红绿灯 (面向自西向东车流: orientation="+") -->
+            <signal s="96.0" t="-8.0" id="1001" name="TL_West_Eastbound" dynamic="yes" orientation="+" zOffset="4.5" country="OpenDRIVE" type="1000001" subtype=""  height="1.2" width="0.4">
+                <validity fromLane="-2" toLane="-1"/>
+            </signal>
+            <!-- 停止线标识 -->
+            <signal s="96.0" t="0.0" id="2001" name="StopLine_West" dynamic="no" orientation="+" zOffset="0.0" country="OpenDRIVE" type="294" subtype="">
+                <validity fromLane="-2" toLane="-1"/>
+            </signal>
+        </signals>
+    </road>
+
+    <!-- ==================== 2. 东侧主路 (x: 20 -> 120, 朝东) ==================== -->
+    <road name="East_Departure" length="100.0" id="2" junction="-1">
+        <link>
+            <predecessor elementType="junction" elementId="100"/>
+        </link>
+        <planView>
+            <geometry s="0.0" x="20.0" y="0.0" hdg="0.0" length="100.0">
+                <line/>
+            </geometry>
+        </planView>
+        <lanes>
+            <laneSection s="0.0">
+                <left>
+                    <lane id="3" type="sidewalk" level="false"><width sOffset="0.0" a="2.0" b="0.0" c="0.0" d="0.0"/></lane>
+                    <lane id="2" type="driving" level="false"><width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0"/><roadMark sOffset="0.0" type="solid" color="standard" width="0.15"/></lane>
+                    <lane id="1" type="driving" level="false"><width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0"/><roadMark sOffset="0.0" type="broken" color="standard" width="0.15"/></lane>
+                </left>
+                <center>
+                    <lane id="0" type="none" level="false"><roadMark sOffset="0.0" type="solid solid" color="yellow" width="0.15"/></lane>
+                </center>
+                <right>
+                    <lane id="-1" type="driving" level="false"><width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0"/><roadMark sOffset="0.0" type="broken" color="standard" width="0.15"/></lane>
+                    <lane id="-2" type="driving" level="false"><width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0"/><roadMark sOffset="0.0" type="solid" color="standard" width="0.15"/></lane>
+                    <lane id="-3" type="sidewalk" level="false"><width sOffset="0.0" a="2.0" b="0.0" c="0.0" d="0.0"/></lane>
+                </right>
+            </laneSection>
+        </lanes>
+        <objects>
+            <!-- 东侧斑马线 -->
+            <object id="3001" type="crosswalk" name="Crosswalk_East" s="3.0" t="0.0" zOffset="0.0" hdg="0.0" length="4.0" width="14.0" height="0.02"/>
+        </objects>
+        <signals>
+            <!-- 东进口红绿灯 (面向自东向西车流: orientation="-") -->
+            <signal s="4.0" t="8.0" id="1002" name="TL_East_Westbound" dynamic="yes" orientation="-" zOffset="4.5" country="OpenDRIVE" type="1000001" subtype=""  height="1.2" width="0.4">
+                <validity fromLane="1" toLane="2"/>
+            </signal>
+        </signals>
+    </road>
+
+    <!-- ==================== 3. 南侧主路 (y: -120 -> -20, 朝北) ==================== -->
+    <road name="South_Approach" length="100.0" id="3" junction="-1">
+        <link>
+            <successor elementType="junction" elementId="100"/>
+        </link>
+        <planView>
+            <geometry s="0.0" x="0.0" y="-120.0" hdg="1.57079632679" length="100.0">
+                <line/>
+            </geometry>
+        </planView>
+        <lanes>
+            <laneSection s="0.0">
+                <left>
+                    <lane id="3" type="sidewalk" level="false"><width sOffset="0.0" a="2.0" b="0.0" c="0.0" d="0.0"/></lane>
+                    <lane id="2" type="driving" level="false"><width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0"/><roadMark sOffset="0.0" type="solid" color="standard" width="0.15"/></lane>
+                    <lane id="1" type="driving" level="false"><width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0"/><roadMark sOffset="0.0" type="broken" color="standard" width="0.15"/></lane>
+                </left>
+                <center>
+                    <lane id="0" type="none" level="false"><roadMark sOffset="0.0" type="solid solid" color="yellow" width="0.15"/></lane>
+                </center>
+                <right>
+                    <lane id="-1" type="driving" level="false"><width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0"/><roadMark sOffset="0.0" type="broken" color="standard" width="0.15"/></lane>
+                    <lane id="-2" type="driving" level="false"><width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0"/><roadMark sOffset="0.0" type="solid" color="standard" width="0.15"/></lane>
+                    <lane id="-3" type="sidewalk" level="false"><width sOffset="0.0" a="2.0" b="0.0" c="0.0" d="0.0"/></lane>
+                </right>
+            </laneSection>
+        </lanes>
+        <signals>
+            <!-- 南进口红绿灯 (面向自南向北车流: orientation="+") -->
+            <signal s="96.0" t="-8.0" id="1003" name="TL_South_Northbound" dynamic="yes" orientation="+" zOffset="4.5" country="OpenDRIVE" type="1000001" subtype=""  height="1.2" width="0.4">
+                <validity fromLane="-2" toLane="-1"/>
+            </signal>
+        </signals>
+    </road>
+
+    <!-- ==================== 4. 北侧主路 (y: 20 -> 120, 朝北) ==================== -->
+    <road name="North_Departure" length="100.0" id="4" junction="-1">
+        <link>
+            <predecessor elementType="junction" elementId="100"/>
+        </link>
+        <planView>
+            <geometry s="0.0" x="0.0" y="20.0" hdg="1.57079632679" length="100.0">
+                <line/>
+            </geometry>
+        </planView>
+        <lanes>
+            <laneSection s="0.0">
+                <left>
+                    <lane id="3" type="sidewalk" level="false"><width sOffset="0.0" a="2.0" b="0.0" c="0.0" d="0.0"/></lane>
+                    <lane id="2" type="driving" level="false"><width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0"/><roadMark sOffset="0.0" type="solid" color="standard" width="0.15"/></lane>
+                    <lane id="1" type="driving" level="false"><width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0"/><roadMark sOffset="0.0" type="broken" color="standard" width="0.15"/></lane>
+                </left>
+                <center>
+                    <lane id="0" type="none" level="false"><roadMark sOffset="0.0" type="solid solid" color="yellow" width="0.15"/></lane>
+                </center>
+                <right>
+                    <lane id="-1" type="driving" level="false"><width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0"/><roadMark sOffset="0.0" type="broken" color="standard" width="0.15"/></lane>
+                    <lane id="-2" type="driving" level="false"><width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0"/><roadMark sOffset="0.0" type="solid" color="standard" width="0.15"/></lane>
+                    <lane id="-3" type="sidewalk" level="false"><width sOffset="0.0" a="2.0" b="0.0" c="0.0" d="0.0"/></lane>
+                </right>
+            </laneSection>
+        </lanes>
+        <signals>
+            <!-- 北进口红绿灯 (面向自北向南车流: orientation="-") -->
+            <signal s="4.0" t="8.0" id="1004" name="TL_North_Southbound" dynamic="yes" orientation="-" zOffset="4.5" country="OpenDRIVE" type="1000001" subtype=""  height="1.2" width="0.4">
+                <validity fromLane="1" toLane="2"/>
+            </signal>
+        </signals>
+    </road>
+
+    <!-- ==================== 5. 交叉口内部连接道 (Junction 100) ==================== -->
+    <!-- 101: 西 <-> 东 直行 -->
+    <road name="Conn_West_East" length="40.0" id="101" junction="100">
+        <link>
+            <predecessor elementType="road" elementId="1" contactPoint="end"/>
+            <successor elementType="road" elementId="2" contactPoint="start"/>
+        </link>
+        <planView>
+            <geometry s="0.0" x="-20.0" y="0.0" hdg="0.0" length="40.0"><line/></geometry>
+        </planView>
+        <lanes>
+            <laneSection s="0.0">
+                <left>
+                    <lane id="2" type="driving" level="false"><link><predecessor id="2"/><successor id="2"/></link><width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0"/></lane>
+                    <lane id="1" type="driving" level="false"><link><predecessor id="1"/><successor id="1"/></link><width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0"/></lane>
+                </left>
+                <center><lane id="0" type="none" level="false"/></center>
+                <right>
+                    <lane id="-1" type="driving" level="false"><link><predecessor id="-1"/><successor id="-1"/></link><width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0"/></lane>
+                    <lane id="-2" type="driving" level="false"><link><predecessor id="-2"/><successor id="-2"/></link><width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0"/></lane>
+                </right>
+            </laneSection>
+        </lanes>
+    </road>
+
+    <!-- 102: 南 <-> 北 直行 -->
+    <road name="Conn_South_North" length="40.0" id="102" junction="100">
+        <link>
+            <predecessor elementType="road" elementId="3" contactPoint="end"/>
+            <successor elementType="road" elementId="4" contactPoint="start"/>
+        </link>
+        <planView>
+            <geometry s="0.0" x="0.0" y="-20.0" hdg="1.57079632679" length="40.0"><line/></geometry>
+        </planView>
+        <lanes>
+            <laneSection s="0.0">
+                <left>
+                    <lane id="2" type="driving" level="false"><link><predecessor id="2"/><successor id="2"/></link><width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0"/></lane>
+                    <lane id="1" type="driving" level="false"><link><predecessor id="1"/><successor id="1"/></link><width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0"/></lane>
+                </left>
+                <center><lane id="0" type="none" level="false"/></center>
+                <right>
+                    <lane id="-1" type="driving" level="false"><link><predecessor id="-1"/><successor id="-1"/></link><width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0"/></lane>
+                    <lane id="-2" type="driving" level="false"><link><predecessor id="-2"/><successor id="-2"/></link><width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0"/></lane>
+                </right>
+            </laneSection>
+        </lanes>
+    </road>
+
+    <!-- 103: 西 -> 北 左转圆弧 (R=20m, curvature=+0.05) -->
+    <road name="Conn_West_North_Left" length="31.4159265359" id="103" junction="100">
+        <link>
+            <predecessor elementType="road" elementId="1" contactPoint="end"/>
+            <successor elementType="road" elementId="4" contactPoint="start"/>
+        </link>
+        <planView>
+            <geometry s="0.0" x="-20.0" y="0.0" hdg="0.0" length="31.4159265359">
+                <arc curvature="0.05"/>
+            </geometry>
+        </planView>
+        <lanes>
+            <laneSection s="0.0">
+                <center><lane id="0" type="none" level="false"/></center>
+                <right>
+                    <lane id="-1" type="driving" level="false">
+                        <link><predecessor id="-1"/><successor id="-1"/></link>
+                        <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0"/>
+                    </lane>
+                </right>
+            </laneSection>
+        </lanes>
+    </road>
+
+    <!-- 104: 东 -> 南 左转圆弧 (对向无保护左转通道, R=20m, curvature=+0.05) -->
+    <road name="Conn_East_South_Left" length="31.4159265359" id="104" junction="100">
+        <link>
+            <predecessor elementType="road" elementId="2" contactPoint="start"/>
+            <successor elementType="road" elementId="3" contactPoint="end"/>
+        </link>
+        <planView>
+            <geometry s="0.0" x="20.0" y="0.0" hdg="3.14159265359" length="31.4159265359">
+                <arc curvature="0.05"/>
+            </geometry>
+        </planView>
+        <lanes>
+            <laneSection s="0.0">
+                <center><lane id="0" type="none" level="false"/></center>
+                <right>
+                    <lane id="-1" type="driving" level="false">
+                        <link><predecessor id="1"/><successor id="1"/></link>
+                        <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0"/>
+                    </lane>
+                </right>
+            </laneSection>
+        </lanes>
+    </road>
+
+    <!-- ==================== 6. 信号控制器定义 ==================== -->
+    <controller id="ctrl_EW" name="EastWest_Controller">
+        <control signalId="1001" type="1000001"/>
+        <control signalId="1002" type="1000001"/>
+    </controller>
+    <controller id="ctrl_NS" name="NorthSouth_Controller">
+        <control signalId="1003" type="1000001"/>
+        <control signalId="1004" type="1000001"/>
+    </controller>
+
+    <!-- ==================== 7. 交叉口拓扑映射 ==================== -->
+    <junction id="100" name="Main_4Way_Intersection">
+        <connection id="1" incomingRoad="1" connectingRoad="101" contactPoint="start">
+            <laneLink from="-1" to="-1"/>
+            <laneLink from="-2" to="-2"/>
+        </connection>
+        <connection id="2" incomingRoad="2" connectingRoad="101" contactPoint="end">
+            <laneLink from="1" to="1"/>
+            <laneLink from="2" to="2"/>
+        </connection>
+        <connection id="3" incomingRoad="3" connectingRoad="102" contactPoint="start">
+            <laneLink from="-1" to="-1"/>
+            <laneLink from="-2" to="-2"/>
+        </connection>
+        <connection id="4" incomingRoad="4" connectingRoad="102" contactPoint="end">
+            <laneLink from="1" to="1"/>
+            <laneLink from="2" to="2"/>
+        </connection>
+        <connection id="5" incomingRoad="1" connectingRoad="103" contactPoint="start">
+            <laneLink from="-1" to="-1"/>
+        </connection>
+        <connection id="6" incomingRoad="2" connectingRoad="104" contactPoint="start">
+            <laneLink from="1" to="-1"/>
+        </connection>
+    </junction>
+</OpenDRIVE>

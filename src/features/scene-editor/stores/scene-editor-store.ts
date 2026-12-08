@@ -33,8 +33,16 @@ interface Snapshot {
   label: string
 }
 
+/** 选中的路网元素（斑马线 / 转弯箭头 / 红绿灯） */
+export type RoadItemSelection =
+  { kind: 'object'; roadId: string; id: string } | { kind: 'signal'; roadId: string; id: string }
+
+/** 画布定位请求：支持按实体名或世界坐标定位 */
+export type CanvasFocusRequest =
+  { name: string; nonce: number } | { x: number; y: number; nonce: number }
+
 /** 右侧面板标签 */
-export type InspectorTab = 'entity' | 'ego' | 'scene' | 'validate'
+export type InspectorTab = 'entity' | 'road' | 'ego' | 'scene' | 'validate'
 
 /** 撤销栈上限 */
 const HISTORY_LIMIT = 100
@@ -53,10 +61,14 @@ interface SceneEditorState {
   dirty: boolean
   /** 每次文档变化递增，供 XML 面板判断草稿是否过期 */
   revision: number
+  /** 每次导入新路网（load 'xodr'）递增，供画布判断是否需要重新适应视野（普通路网编辑不递增） */
+  xodrLoadId: number
 
   selected?: string
   /** 选中实体的关键帧下标 */
   selectedKey?: number
+  /** 选中的路网元素（与实体选中互斥） */
+  selectedRoadItem?: RoadItemSelection
   /** 播放头（秒） */
   time: number
   playing: boolean
@@ -79,8 +91,8 @@ interface SceneEditorState {
   inspectorTab: InspectorTab
   /** 请求画布适应全部内容（递增触发） */
   fitRequest: number
-  /** 请求画布平移到某个实体（nonce 用于重复触发） */
-  canvasFocus?: { name: string; nonce: number }
+  /** 请求画布平移到某个实体或世界坐标（nonce 用于重复触发） */
+  canvasFocus?: CanvasFocusRequest
   /** 请求 XML 面板定位到包含该文本的位置（nonce 用于重复触发） */
   xmlFocus?: { kind: PaneKind; needle: string; nonce: number }
 
@@ -88,6 +100,8 @@ interface SceneEditorState {
   load: (kind: DocKind, source: XmlSource, fileName: string) => void
   /** 提交一次编辑 */
   commit: (kind: DocKind, doc: XMLDocument, label: string) => void
+  /** 同时提交 xodr 与 xosc 的修改（作为一步撤销，例如新增/删除红绿灯及其配时） */
+  commitDocs: (patch: { xodr?: XMLDocument; xosc?: XMLDocument }, label: string) => void
   /**
    * 提交传感器配置的修改（可同时修改 xosc，例如写入文件引用），作为一步撤销
    * @param sensors - 新配置；undefined 表示移除
@@ -107,6 +121,7 @@ interface SceneEditorState {
   reset: () => void
   setUi: (patch: Partial<UiState>) => void
   select: (name: string | undefined, key?: number) => void
+  selectRoadItem: (item: RoadItemSelection | undefined) => void
   toggleLayer: (layer: keyof Layers) => void
 }
 
@@ -143,8 +158,10 @@ const INITIAL = {
   future: [] as Snapshot[],
   dirty: false,
   revision: 0,
+  xodrLoadId: 0,
   selected: undefined,
   selectedKey: undefined,
+  selectedRoadItem: undefined as RoadItemSelection | undefined,
   time: 0,
   playing: false,
   rate: 1,
@@ -200,13 +217,27 @@ export const useSceneEditorStore = create<SceneEditorState>()((set, get) => {
     })
   }
 
-  /** 撤销 / 重做后清理不存在的选中实体与传感器 */
+  /** 撤销 / 重做后清理不存在的选中实体、路网元素与传感器 */
   const fixSelection = () => {
-    const { selected, xosc, selectedSensor, sensors } = get()
+    const { selected, selectedRoadItem, xodr, xosc, selectedSensor, sensors } = get()
     if (selectedSensor && !sensors?.config.sensors.some((s) => s.id === selectedSensor)) {
       set({ selectedSensor: undefined })
     }
-    if (!selected || !xosc) return set({ selected: undefined, selectedKey: undefined })
+    if (selectedRoadItem) {
+      if (!xodr) {
+        set({ selectedRoadItem: undefined })
+      } else {
+        const net = parseOpenDrive(xodr.doc)
+        const road = net.roads.find((r) => r.id === selectedRoadItem.roadId)
+        const exists =
+          selectedRoadItem.kind === 'object'
+            ? road?.objects.some((o) => o.id === selectedRoadItem.id)
+            : road?.signals.some((s) => s.id === selectedRoadItem.id)
+        if (!exists) set({ selectedRoadItem: undefined })
+      }
+    }
+    if (!selected) return
+    if (!xosc) return set({ selected: undefined, selectedKey: undefined })
     const exists = parseOpenScenario(xosc.doc).entities.some((e) => e.name === selected)
     if (!exists) set({ selected: undefined, selectedKey: undefined })
   }
@@ -217,12 +248,28 @@ export const useSceneEditorStore = create<SceneEditorState>()((set, get) => {
     load: (kind, source, fileName) => {
       assertParsable(kind, source)
       push(kind === 'xodr' ? { xodr: source } : { xosc: source }, `导入 ${fileName}`)
-      set(kind === 'xodr' ? { xodrName: fileName } : { xoscName: fileName, selected: undefined })
+      set(
+        kind === 'xodr'
+          ? { xodrName: fileName, selectedRoadItem: undefined, xodrLoadId: get().xodrLoadId + 1 }
+          : { xoscName: fileName, selected: undefined },
+      )
     },
 
     commit: (kind, doc, label) => {
       const current = get()[kind]
       push({ [kind]: { doc, declaration: current?.declaration ?? '' } }, label)
+    },
+
+    commitDocs: (patch, label) => {
+      const cur = get()
+      const next: Partial<Pick<SceneEditorState, 'xodr' | 'xosc'>> = {}
+      if (patch.xodr) {
+        next.xodr = { doc: patch.xodr, declaration: cur.xodr?.declaration ?? '' }
+      }
+      if (patch.xosc) {
+        next.xosc = { doc: patch.xosc, declaration: cur.xosc?.declaration ?? '' }
+      }
+      push(next, label)
     },
 
     commitSensors: (sensors, label, xoscDoc) => {
@@ -249,7 +296,7 @@ export const useSceneEditorStore = create<SceneEditorState>()((set, get) => {
       const source = parseXml(text)
       assertParsable(kind, source)
       push({ [kind]: source }, `修改 ${kind} 文本`)
-      if (kind === 'xosc') fixSelection()
+      fixSelection()
     },
 
     undo: () => {
@@ -285,9 +332,11 @@ export const useSceneEditorStore = create<SceneEditorState>()((set, get) => {
     },
 
     markSaved: () => set({ dirty: false }),
-    reset: () => set({ ...INITIAL, revision: get().revision + 1 }),
+    reset: () => set({ ...INITIAL, revision: get().revision + 1, xodrLoadId: get().xodrLoadId }),
     setUi: (patch) => set(patch),
-    select: (name, key) => set({ selected: name, selectedKey: key }),
+    select: (name, key) => set({ selected: name, selectedKey: key, selectedRoadItem: undefined }),
+    selectRoadItem: (item) =>
+      set({ selectedRoadItem: item, selected: undefined, selectedKey: undefined }),
     toggleLayer: (layer) => set((s) => ({ layers: { ...s.layers, [layer]: !s.layers[layer] } })),
   }
 })

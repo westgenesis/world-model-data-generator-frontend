@@ -3,11 +3,17 @@ import type { PointerEvent as ReactPointerEvent } from 'react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Keyframe } from '../core/openscenario/edit'
 import { snapToFrame } from '../core/openscenario/motion'
+import { countTimedSignals } from '../core/openscenario/signals'
 import { commitKeyframes } from '../hooks/scene-actions'
 import { useSceneModel } from '../hooks/use-scene-model'
 import { useSceneEditorStore } from '../stores/scene-editor-store'
 import { TimelineToolbar } from './TimelineToolbar'
-import { TimelineRuler, TimelineTrackRow } from './TimelineTrackRow'
+import {
+  TimelineHoverTooltip,
+  TimelineRuler,
+  TimelineSignalTracks,
+  TimelineTrackRow,
+} from './TimelineTrackRow'
 import {
   computeAnchoredScroll,
   computeTimelineMetrics,
@@ -23,12 +29,11 @@ const ZOOM_BUTTON_FACTOR = 1.6
 const MAX_FRAME_DT = 0.1
 const EMPTY_KEYS: readonly Required<Keyframe>[] = []
 
-interface HoverInfo {
+type HoverInfo = {
   name: string
   index: number
   t: number
   clusterCount: number
-  /** 相对时间轴容器的坐标（px） */
   x: number
   y: number
 }
@@ -36,7 +41,7 @@ interface HoverInfo {
 /** 时间轴：播放控制、可缩放标尺与各目标物的关键帧 */
 export const Timeline = () => {
   const { message } = App.useApp()
-  const { scene } = useSceneModel()
+  const { road, scene } = useSceneModel()
   const playing = useSceneEditorStore((s) => s.playing)
   const fps = useSceneEditorStore((s) => s.fps)
   const duration = useSceneEditorStore((s) => s.duration)
@@ -74,18 +79,23 @@ export const Timeline = () => {
     () => scene?.scenario.entities.filter((e) => e.kind !== 'misc') ?? [],
     [scene],
   )
+  const timedSignalCount = useMemo(
+    () =>
+      countTimedSignals(
+        scene?.scenario.trafficSignalControllers ?? [],
+        road?.trafficLights.map((tl) => tl.signal.id) ?? [],
+      ),
+    [road, scene],
+  )
 
-  const lastKeyTime = useMemo(() => {
-    let maxT = 0
-    for (const e of entities) {
-      const keys = scene?.motions.get(e.name)?.keyframes
-      if (keys && keys.length > 0) {
-        const last = keys[keys.length - 1].t
-        if (last > maxT) maxT = last
-      }
-    }
-    return maxT
-  }, [entities, scene])
+  const lastKeyTime = useMemo(
+    () =>
+      entities.reduce(
+        (maxT, e) => Math.max(maxT, scene?.motions.get(e.name)?.keyframes.at(-1)?.t ?? 0),
+        0,
+      ),
+    [entities, scene],
+  )
 
   const span = Math.max(duration, Math.ceil(lastKeyTime + 1))
   const trackViewportWidth = Math.max(0, viewport.width - NAME_COL)
@@ -98,15 +108,11 @@ export const Timeline = () => {
   const step = tickStep(pxPerSec)
 
   // 用 ref 保存最新视图参数，供原生 wheel 监听和播放头订阅零重渲染读取
-  const viewStateRef = useRef({
-    pxPerSec,
-    trackWidth,
-    trackViewportWidth,
-    span,
-    fps,
-    zoom: effectiveZoom,
-    maxZoom,
-  })
+  const viewState = useMemo(
+    () => ({ pxPerSec, trackWidth, trackViewportWidth, span, fps, zoom: effectiveZoom, maxZoom }),
+    [pxPerSec, trackWidth, trackViewportWidth, span, fps, effectiveZoom, maxZoom],
+  )
+  const viewStateRef = useRef(viewState)
 
   /** 将播放头 DOM 同步到指定时刻（纯 transform，不触发 React 重渲染） */
   const syncPlayheadDom = useCallback((t: number, pps: number) => {
@@ -117,22 +123,14 @@ export const Timeline = () => {
 
   // 渲染提交后同步视图 ref、写入锚定后的 scrollLeft 并更新播放头位置
   useLayoutEffect(() => {
-    viewStateRef.current = {
-      pxPerSec,
-      trackWidth,
-      trackViewportWidth,
-      span,
-      fps,
-      zoom: effectiveZoom,
-      maxZoom,
-    }
+    viewStateRef.current = viewState
     const el = scrollRef.current
     if (el && pendingScrollRef.current !== null) {
       el.scrollLeft = pendingScrollRef.current
       pendingScrollRef.current = null
     }
-    syncPlayheadDom(useSceneEditorStore.getState().time, pxPerSec)
-  }, [pxPerSec, trackWidth, trackViewportWidth, span, fps, effectiveZoom, maxZoom, syncPlayheadDom])
+    syncPlayheadDom(useSceneEditorStore.getState().time, viewState.pxPerSec)
+  }, [viewState, syncPlayheadDom])
 
   // 直接订阅 store.time 驱动播放头移动；放大播放时自动翻页跟随播放头
   useEffect(() => {
@@ -373,7 +371,7 @@ export const Timeline = () => {
     [scroll.left, trackViewportWidth, span, pxPerSec, step],
   )
 
-  // 垂直虚拟滚动：仅渲染可视区内的目标物行
+  // 垂直虚拟滚动：仅渲染可视区内的目标物行 + 下方的红绿灯配时轨道
   const bodyViewportHeight = Math.max(0, viewport.height - RULER_HEIGHT)
   const startRow = Math.max(0, Math.floor(scroll.top / ROW_HEIGHT) - ROW_OVERSCAN)
   const endRow = Math.min(
@@ -381,7 +379,8 @@ export const Timeline = () => {
     Math.ceil((scroll.top + bodyViewportHeight) / ROW_HEIGHT) + ROW_OVERSCAN,
   )
   const visibleEntities = entities.slice(startRow, endRow)
-  const bodyHeight = Math.max(entities.length * ROW_HEIGHT, ROW_HEIGHT)
+  const totalRows = entities.length + timedSignalCount
+  const bodyHeight = Math.max(totalRows * ROW_HEIGHT, ROW_HEIGHT)
 
   /** 记录关键帧悬停提示位置（全局仅渲染一个浮动标签，避免数千个 Tooltip 实例） */
   const showHover = useCallback(
@@ -436,7 +435,8 @@ export const Timeline = () => {
           <div className="relative" style={{ height: bodyHeight }}>
             {visibleEntities.map((e, offset) => {
               const rowIndex = startRow + offset
-              const keys = scene?.motions.get(e.name)?.keyframes ?? EMPTY_KEYS
+              const motion = scene?.motions.get(e.name)
+              const keys = motion?.keyframes ?? EMPTY_KEYS
               const active = e.name === selected
               const dragOverride =
                 drag && drag.name === e.name ? { index: drag.index, t: drag.t } : undefined
@@ -448,6 +448,8 @@ export const Timeline = () => {
                   rowHeight={ROW_HEIGHT}
                   nameColWidth={NAME_COL}
                   keyframes={keys}
+                  simulated={motion?.simulated}
+                  simEvents={motion?.simEvents}
                   active={active}
                   selectedKey={active ? selectedKey : undefined}
                   pxPerSec={pxPerSec}
@@ -465,8 +467,21 @@ export const Timeline = () => {
               )
             })}
 
-            {entities.length === 0 && (
-              <p className="py-2 ps-[144px] text-xs text-fg-3">暂无动态目标物</p>
+            <TimelineSignalTracks
+              road={road}
+              scene={scene}
+              startRow={entities.length}
+              rowHeight={ROW_HEIGHT}
+              nameColWidth={NAME_COL}
+              span={span}
+              pxPerSec={pxPerSec}
+              viewStartT={viewStartT}
+              viewEndT={viewEndT}
+              timeAt={timeAt}
+            />
+
+            {totalRows === 0 && (
+              <p className="py-2 ps-[144px] text-xs text-fg-3">暂无动态目标物或信号配时</p>
             )}
 
             {/* 播放头竖线（位于粘性名称列 z-10 之下，滚动到左侧时自然被遮挡） */}
@@ -480,15 +495,7 @@ export const Timeline = () => {
       </div>
 
       {/* 全局共享的单例悬停提示，替代每帧挂载 AntD Tooltip */}
-      {hover && (
-        <div
-          className="pointer-events-none absolute z-40 -translate-x-1/2 -translate-y-full rounded bg-fg px-2 py-0.5 text-[11px] whitespace-nowrap text-card shadow-pop"
-          style={{ left: hover.x, top: Math.max(4, hover.y - 6) }}
-        >
-          第 {hover.index + 1} 帧 · {hover.t.toFixed(2)} s
-          {hover.clusterCount > 1 && `（附近 ${hover.clusterCount} 帧，放大查看）`}
-        </div>
-      )}
+      {hover && <TimelineHoverTooltip hover={hover} />}
     </div>
   )
 }

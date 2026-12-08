@@ -2,7 +2,8 @@ import { App } from 'antd'
 import { useEffect } from 'react'
 import { snapToFrame } from '../core/openscenario/motion'
 import { useSceneEditorStore } from '../stores/scene-editor-store'
-import { deleteEntity, deleteKeyframe } from './scene-actions'
+import { deleteRoadItem, duplicateRoadItem, rotateRoadItemBy } from './road-actions'
+import { deleteEntity, deleteKeyframe, duplicateEntity, rotateEntityBy } from './scene-actions'
 
 /**
  * 是否正在文本输入（此时不响应单键快捷键）
@@ -51,6 +52,13 @@ export const useEditorShortcuts = (onSave: () => void) => {
         s.redo()
         return
       }
+      if (mod && key === 'd') {
+        if (!s.selected && !s.selectedRoadItem) return
+        e.preventDefault()
+        if (s.selectedRoadItem) duplicateRoadItem(s.selectedRoadItem)
+        else if (s.selected) duplicateEntity(s.selected)
+        return
+      }
       if (mod || e.altKey) return
 
       switch (e.key) {
@@ -58,6 +66,22 @@ export const useEditorShortcuts = (onSave: () => void) => {
           e.preventDefault()
           s.setUi({ playing: !s.playing })
           break
+        case 'Home':
+          e.preventDefault()
+          s.setUi({ time: 0, playing: false })
+          break
+        case 'r':
+        case 'R': {
+          const step = (e.shiftKey ? -1 : 1) * (Math.PI / 12)
+          if (s.selectedRoadItem) {
+            e.preventDefault()
+            rotateRoadItemBy(s.selectedRoadItem, step)
+          } else if (s.selected) {
+            e.preventDefault()
+            rotateEntityBy(s.selected, step)
+          }
+          break
+        }
         case 'ArrowLeft':
         case 'ArrowRight': {
           e.preventDefault()
@@ -67,6 +91,25 @@ export const useEditorShortcuts = (onSave: () => void) => {
         }
         case 'Delete':
         case 'Backspace': {
+          if (s.selectedRoadItem) {
+            e.preventDefault()
+            const target = s.selectedRoadItem
+            const label =
+              target.kind === 'signal' ? `红绿灯 #${target.id}` : `道路标记 #${target.id}`
+            modal.confirm({
+              title: `删除 ${label}？`,
+              content:
+                target.kind === 'signal'
+                  ? '将同步移除该红绿灯配时，可通过撤销（⌘Z）恢复。'
+                  : '可通过撤销（⌘Z）恢复。',
+              okText: '删除',
+              okButtonProps: { danger: true },
+              onOk: () => {
+                deleteRoadItem(target)
+              },
+            })
+            return
+          }
           if (!s.selected) return
           e.preventDefault()
           const name = s.selected

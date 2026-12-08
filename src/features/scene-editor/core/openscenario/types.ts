@@ -104,6 +104,145 @@ export interface OscWarning {
   message: string
 }
 
+/** 红绿灯亮灯状态 */
+export type SignalLampState = 'red' | 'yellow' | 'green' | 'red-yellow' | 'flashing-yellow' | 'off'
+
+/** 单个相位内某信号灯的状态条目 */
+export interface TrafficSignalStateEntry {
+  trafficSignalId: string
+  /** 原始 OpenSCENARIO state 字符串（如 "off;off;on"） */
+  rawState: string
+  /** 解析后的灯色状态 */
+  lamp: SignalLampState
+}
+
+/** 信号控制器中的单个相位 */
+export interface TrafficSignalPhase {
+  name: string
+  /** 持续时间（秒） */
+  duration: number
+  states: TrafficSignalStateEntry[]
+}
+
+/** OpenSCENARIO RoadNetwork/TrafficSignals/TrafficSignalController */
+export interface TrafficSignalController {
+  name: string
+  /** 周期起始延迟（秒），默认 0 */
+  delay: number
+  /** 参考控制器名（可选） */
+  reference?: string
+  phases: TrafficSignalPhase[]
+}
+
+/** OpenSCENARIO 过渡动力学曲线 */
+export interface OscDynamics {
+  shape: 'step' | 'linear' | 'sinusoidal' | 'cubic'
+  value: number
+  dimension: 'time' | 'rate' | 'distance'
+}
+
+/** 比较规则 */
+export type OscRule =
+  'greaterThan' | 'greaterOrEqual' | 'lessThan' | 'lessOrEqual' | 'equalTo' | 'notEqualTo'
+
+/** Storyboard 动作（供轻量仿真引擎执行） */
+export type OscStoryAction =
+  | {
+      kind: 'speed'
+      target:
+        | { kind: 'absolute'; value: number }
+        | { kind: 'relative'; entityRef: string; value: number; valueType: 'delta' | 'factor' }
+      dynamics: OscDynamics
+    }
+  | {
+      kind: 'laneChange'
+      target:
+        | { kind: 'absolute'; laneId: number }
+        | { kind: 'relative'; entityRef: string; dLane: number }
+      targetOffset: number
+      dynamics: OscDynamics
+    }
+  | {
+      kind: 'assignRoute'
+      name: string
+      waypoints: OscPosition[]
+    }
+  | {
+      kind: 'teleport'
+      position: OscPosition
+    }
+
+/** 单个触发条件细节 */
+export type OscConditionDetail =
+  | { kind: 'simTime'; value: number; rule: OscRule }
+  | { kind: 'trafficSignal'; signalId: string; rawState: string; lamp: SignalLampState }
+  | {
+      kind: 'reachPosition'
+      entities: string[]
+      rule: 'any' | 'all'
+      position: OscPosition
+      tolerance: number
+    }
+  | { kind: 'traveledDistance'; entities: string[]; rule: 'any' | 'all'; value: number }
+  | { kind: 'speed'; entities: string[]; rule: 'any' | 'all'; value: number; cmp: OscRule }
+  | {
+      kind: 'distance'
+      entities: string[]
+      rule: 'any' | 'all'
+      position: OscPosition
+      value: number
+      cmp: OscRule
+    }
+  | {
+      kind: 'relativeDistance'
+      entities: string[]
+      rule: 'any' | 'all'
+      entityRef: string
+      distanceType: 'euclidianDistance' | 'longitudinal' | 'lateral'
+      value: number
+      cmp: OscRule
+    }
+  | { kind: 'unsupported'; tag: string }
+
+/** 单个触发条件（含延迟与边沿语义） */
+export interface OscCondition {
+  name: string
+  delay: number
+  edge: 'rising' | 'falling' | 'risingOrFalling' | 'none'
+  detail: OscConditionDetail
+}
+
+/** 触发器：外层 ConditionGroup 为 OR，内层 Condition 为 AND */
+export type OscTrigger = OscCondition[][]
+
+/** Storyboard 事件 */
+export interface OscEvent {
+  name: string
+  priority: string
+  actions: OscStoryAction[]
+  startTrigger?: OscTrigger
+}
+
+/** Storyboard 动作组（不含纯 FollowTrajectoryAction 编辑器轨迹） */
+export interface OscManeuverGroup {
+  name: string
+  maxExecutions: number
+  actors: string[]
+  events: OscEvent[]
+  actStartTrigger?: OscTrigger
+}
+
+/** 场景环境信息（Init/GlobalAction/EnvironmentAction） */
+export interface OscEnvironment {
+  name: string
+  dateTime?: string
+  cloudState?: string
+  precipitationType?: string
+  precipitationIntensity?: number
+  visualRange?: number
+  frictionScaleFactor?: number
+}
+
 /** 场景 */
 export interface Scenario {
   version: string
@@ -118,5 +257,15 @@ export interface Scenario {
   /** 实体名 → 初始速度（m/s） */
   initSpeeds: Map<string, number>
   trajectories: OscTrajectory[]
+  /** Storyboard 行为动作组（SpeedAction / LaneChangeAction / AssignRouteAction 等） */
+  maneuverGroups: OscManeuverGroup[]
+  /** StopTrigger 中解析出的有效仿真时长（秒） */
+  stopTime?: number
+  /** 场景环境（天气/光照/路面摩擦系数） */
+  environment?: OscEnvironment
+  /** 红绿灯配时控制器列表（RoadNetwork/TrafficSignals） */
+  trafficSignalControllers: TrafficSignalController[]
+  /** Init 中静态设置的初始信号灯状态（signalId → 灯色） */
+  initSignalStates: Map<string, SignalLampState>
   warnings: OscWarning[]
 }

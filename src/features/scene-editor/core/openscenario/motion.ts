@@ -4,6 +4,8 @@ import type { Keyframe } from './edit'
 import { withHeadings } from './edit'
 import type { ResolvedPose } from './resolve'
 import { resolvePosition } from './resolve'
+import type { SimulatedEventMark } from './simulate'
+import { simulateScenario } from './simulate'
 import type { OscPosition, Scenario } from './types'
 
 /** 实体运动：关键帧及其来源 */
@@ -12,6 +14,10 @@ export interface EntityMotion {
   trajectoryIndex?: number
   /** 轨迹是否由编辑器管理 */
   managed: boolean
+  /** 是否来自 Storyboard 行为预仿真（非显式 Polyline 关键帧） */
+  simulated?: boolean
+  /** 行为预仿真期间该实体触发的事件时刻 */
+  simEvents?: SimulatedEventMark[]
   /** 按时刻排序、带朝向的关键帧（世界坐标） */
   keyframes: Required<Keyframe>[]
   /** 提示：导入轨迹的时间语义与编辑器不完全一致时说明原因 */
@@ -34,8 +40,11 @@ export const buildMotions = (
   scenario: Scenario,
   network: RoadNetwork | undefined,
   initPoses: ReadonlyMap<string, ResolvedPose>,
+  simDuration?: number,
 ): Map<string, EntityMotion> => {
   const result = new Map<string, EntityMotion>()
+  const explicitKeys = new Map<string, Required<Keyframe>[]>()
+
   for (const entity of scenario.entities) {
     const own = scenario.trajectories.filter(
       (t) => t.actors.length === 1 && t.actors[0] === entity.name,
@@ -72,26 +81,54 @@ export const buildMotions = (
     }
     if (points.length < traj.vertices.length) notices.push('部分顶点的位置无法解析，已跳过')
 
+    const keyframes = withHeadings(
+      points.sort((a, b) => a.t - b.t),
+      init?.hdg ?? 0,
+    )
+    explicitKeys.set(entity.name, keyframes)
     result.set(entity.name, {
       trajectoryIndex: traj.index,
       managed: traj.managed,
-      keyframes: withHeadings(
-        points.sort((a, b) => a.t - b.t),
-        init?.hdg ?? 0,
-      ),
+      keyframes,
       notice: notices.join('；') || undefined,
     })
   }
+
+  // 对无显式折线轨迹但有初始速度或 Storyboard 动作的实体执行确定性行为预仿真
+  const duration = simDuration ?? scenario.stopTime ?? 20
+  const simulated = simulateScenario(scenario, network, initPoses, explicitKeys, duration)
+  for (const [name, track] of simulated) {
+    result.set(name, {
+      managed: false,
+      simulated: true,
+      simEvents: track.events,
+      keyframes: track.keyframes,
+    })
+  }
+
   return result
 }
 
+/** 按最短角路径在两个航向角之间线性插值 */
+const lerpAngle = (a: number, b: number, r: number): number => {
+  let d = ((((b - a + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI
+  if (d < -Math.PI) d += 2 * Math.PI
+  return a + d * r
+}
+
 /**
- * 按时刻对关键帧线性插值（OpenSCENARIO Polyline 语义）。首帧之前、末帧之后保持不动
+ * 按时刻对关键帧线性插值（OpenSCENARIO Polyline 语义）。首帧之前、末帧之后保持不动；
+ * 行为仿真轨迹启用 smoothHeading 时按最短角路径平滑插值朝向，保证弯道与变道 60fps 顺滑转向。
  * @param keyframes - 已排序、带朝向的关键帧
  * @param t - 时刻（秒）
+ * @param smoothHeading - 是否平滑插值朝向（显式折线保持段起始朝向与 esmini 一致）
  * @returns 位姿；没有关键帧时返回 undefined
  */
-export const poseAt = (keyframes: Required<Keyframe>[], t: number): Pose | undefined => {
+export const poseAt = (
+  keyframes: Required<Keyframe>[],
+  t: number,
+  smoothHeading = false,
+): Pose | undefined => {
   if (!keyframes.length) return undefined
   const first = keyframes[0]
   const last = keyframes[keyframes.length - 1]
@@ -107,7 +144,11 @@ export const poseAt = (keyframes: Required<Keyframe>[], t: number): Pose | undef
   const a = keyframes[lo]
   const b = keyframes[lo + 1]
   const r = b.t > a.t ? (t - a.t) / (b.t - a.t) : 1
-  return { x: a.x + (b.x - a.x) * r, y: a.y + (b.y - a.y) * r, hdg: a.h }
+  return {
+    x: a.x + (b.x - a.x) * r,
+    y: a.y + (b.y - a.y) * r,
+    hdg: smoothHeading ? lerpAngle(a.h, b.h, r) : a.h,
+  }
 }
 
 /** 段速度 */

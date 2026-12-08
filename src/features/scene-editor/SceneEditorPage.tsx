@@ -18,6 +18,7 @@ import { EditorTour } from './components/EditorTour'
 import { ElementPalette } from './components/ElementPalette'
 import { InspectorPanel } from './components/inspector/InspectorPanel'
 import { Timeline } from './components/Timeline'
+import { BUILTIN_TEMPLATES } from './constants/templates'
 import { useEditorShortcuts } from './hooks/use-editor-shortcuts'
 import { useEditorTour } from './hooks/use-editor-tour'
 import { readDraft, useSceneIo } from './hooks/use-scene-io'
@@ -182,15 +183,31 @@ export const SceneEditorPage = () => {
               void run(() => importFiles(files))
             }}
           />
-          <Tooltip title="新建空白场景（引用当前路网）">
-            <Button
-              size="small"
-              icon={<FilePlus2 {...iconProps} />}
-              onClick={() => run(io.newScenario)}
-            >
-              新建场景
+          <Dropdown
+            menu={{
+              items: [
+                { key: 'blank', label: '新建空白场景（沿用当前路网）' },
+                { type: 'divider' },
+                ...BUILTIN_TEMPLATES.map((t) => ({
+                  key: t.id,
+                  label: (
+                    <div className="max-w-60 py-0.5">
+                      <div className="font-medium">{t.label}</div>
+                      <div className="text-[11px] whitespace-normal text-fg-3">{t.description}</div>
+                    </div>
+                  ),
+                })),
+              ],
+              onClick: ({ key }) => {
+                if (key === 'blank') void run(io.newScenario)
+                else void run(() => io.loadTemplate(key))
+              },
+            }}
+          >
+            <Button size="small" icon={<FilePlus2 {...iconProps} />}>
+              新建 / 示例
             </Button>
-          </Tooltip>
+          </Dropdown>
           <Tooltip title="可同时选择 .xodr、.xosc 和传感器配置 .json，也可以直接拖到画布上">
             <Button
               size="small"
@@ -205,11 +222,16 @@ export const SceneEditorPage = () => {
             disabled={empty}
             menu={{
               items: [
+                { key: 'all', label: '导出全部已加载文件', disabled: empty },
+                { type: 'divider' },
                 { key: 'xosc', label: '导出场景 .xosc', disabled: !xosc },
                 { key: 'xodr', label: '导出路网 .xodr', disabled: !xodr },
                 { key: 'sensors', label: '导出传感器配置 .json', disabled: !sensors },
               ],
-              onClick: ({ key }) => io.exportDoc(key as PaneKind),
+              onClick: ({ key }) => {
+                if (key === 'all') io.exportAll()
+                else io.exportDoc(key as PaneKind)
+              },
             }}
           >
             <Button size="small" data-tour="export" icon={<Download {...iconProps} />}>
@@ -266,12 +288,21 @@ export const SceneEditorPage = () => {
                       <p className="text-sm font-medium">导入路网与场景</p>
                       <p className="mt-1 text-xs text-fg-3">拖入 .xodr / .xosc / .json 文件，或</p>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap justify-center gap-2">
                       <Button type="primary" size="small" onClick={() => inputRef.current?.click()}>
                         选择文件
                       </Button>
-                      <Button size="small" onClick={() => run(io.newScenario)}>
-                        新建空白场景
+                      <Button
+                        size="small"
+                        onClick={() => run(() => io.loadTemplate('sample-intersection'))}
+                      >
+                        加载路口示例
+                      </Button>
+                      <Button
+                        size="small"
+                        onClick={() => run(() => io.loadTemplate('straight-4lane'))}
+                      >
+                        新建四车道直道
                       </Button>
                     </div>
                     {draftAt && !draftHandled && (

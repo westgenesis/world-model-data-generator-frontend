@@ -1,8 +1,8 @@
 import { useMemo } from 'react'
 import type { NetworkMesh } from '../core/opendrive/lanes'
-import { buildNetworkMesh } from '../core/opendrive/lanes'
+import { buildNetworkMesh, roadToWorld } from '../core/opendrive/lanes'
 import { parseOpenDrive } from '../core/opendrive/parse'
-import type { RoadNetwork } from '../core/opendrive/types'
+import type { Road, RoadNetwork, RoadObject, RoadSignal } from '../core/opendrive/types'
 import type { EntityMotion } from '../core/openscenario/motion'
 import { buildMotions } from '../core/openscenario/motion'
 import { parseOpenScenario } from '../core/openscenario/parse'
@@ -12,12 +12,138 @@ import type { Scenario } from '../core/openscenario/types'
 import type { XmlSource } from '../core/xml'
 import { useSceneEditorStore } from '../stores/scene-editor-store'
 
+/** 解析后的道路物体（斑马线、转弯箭头），含世界坐标与有效包围尺寸 */
+export interface ResolvedRoadObject {
+  roadId: string
+  object: RoadObject
+  x: number
+  y: number
+  /** 世界坐标系航向（弧度） */
+  hdg: number
+  /** 有效局部尺寸（outline 物体会自动由轮廓算出） */
+  length: number
+  width: number
+  /** 有效局部中心偏移（无 outline 时为 0） */
+  centerU: number
+  centerV: number
+  /** 若原始对象带 outline，提供局部坐标系闭合多边形 [u0, v0, …] */
+  localPolygon?: number[]
+}
+
+/** 解析后的红绿灯信号，含立柱与灯头世界坐标 */
+export interface ResolvedTrafficLight {
+  roadId: string
+  signal: RoadSignal
+  /** 立柱基座世界坐标 */
+  x: number
+  y: number
+  /** 所控车流的行进方向（弧度）；灯面朝向为其反方向 */
+  travelHdg: number
+  /** 灯头世界坐标（悬臂式在悬臂末端，立柱式与基座重合） */
+  headX: number
+  headY: number
+}
+
 /** 路网派生数据 */
 export interface RoadModel {
   network: RoadNetwork
   mesh: NetworkMesh
+  /** 可渲染与编辑的道路物体（斑马线、转弯箭头） */
+  roadObjects: ResolvedRoadObject[]
+  /** 可渲染与编辑的红绿灯 */
+  trafficLights: ResolvedTrafficLight[]
   /** 解析与采样耗时（毫秒） */
   timings: { parse: number; mesh: number }
+}
+
+/** 解析单条道路的物体与红绿灯到世界坐标 */
+const resolveRoadItems = (
+  road: Road,
+  roadObjects: ResolvedRoadObject[],
+  trafficLights: ResolvedTrafficLight[],
+) => {
+  for (const obj of road.objects) {
+    if (!obj.semantic) continue
+    const pose = roadToWorld(road, obj.s, obj.t)
+    if (!pose) continue
+    const worldHdg = pose.hdg + obj.hdg
+    const cos = Math.cos(worldHdg)
+    const sin = Math.sin(worldHdg)
+
+    let length = obj.length > 0 ? obj.length : obj.semantic === 'crosswalk' ? 3.5 : 6
+    let width = obj.width > 0 ? obj.width : obj.semantic === 'crosswalk' ? 7 : 1.8
+    let centerU = 0
+    let centerV = 0
+    let localPolygon: number[] | undefined
+
+    if (obj.outline && obj.outline.length >= 3) {
+      const pts: number[] = []
+      let minU = Infinity
+      let maxU = -Infinity
+      let minV = Infinity
+      let maxV = -Infinity
+      for (const c of obj.outline) {
+        let u: number
+        let v: number
+        if (c.kind === 'local') {
+          u = c.u
+          v = c.v
+        } else {
+          const wp = roadToWorld(road, c.s, c.t)
+          if (!wp) continue
+          const dx = wp.x - pose.x
+          const dy = wp.y - pose.y
+          u = dx * cos + dy * sin
+          v = -dx * sin + dy * cos
+        }
+        pts.push(u, v)
+        minU = Math.min(minU, u)
+        maxU = Math.max(maxU, u)
+        minV = Math.min(minV, v)
+        maxV = Math.max(maxV, v)
+      }
+      if (pts.length >= 6 && Number.isFinite(minU)) {
+        localPolygon = pts
+        length = Math.max(0.2, maxU - minU)
+        width = Math.max(0.2, maxV - minV)
+        centerU = (minU + maxU) / 2
+        centerV = (minV + maxV) / 2
+      }
+    }
+
+    roadObjects.push({
+      roadId: road.id,
+      object: obj,
+      x: pose.x,
+      y: pose.y,
+      hdg: worldHdg,
+      length,
+      width,
+      centerU,
+      centerV,
+      localPolygon,
+    })
+  }
+
+  for (const sig of road.signals) {
+    if (!sig.isTrafficLight) continue
+    const pose = roadToWorld(road, sig.s, sig.t)
+    if (!pose) continue
+    const travelHdg =
+      sig.orientation === '-' ? pose.hdg + Math.PI + sig.hOffset : pose.hdg + sig.hOffset
+    const arm = sig.mount === 'cantilever' ? sig.armLength : 0
+    const headX = pose.x - arm * Math.sin(travelHdg)
+    const headY = pose.y + arm * Math.cos(travelHdg)
+    trafficLights.push({
+      roadId: road.id,
+      signal: sig,
+      x: pose.x,
+      y: pose.y,
+      travelHdg,
+      headX,
+      headY,
+    })
+  }
 }
 
 /** 场景派生数据 */
@@ -43,7 +169,16 @@ export const deriveRoad = (source: XmlSource): RoadModel => {
   const network = parseOpenDrive(source.doc)
   const t1 = performance.now()
   const mesh = buildNetworkMesh(network)
-  const model = { network, mesh, timings: { parse: t1 - t0, mesh: performance.now() - t1 } }
+  const roadObjects: ResolvedRoadObject[] = []
+  const trafficLights: ResolvedTrafficLight[] = []
+  for (const road of network.roads) resolveRoadItems(road, roadObjects, trafficLights)
+  const model: RoadModel = {
+    network,
+    mesh,
+    roadObjects,
+    trafficLights,
+    timings: { parse: t1 - t0, mesh: performance.now() - t1 },
+  }
   roadCache.set(source, model)
   return model
 }

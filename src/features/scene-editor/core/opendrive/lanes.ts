@@ -39,6 +39,8 @@ export interface MarkLine {
 export interface NetworkMesh {
   lanes: LaneMesh[]
   marks: MarkLine[]
+  /** 紧凑城市交叉口的沥青底面多边形（用于填平连接道之间的背景缝隙） */
+  junctionAprons?: number[][]
   /** 包围盒 [minX, minY, maxX, maxY]；空路网为 undefined */
   bounds?: [number, number, number, number]
 }
@@ -107,6 +109,25 @@ export const sampleStations = (road: Road, s0: number, s1: number, step: number)
 export const sectionIndexAt = (road: Road, s: number) =>
   findSegment(road.laneSections, s, (x) => x.s)
 
+/** 将折线沿局部法向平移指定距离（用于 solid solid 双实线绘制） */
+const offsetPolyline = (pts: number[], delta: number): number[] => {
+  const n = pts.length / 2
+  const out: number[] = []
+  for (let i = 0; i < n; i++) {
+    const prev = Math.max(0, i - 1)
+    const next = Math.min(n - 1, i + 1)
+    const dx = pts[next * 2] - pts[prev * 2]
+    const dy = pts[next * 2 + 1] - pts[prev * 2 + 1]
+    const len = Math.hypot(dx, dy)
+    if (len < 1e-9) {
+      out.push(pts[i * 2], pts[i * 2 + 1])
+    } else {
+      out.push(pts[i * 2] - (dy / len) * delta, pts[i * 2 + 1] + (dx / len) * delta)
+    }
+  }
+  return out
+}
+
 /**
  * 采样单条道路的所有车道与标线
  * @param road - 道路
@@ -162,11 +183,88 @@ const meshRoad = (road: Road, step: number, out: NetworkMesh) => {
           if (s >= from - 1e-9 && s <= to + 1e-9) points.push(o[k * 2], o[k * 2 + 1])
         })
         if (points.length >= 4) {
-          out.marks.push({ type: mark.type, color: mark.color, width: mark.width, points })
+          if (mark.type === 'solid solid') {
+            const half = Math.max(mark.width, 0.12) * 0.9
+            out.marks.push(
+              {
+                type: 'solid',
+                color: mark.color,
+                width: mark.width,
+                points: offsetPolyline(points, half),
+              },
+              {
+                type: 'solid',
+                color: mark.color,
+                width: mark.width,
+                points: offsetPolyline(points, -half),
+              },
+            )
+          } else {
+            out.marks.push({ type: mark.type, color: mark.color, width: mark.width, points })
+          }
         }
       })
     }
   })
+
+  // 停止线信号（type="294"）：按 validity 或生效方向在对应车道横向绘制白色粗实线
+  for (const sig of road.signals) {
+    if (!sig.isStopLine) continue
+    const section = road.laneSections[sectionIndexAt(road, sig.s)]
+    if (!section) continue
+    const spans = laneSpansAt(road, section, sig.s)
+    const ids: number[] = []
+    if (sig.validities.length) {
+      for (const v of sig.validities) {
+        const lo = Math.min(v.fromLane, v.toLane)
+        const hi = Math.max(v.fromLane, v.toLane)
+        for (const [id] of spans) if (id !== 0 && id >= lo && id <= hi) ids.push(id)
+      }
+    } else {
+      const lanes = sig.orientation === '-' ? section.left : section.right
+      for (const l of lanes) if (l.type === 'driving') ids.push(l.id)
+    }
+    let minT = Infinity
+    let maxT = -Infinity
+    for (const id of ids) {
+      const sp = spans.get(id)
+      if (!sp) continue
+      minT = Math.min(minT, sp.inner, sp.outer)
+      maxT = Math.max(maxT, sp.inner, sp.outer)
+    }
+    if (!Number.isFinite(minT) || !Number.isFinite(maxT) || maxT <= minT) continue
+    const a = roadToWorld(road, sig.s, minT)
+    const b = roadToWorld(road, sig.s, maxT)
+    if (a && b) {
+      out.marks.push({ type: 'solid', color: 'standard', width: 0.4, points: [a.x, a.y, b.x, b.y] })
+    }
+  }
+}
+
+/** 计算二维点集凸包（Andrew 单调链算法），返回扁平坐标数组 [x0, y0, …] */
+const convexHull = (pts: [number, number][]): number[] => {
+  if (pts.length < 3) return []
+  const sorted = [...pts].sort((a, b) => (a[0] !== b[0] ? a[0] - b[0] : a[1] - b[1]))
+  const cross = (o: [number, number], a: [number, number], b: [number, number]) =>
+    (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+  const lower: [number, number][] = []
+  for (const p of sorted) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) {
+      lower.pop()
+    }
+    lower.push(p)
+  }
+  const upper: [number, number][] = []
+  for (let i = sorted.length - 1; i >= 0; i--) {
+    const p = sorted[i]
+    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) {
+      upper.pop()
+    }
+    upper.push(p)
+  }
+  lower.pop()
+  upper.pop()
+  return [...lower, ...upper].flatMap(([x, y]) => [x, y])
 }
 
 /**
@@ -176,8 +274,44 @@ const meshRoad = (road: Road, step: number, out: NetworkMesh) => {
  * @returns 采样结果
  */
 export const buildNetworkMesh = (network: RoadNetwork, step = 0.5): NetworkMesh => {
-  const out: NetworkMesh = { lanes: [], marks: [] }
+  const out: NetworkMesh = { lanes: [], marks: [], junctionAprons: [] }
   for (const road of network.roads) meshRoad(road, step, out)
+
+  // 为紧凑城市交叉口（跨度 ≤ 80 m 且含 ≥ 2 条连接道）生成沥青底面凸包，消除路口四角露底
+  const junctionPts = new Map<string, { roads: Set<string>; pts: [number, number][] }>()
+  const roadToJunction = new Map(
+    network.roads.filter((r) => r.junction !== '-1').map((r) => [r.id, r.junction]),
+  )
+  for (const lane of out.lanes) {
+    const jId = roadToJunction.get(lane.roadId)
+    if (!jId || lane.type !== 'driving') continue
+    let entry = junctionPts.get(jId)
+    if (!entry) {
+      entry = { roads: new Set(), pts: [] }
+      junctionPts.set(jId, entry)
+    }
+    entry.roads.add(lane.roadId)
+    for (let k = 0; k < lane.polygon.length; k += 2) {
+      entry.pts.push([lane.polygon[k], lane.polygon[k + 1]])
+    }
+  }
+  for (const { roads, pts } of junctionPts.values()) {
+    if (roads.size < 2 || pts.length < 6) continue
+    let jMinX = Infinity
+    let jMaxX = -Infinity
+    let jMinY = Infinity
+    let jMaxY = -Infinity
+    for (const [x, y] of pts) {
+      jMinX = Math.min(jMinX, x)
+      jMaxX = Math.max(jMaxX, x)
+      jMinY = Math.min(jMinY, y)
+      jMaxY = Math.max(jMaxY, y)
+    }
+    if (Math.max(jMaxX - jMinX, jMaxY - jMinY) <= 80) {
+      const hull = convexHull(pts)
+      if (hull.length >= 6) out.junctionAprons?.push(hull)
+    }
+  }
 
   let minX = Infinity
   let minY = Infinity
