@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppForbiddenRouteImport } from './routes/_app/forbidden'
+import { Route as SceneEditorIndexRouteImport } from './routes/scene-editor.index'
 import { Route as SceneEditorSceneIdRouteImport } from './routes/scene-editor.$sceneId'
 import { Route as AppDataGenIndexRouteImport } from './routes/_app/data-gen/index'
 import { Route as AppDataGenCategoriesRouteImport } from './routes/_app/data-gen/categories'
@@ -61,6 +62,11 @@ const AppForbiddenRoute = AppForbiddenRouteImport.update({
   id: '/forbidden',
   path: '/forbidden',
   getParentRoute: () => AppRoute,
+} as any)
+const SceneEditorIndexRoute = SceneEditorIndexRouteImport.update({
+  id: '/scene-editor/',
+  path: '/scene-editor/',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const SceneEditorSceneIdRoute = SceneEditorSceneIdRouteImport.update({
   id: '/scene-editor/$sceneId',
@@ -218,6 +224,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/forbidden': typeof AppForbiddenRoute
   '/scene-editor/$sceneId': typeof SceneEditorSceneIdRoute
+  '/scene-editor/': typeof SceneEditorIndexRoute
   '/data-gen/categories': typeof AppDataGenCategoriesRoute
   '/data-gen/flows': typeof AppDataGenFlowsRoute
   '/data-gen/monitor': typeof AppDataGenMonitorRoute
@@ -252,6 +259,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/forbidden': typeof AppForbiddenRoute
   '/scene-editor/$sceneId': typeof SceneEditorSceneIdRoute
+  '/scene-editor': typeof SceneEditorIndexRoute
   '/data-gen/categories': typeof AppDataGenCategoriesRoute
   '/data-gen/flows': typeof AppDataGenFlowsRoute
   '/data-gen/monitor': typeof AppDataGenMonitorRoute
@@ -288,6 +296,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/_app/forbidden': typeof AppForbiddenRoute
   '/scene-editor/$sceneId': typeof SceneEditorSceneIdRoute
+  '/scene-editor/': typeof SceneEditorIndexRoute
   '/_app/data-gen/categories': typeof AppDataGenCategoriesRoute
   '/_app/data-gen/flows': typeof AppDataGenFlowsRoute
   '/_app/data-gen/monitor': typeof AppDataGenMonitorRoute
@@ -324,6 +333,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/forbidden'
     | '/scene-editor/$sceneId'
+    | '/scene-editor/'
     | '/data-gen/categories'
     | '/data-gen/flows'
     | '/data-gen/monitor'
@@ -358,6 +368,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/forbidden'
     | '/scene-editor/$sceneId'
+    | '/scene-editor'
     | '/data-gen/categories'
     | '/data-gen/flows'
     | '/data-gen/monitor'
@@ -393,6 +404,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/_app/forbidden'
     | '/scene-editor/$sceneId'
+    | '/scene-editor/'
     | '/_app/data-gen/categories'
     | '/_app/data-gen/flows'
     | '/_app/data-gen/monitor'
@@ -428,6 +440,7 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   LoginRoute: typeof LoginRoute
   SceneEditorSceneIdRoute: typeof SceneEditorSceneIdRoute
+  SceneEditorIndexRoute: typeof SceneEditorIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -459,6 +472,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/forbidden'
       preLoaderRoute: typeof AppForbiddenRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/scene-editor/': {
+      id: '/scene-editor/'
+      path: '/scene-editor'
+      fullPath: '/scene-editor/'
+      preLoaderRoute: typeof SceneEditorIndexRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/scene-editor/$sceneId': {
       id: '/scene-editor/$sceneId'
@@ -737,6 +757,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   LoginRoute: LoginRoute,
   SceneEditorSceneIdRoute: SceneEditorSceneIdRoute,
+  SceneEditorIndexRoute: SceneEditorIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

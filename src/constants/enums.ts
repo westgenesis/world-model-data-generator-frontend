@@ -95,27 +95,28 @@ export const DatasetType = defineEnum([
 ])
 export type DatasetType = EnumValue<typeof DatasetType>
 
-/** 数据集 / 场景标签启用状态（对应后端 EnabledState） */
+/** 数据集 / 标签集启用状态（对应后端 EnabledState） */
 export const EnabledState = defineEnum([
   { value: 'enabled', label: '启用', tone: 'success' },
   { value: 'disabled', label: '停用', tone: 'default' },
 ])
 export type EnabledState = EnumValue<typeof EnabledState>
 
-/** 场景标签类型（对应后端 TagSetType） */
-export const TagSetType = defineEnum([
-  { value: 'enum_type', label: '枚举型', tone: 'info' },
-  { value: 'numeric_type', label: '数值型', tone: 'warning' },
+/** 标签集打标方式（对应后端 TagWay） */
+export const TagWay = defineEnum([
+  { value: 'auto_rule_manual', label: '自动规则 + 手动勾选', tone: 'info' },
+  { value: 'auto_rule_only', label: '仅自动规则', tone: 'purple' },
+  { value: 'manual_only', label: '仅手动勾选', tone: 'warning' },
 ])
-export type TagSetType = EnumValue<typeof TagSetType>
+export type TagWay = EnumValue<typeof TagWay>
 
-/** 打标来源（对应后端 TagSource） */
-export const TagSource = defineEnum([
-  { value: 'auto_rule', label: '自动规则', tone: 'info' },
-  { value: 'manual', label: '手动标注', tone: 'warning' },
-  { value: 'ingest', label: '数据接入', tone: 'purple' },
+/** 标签集适用范围（对应后端 TagScope） */
+export const TagScope = defineEnum([
+  { value: 'global', label: '全局（种子与合成数据）', tone: 'info' },
+  { value: 'seeds_only', label: '仅种子数据', tone: 'success' },
+  { value: 'synthetic_only', label: '仅合成数据', tone: 'purple' },
 ])
-export type TagSource = EnumValue<typeof TagSource>
+export type TagScope = EnumValue<typeof TagScope>
 
 /* -------------------------------- 种子数据 -------------------------------- */
 

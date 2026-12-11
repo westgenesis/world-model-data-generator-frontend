@@ -2703,6 +2703,7 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
     <div class="pn-item" onclick="location.href='M2场景编辑器_原型.html'">场景编辑器 ↗</div>
     <div class="pn-group">生产编排</div>
     <div class="pn-item active" data-page="gen-list">任务列表</div>
+    <div class="pn-item" onclick="location.href='M2场景泛化_原型_V3.html?from=index'">场景泛化 ↗</div>
     <div class="pn-item" data-page="gen-detail">任务详情</div>
     <div class="pn-item" data-page="recycle">回收站</div>
     <div class="pn-item" data-page="gtpl">任务模板</div>
@@ -2738,36 +2739,27 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
 
     <div id="sp-1">
       <div class="form-grid">
-        <div class="form-item"><span class="form-label">任务名称 <span class="req">*</span></span><input class="input" style="width:100%;" value="城市路口-雨天-批量生成-13"></div>
-        <div class="form-item"><span class="form-label">所属项目 <span class="req">*</span></span><select class="select" style="width:100%;"><option>城市道路数据项目（当前项目）</option><option>高速场景数据项目</option><option>长尾与极端场景项目</option></select></div>
+        <div class="form-item"><span class="form-label">任务名称 <span class="req">*</span></span><input class="input" id="f-taskname" style="width:100%;" value="城市路口-雨天-批量生成-13"></div>
+        <div class="form-item"><span class="form-label">所属项目 <span class="req">*</span></span><select class="select" id="f-project" style="width:100%;"><option>城市道路数据项目（当前项目）</option><option>高速场景数据项目</option><option>长尾与极端场景项目</option></select></div>
         <div class="form-item"><span class="form-label">任务类型 <span class="req">*</span></span><select class="select" style="width:100%;" id="f-tasktype" onchange="onTaskType()"><option value="gen">生成（用选定场景产出新数据）</option><option value="gan">泛化（对完整种子段做天气 / 街景泛化）</option></select></div>
-        <div class="form-item full"><span class="form-label" id="f-srclabel">选择场景 <span class="req">*</span></span>
+        <div class="form-item full" id="f-source-block"><span class="form-label" id="f-srclabel">选择场景 <span class="req">*</span></span>
           <div style="display:flex;gap:8px;">
             <select class="select" style="flex:1;" id="f-source"><option>场景 · 城市路口-雨天夜间逆行</option><option>场景 · 高速匝道切入</option><option>场景 · 隧道出口强逆光</option></select>
             <button class="btn" onclick="editPickedScene()">编辑所选场景 ↗</button>
           </div>
 <div class="form-hint">此处只做场景选择；要修改场景内容，点「编辑所选场景」进入场景编辑器。</div><div class="prop-row" style="margin-top:6px;"><span class="pl">该场景的输入数据</span><span class="badge badge-gray">种子数据集 · 城市道路种子集 v2（随场景带入，本页不可改）</span></div>
         </div>
-        <div class="form-item"><span class="form-label">优先级</span><select class="select" style="width:100%;"><option>高</option><option>中</option><option>低</option></select></div>
+        <div class="form-item"><span class="form-label">优先级</span><select class="select" id="f-priority" style="width:100%;"><option>高</option><option>中</option><option>低</option></select></div>
         <div class="form-item full"><span class="form-label">业务标签</span>
-          <div class="tags" style="padding-top:4px;"><span class="tag">雨天</span><span class="tag">路口</span><span class="tag">长尾场景</span><span class="tag" style="cursor:pointer;color:var(--primary);" onclick="tip('从分类体系选值：数据集与标签集在「数据集管理 → 数据分类管理」维护，此处只能选、不能新建')">+ 添加标签</span></div>
+          <div class="tags" id="f-tags" style="padding-top:4px;"><span class="tag">雨天</span><span class="tag">路口</span><span class="tag">长尾场景</span><span class="tag" style="cursor:pointer;color:var(--primary);" onclick="tip('从分类体系选值：数据集与标签集在「数据集管理 → 数据分类管理」维护，此处只能选、不能新建')">+ 添加标签</span></div>
         </div>
-        <div class="form-item full"><span class="form-label">任务描述</span><input class="input" style="width:100%;" placeholder="选填，用于说明本批数据的用途"></div>
+        <div class="form-item full"><span class="form-label">任务描述</span><input class="input" id="f-desc" style="width:100%;" placeholder="选填，用于说明本批数据的用途"></div>
       </div>
 
       <div class="card card-pad" id="f-gancfg" style="margin-top:14px;display:none;">
-<div class="section-title"><span>泛化配置</span></div><div class="form-hint" style="margin:-4px 0 8px;">在已有片段上改变天气、光照、时段等环境参数；要改哪些参数、改到什么程度，在场景泛化操作页内编辑。</div>
-        <div class="form-grid">
-<div class="form-item full"><span class="form-label">种子片段 <span class="req">*</span> <span class="qa" data-tip="泛化任务的输入是接入的真实种子片段，在这一步选，不在场景里固定；选中几段就按几段泛化，每段泛化到什么环境参数在场景泛化操作页内设置。">?</span></span>
-                <div style="display:flex;gap:8px;">
-                  <select class="select" style="flex:1;"><option>种子数据集 · 城市道路种子集 v2（312 段）</option><option>种子数据集 · 高速晴天段 v1（86 段）</option></select>
-                  <button class="btn" onclick="tip('去种子数据列表勾选片段，勾选结果带回本页')">选择片段 ↗</button>
-                  <button class="btn btn-primary" onclick="openGanEditor('任务：泛化配置')">场景泛化操作页 ↗</button>
-                </div>
-                <div class="tags" style="padding-top:8px;"><span class="tag">SD-0182 · 高速晴天 10 s</span><span class="tag">SD-0183 · 高速晴天 10 s</span><span class="tag">SD-0164 · 匝道汇入 8 s</span></div>
-                <div class="form-hint">已选 3 段，各自带原始环境参数（晴天 / 白天 / 正常光）；泛化在此之上改天气与时段，几何与真值不变。</div>
-              </div>
-        </div>
+        <div class="section-title"><span>增强泛化配置</span><i class="qa" data-tip="泛化任务统一使用 1 个种子片段。种子选择、环境参数、动态目标物与目标数据集均在场景泛化操作页完成；提交后回到本模块任务列表。">?</i></div>
+        <div class="form-hint" style="margin:-4px 0 10px;">种子片段、环境参数与目标数据集统一在场景泛化操作页完成；提交后回到本模块任务列表。</div>
+        <button class="btn btn-primary" onclick="openGanEditor()">进入场景泛化</button>
       </div>
 
     </div>
@@ -2814,32 +2806,6 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
         </div>
       </div>
 
-      <div class="card card-pad" id="f-ganrows" style="margin-top:14px;display:none;">
-        <div class="section-title">泛化配置 <span class="req">*</span> <span class="qa" data-tip="一行＝一个种子片段。每行勾选要泛化到的环境参数组合，该行产出片段数＝勾选组合数 × 每组合条数。行数＝本次要泛化的种子片段数，片段在第 1 步已选。">?</span></div>
-        <table>
-          <thead><tr><th>序号</th><th>种子片段</th><th>环境参数组合</th><th>产出片段</th><th>操作</th></tr></thead>
-          <tbody>
-            <tr><td>1</td><td>SD-0182 · 高速晴天 10 s</td><td>雨天×黄昏、雨天×夜晚</td><td class="num">2</td><td><div class="ops"><button class="btn-text" onclick="tip('修改该行的种子片段')">编辑</button><button class="btn-text gray" onclick="tip('删除该行')">删除</button></div></td></tr>
-            <tr><td>2</td><td>SD-0183 · 高速晴天 10 s</td><td>雾天×黄昏、雾天×夜晚</td><td class="num">2</td><td><div class="ops"><button class="btn-text" onclick="tip('修改该行的种子片段')">编辑</button><button class="btn-text gray" onclick="tip('删除该行')">删除</button></div></td></tr>
-            <tr><td>3</td><td>SD-0164 · 匝道汇入 8 s</td><td>雨天×黄昏、雾天×黄昏</td><td class="num">2</td><td><div class="ops"><button class="btn-text" onclick="tip('修改该行的种子片段')">编辑</button><button class="btn-text gray" onclick="tip('删除该行')">删除</button></div></td></tr>
-          </tbody>
-        </table>
-        <div class="form-hint" style="margin-top:8px;">共 3 行 → 产出 <b>6 个片段</b>（3 段 × 2 组合 × 每组合 1 条）。泛化不产生新场景，只在已有片段上改环境参数层，车道几何、目标物位置与真值保持一致。</div>
-      </div>
-
-      <div class="card card-pad" id="f-ganparams" style="margin-top:14px;display:none;">
-<div class="section-title"><span>泛化参数</span></div><div class="form-hint" style="margin:-4px 0 8px;">时长与视角数量跟随原始片段，不在本页修改。</div>
-        <div class="form-grid">
-          <div class="form-item"><span class="form-label">每组合生成条数</span><input class="input" style="width:100%;" value="1"></div>
-          <div class="form-item"><span class="form-label">生成时长</span><input class="input" style="width:100%;" value="跟随种子段（10 s）" readonly></div>
-          <div class="form-item"><span class="form-label">分辨率</span><select class="select" style="width:100%;"><option>1920×1080</option><option>1280×720</option></select></div>
-          <div class="form-item"><span class="form-label">帧率</span><select class="select" style="width:100%;"><option>30 fps</option><option>15 fps</option></select></div>
-          <div class="form-item"><span class="form-label">视角数量</span><input class="input" style="width:100%;" value="跟随种子段（1 视角）" readonly></div>
-          <div class="form-item"><span class="form-label">导出格式</span><select class="select" style="width:100%;"><option>视频格式（MP4）</option><option>视频格式 + 帧序列</option><option>视频格式 + 帧序列 + 点云数据</option></select></div>
-        </div>
-<div class="form-hint" style="margin-top:8px;">产出同样包含<b>真值标签</b>。泛化只改环境参数层，车道几何、目标物位置与真值保持不变。</div>
-      </div>
-<!--P88-PLAN-MOVED-TO-STEP3-->
 
     </div>
 
@@ -3527,22 +3493,24 @@ function onTaskType(){
   var isGen = !v || v.value === 'gen';
   var gp = document.getElementById('f-genparams');
   var gc = document.getElementById('f-gancfg');
-  var gpp = document.getElementById('f-ganparams');
-  var gr = document.getElementById('f-ganrows');
   var sc = document.getElementById('f-scenecfg');
   var hint = document.getElementById('f-scenehint');
   var lbl = document.getElementById('f-srclabel');
+  var srcBlock = document.getElementById('f-source-block');
+  var steps = document.querySelector('.steps');
+  var prev = document.getElementById('btn-prev');
+  var next = document.getElementById('btn-next');
   if (gp){ gp.style.display = isGen ? 'block' : 'none'; }
   if (gc){ gc.style.display = isGen ? 'none' : 'block'; }
-  if (gpp){ gpp.style.display = isGen ? 'none' : 'block'; }
-  if (gr){ gr.style.display = isGen ? 'none' : 'block'; }
   if (sc){ sc.style.display = isGen ? 'block' : 'none'; }
+  if (srcBlock){ srcBlock.style.display = isGen ? '' : 'none'; }
+  if (steps){ steps.style.display = isGen ? '' : 'none'; }
+  if (prev){ prev.style.display = isGen ? '' : 'none'; }
+  if (next){ next.style.display = isGen ? '' : 'none'; }
   if (lbl){ lbl.innerHTML = (isGen ? '选择场景' : '选择种子数据') + ' <span class="req">*</span>'; }
   if (hint){ hint.innerHTML = isGen
     ? '本次任务引用：<b>城市路口-雨天夜间逆行</b>。场景内容在<b>「场景资源 → 场景编辑器」</b>里配置（改完可返回本任务）；任务创建只做<b>选择</b>，不在本流程里新建场景。'
-    : '泛化任务的输入是<b>种子片段</b>（第 1 步选择）；种子数据的加载、环境参数与动态目标物编辑走<b>「场景泛化操作页」</b>（泛化配置卡内入口），场景侧只开放<b>天气 / 街景配置</b>，不开放路网与目标物编辑。'; }
-  var st = document.getElementById('f-source');
-  if (st && st.options.length >= 4){ st.selectedIndex = isGen ? 0 : 3; }
+    : '泛化任务的输入是<b>种子片段</b>；种子选择、环境参数与目标数据集统一在<b>场景泛化操作页</b>完成，提交后回到本模块任务列表。'; }
 }
 function openSceneEditor(src, input){
   var qs = [];
@@ -3550,11 +3518,37 @@ function openSceneEditor(src, input){
   if (input){ qs.push('input=' + encodeURIComponent(input)); }
   location.href = 'M2场景编辑器_原型.html' + (qs.length ? ('?' + qs.join('&')) : '');
 }
-function openGanEditor(src, seed){
+function openGanEditor(){
+  var nameEl = document.getElementById('f-taskname');
+  var name = nameEl ? nameEl.value.replace(/^\s+|\s+$/g, '') : '';
+  if (!name){ tip('请先填写任务名称'); return; }
+  var projEl = document.getElementById('f-project');
+  var priEl = document.getElementById('f-priority');
+  var descEl = document.getElementById('f-desc');
+  var tagBox = document.getElementById('f-tags');
+  var tags = [];
+  if (tagBox){
+    var chips = tagBox.querySelectorAll('.tag');
+    for (var i = 0; i < chips.length; i++){
+      var tx = (chips[i].textContent || '').replace(/\s+/g, ' ').trim();
+      if (tx && tx.charAt(0) !== '+'){ tags.push(tx); }
+    }
+  }
   var qs = [];
-  if (src){ qs.push('from=' + encodeURIComponent(src)); }
+  qs.push('from=' + encodeURIComponent('M2数据生成_原型.html'));
+  qs.push('task=' + encodeURIComponent(name));
+  qs.push('project=' + encodeURIComponent(projEl ? projEl.value : ''));
+  qs.push('priority=' + encodeURIComponent(priEl ? priEl.value : ''));
+  qs.push('tags=' + encodeURIComponent(tags.join(' ')));
+  qs.push('desc=' + encodeURIComponent(descEl ? descEl.value : ''));
+  var seed = '', dataset = '';
+  try {
+    seed = sessionStorage.getItem('m2_gan_seed') || '';
+    dataset = sessionStorage.getItem('m2_gan_dataset') || '';
+  } catch (e) {}
   if (seed){ qs.push('seed=' + encodeURIComponent(seed)); }
-  location.href = 'M2场景泛化_原型.html' + (qs.length ? ('?' + qs.join('&')) : '');
+  if (dataset){ qs.push('dataset=' + encodeURIComponent(dataset)); }
+  location.href = 'M2场景泛化_原型_V3.html?' + qs.join('&');
 }
 function openNewScene(){
   document.getElementById('ns-mask').classList.add('show');
@@ -4743,7 +4737,72 @@ document.addEventListener('keydown', function(e){
   if (e.key === 'Escape'){ closeDrawer(); closeNewScene(); closeImp(); closeShare(); }
 });
 bindCheckAll('gnb-all', 'gnb-item', 'gn-batch', 'gnb-count');
-(function(){ var q = location.search.replace('?',''); if (/(^|&)new=1(&|$)/.test(q)){ go('gen-list'); openDrawer(); } })();
+(function(){
+  var p = new URLSearchParams(location.search);
+  if (p.get('created') === 'gan'){
+    var task = p.get('task') || '未命名增强泛化任务';
+    var project = (p.get('project') || '城市道路数据项目').replace(/（当前项目）$/g, '');
+    var seed = p.get('seed') || '—';
+    var rows = p.get('rows') || '0';
+    var priority = p.get('priority') || '中';
+    var tbody = document.querySelector('#v-gen-list table tbody');
+    if (tbody){
+      var tr = document.createElement('tr');
+      tr.innerHTML = '<td class="col-check"><input type="checkbox" class="gnb-item"></td>'
+        + '<td><div class="clip-name"><span class="clip-title" onclick="go(\'gen-detail\')">' + flEsc(task) + '</span><span class="clip-id">GAN-' + Date.now().toString().slice(-8) + '</span></div></td>'
+        + '<td><span class="tag tag-prj">' + flEsc(project) + '</span></td>'
+        + '<td><span class="badge badge-purple">泛化</span></td>'
+        + '<td><div class="tags"><span class="tag">增强泛化</span></div></td>'
+        + '<td>种子 · ' + flEsc(seed) + '</td>'
+        + '<td><span class="badge badge-info">排队中</span></td>'
+        + '<td><span style="color:var(--text-3)">— 队列第 3 位</span></td>'
+        + '<td><span class="badge badge-warning">' + flEsc(priority) + '</span></td>'
+        + '<td>李工</td><td class="time">刚刚</td>'
+        + '<td><div class="ops"><button class="btn-text" onclick="go(\'gen-detail\')">详情</button></div></td>';
+      tbody.insertBefore(tr, tbody.firstChild);
+    }
+    try { sessionStorage.removeItem('m2_gan_seed'); sessionStorage.removeItem('m2_gan_dataset'); } catch (e) {}
+    go('gen-list');
+    setTimeout(function(){ tip('增强泛化任务已创建 · ' + rows + ' 行配置 / ' + rows + ' 个片段'); }, 200);
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    return;
+  }
+  if (p.get('from') === 'gan'){
+    go('gen-list');
+    openDrawer();
+    var tt = document.getElementById('f-tasktype');
+    if (tt){ tt.value = 'gan'; onTaskType(); }
+    var n = document.getElementById('f-taskname'); if (n){ n.value = p.get('task') || ''; }
+    var pr = document.getElementById('f-project'); if (pr){ pr.value = p.get('project') || ''; }
+    var pri = document.getElementById('f-priority'); if (pri){ pri.value = p.get('priority') || ''; }
+    var d = document.getElementById('f-desc'); if (d){ d.value = p.get('desc') || ''; }
+    var tg = p.get('tags') || '';
+    var box = document.getElementById('f-tags');
+    if (box && tg){
+      var oldChips = box.querySelectorAll('.tag');
+      for (var ci = oldChips.length - 1; ci >= 0; ci--){
+        var ctx = (oldChips[ci].textContent || '').trim();
+        if (ctx && ctx.charAt(0) !== '+'){ oldChips[ci].parentNode.removeChild(oldChips[ci]); }
+      }
+      var add = box.querySelector('.tag[onclick]') || box.lastElementChild;
+      var list = tg.split(/\s+/);
+      for (var li = 0; li < list.length; li++){
+        if (!list[li]){ continue; }
+        var sp = document.createElement('span'); sp.className = 'tag'; sp.textContent = list[li];
+        box.insertBefore(sp, add);
+      }
+    }
+    try {
+      if (p.get('seed')){ sessionStorage.setItem('m2_gan_seed', p.get('seed')); }
+      if (p.get('dataset')){ sessionStorage.setItem('m2_gan_dataset', p.get('dataset')); }
+    } catch (e) {}
+    setTimeout(function(){ tip('已返回新建泛化任务，任务基础信息与种子已保留'); }, 200);
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    return;
+  }
+  var q = location.search.replace('?', '');
+  if (/(^|&)new=1(&|$)/.test(q)){ go('gen-list'); openDrawer(); }
+})();
 </script>
 <div id="toast"></div>
 <div id="dlg-mask" onclick="dlgClose()"></div>

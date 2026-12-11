@@ -1,137 +1,133 @@
-import { Form, Input, Radio, Select } from 'antd'
-import type { TagSet } from '@/api/tag-sets'
+import { Alert, Form, Input, Radio } from 'antd'
+import { useEffect, useMemo } from 'react'
+import type { TagSet, TagSetFormValues } from '@/api/tag-sets'
 import {
   TAG_SETS_QUERY_KEY,
   createTagSet,
-  enumConstraintSchema,
-  normalizeConstraint,
-  numericConstraintSchema,
-  tagSetCreateSchema,
+  tagSetFormSchema,
   toTagSetCreateInput,
+  toTagSetUpdateInput,
   updateTagSet,
 } from '@/api/tag-sets'
 import { FormDrawer } from '@/components/FormDrawer'
-import { TagSetType } from '@/constants/enums'
+import { TagScope, TagWay } from '@/constants/enums'
 import { useActionMutation } from '@/hooks/use-action-mutation'
 import { zodRule } from '@/lib/form'
 
 interface SceneTagFormDrawerProps {
   open: boolean
-  /** 编辑的场景标签；为空时为新增 */
+  /** 编辑的标签集；为空时为新建 */
   tagSet?: TagSet
   onClose: () => void
 }
 
-/** 新增与编辑共用的表单值 */
-type SceneTagFormValues = {
-  name: string
-  type: TagSetType
-  value_constraint: string[] | string
-  tag_source: string
+/** 新建标签集默认值（与接口默认值保持一致） */
+const CREATE_DEFAULTS: TagSetFormValues = {
+  name: '',
+  description: '',
+  tag_way: 'auto_rule_manual',
+  scope: 'global',
 }
 
 /**
- * 新增 / 编辑场景标签抽屉（平台级公用，不关联数据集）
+ * 新建 / 编辑标签集抽屉（平台级公用，不关联数据集）
  * @param props - 打开状态、编辑对象与关闭回调
  */
 export const SceneTagFormDrawer = ({ open, tagSet, onClose }: SceneTagFormDrawerProps) => {
+  const [form] = Form.useForm<TagSetFormValues>()
   const isEdit = Boolean(tagSet)
-  const shape = tagSetCreateSchema.shape
-  const [form] = Form.useForm<SceneTagFormValues>()
-  const watchType = Form.useWatch('type', form)
-  const type = watchType ?? tagSet?.type ?? 'enum_type'
+  const shape = tagSetFormSchema.shape
+
+  const initialValues = useMemo<TagSetFormValues>(
+    () =>
+      tagSet
+        ? {
+            name: tagSet.name,
+            description: tagSet.description ?? '',
+            tag_way: tagSet.tag_way,
+            scope: tagSet.scope,
+          }
+        : CREATE_DEFAULTS,
+    [tagSet],
+  )
+
+  useEffect(() => {
+    if (!open) return
+    form.setFieldsValue(initialValues)
+  }, [open, initialValues, form])
 
   const mutation = useActionMutation({
-    mutationFn: (values: SceneTagFormValues) => {
-      const input = toTagSetCreateInput(values)
-      return tagSet
-        ? updateTagSet(tagSet.id, {
-            name: input.name,
-            type: input.type,
-            value_constraint: input.value_constraint,
-            tag_source: input.tag_source,
-          })
-        : createTagSet(input)
-    },
-    successMessage: isEdit ? '场景标签已更新' : '场景标签已创建',
+    mutationFn: (values: TagSetFormValues) =>
+      tagSet
+        ? updateTagSet(tagSet.id, toTagSetUpdateInput(values))
+        : createTagSet(toTagSetCreateInput(values)),
+    successMessage: isEdit ? '标签集已更新' : '标签集已创建，可在详情中继续新增标签',
     invalidateKeys: [TAG_SETS_QUERY_KEY],
     onSuccess: onClose,
   })
 
   return (
-    <FormDrawer<SceneTagFormValues>
+    <FormDrawer<TagSetFormValues>
       open={open}
-      title={isEdit ? `编辑场景标签 · ${tagSet?.name}` : '新增场景标签'}
-      onClose={onClose}
-      onSubmit={(values) => mutation.mutate(values)}
-      submitting={mutation.isPending}
       form={form}
-      initialValues={
-        tagSet
-          ? {
-              name: tagSet.name,
-              type: tagSet.type,
-              value_constraint: normalizeConstraint(tagSet.type, tagSet.value_constraint),
-              tag_source: tagSet.tag_source ?? '',
-            }
-          : { type: 'enum_type', value_constraint: [], tag_source: '' }
-      }
+      title={isEdit ? `编辑标签集 · ${tagSet?.name}` : '新建标签集'}
+      onClose={onClose}
+      onSubmit={(values) => mutation.mutate(tagSetFormSchema.parse(values))}
+      submitting={mutation.isPending}
+      initialValues={initialValues}
       submitText={isEdit ? '保存' : '创建'}
+      footer={
+        !isEdit && (
+          <Alert
+            type="info"
+            showIcon
+            title="标签集名称本身不是标签；创建后可在标签集详情中继续新增标签。标签集全局可用，不归属任何数据集。"
+          />
+        )
+      }
     >
       <Form.Item
         name="name"
-        label="名称"
+        label="标签集名称"
         required
         rules={[zodRule(shape.name)]}
         className="sm:col-span-2"
       >
-        <Input placeholder="如：天气、能见度、场景类别" maxLength={64} showCount />
+        <Input placeholder="例如：天气 / 目标物行为" maxLength={64} showCount />
       </Form.Item>
 
-      <Form.Item name="type" label="类型" required rules={[zodRule(shape.type)]}>
-        <Radio.Group
-          options={TagSetType.options}
-          onChange={(event) => {
-            const nextType = event.target.value as TagSetType
-            if (nextType !== type) {
-              form.setFieldValue('value_constraint', nextType === 'enum_type' ? [] : '')
-            }
-          }}
+      <Form.Item
+        name="description"
+        label="用途说明"
+        rules={[zodRule(shape.description)]}
+        className="sm:col-span-2"
+      >
+        <Input.TextArea
+          placeholder="选填，说明这一组标签描述什么属性"
+          maxLength={255}
+          showCount
+          rows={3}
         />
       </Form.Item>
 
-      {type === 'enum_type' ? (
-        <Form.Item
-          name="value_constraint"
-          label="预设取值"
-          required
-          rules={[zodRule(enumConstraintSchema)]}
-          className="sm:col-span-2"
-          extra="回车添加多个取值。"
-        >
-          <Select mode="tags" placeholder="如：晴、阴、雨、雪" open={false} />
-        </Form.Item>
-      ) : (
-        <Form.Item
-          name="value_constraint"
-          label="取值约束"
-          required
-          rules={[zodRule(numericConstraintSchema)]}
-          className="sm:col-span-2"
-          extra="取值范围描述，如 0-100。"
-        >
-          <Input placeholder="如：0-100、>50" />
-        </Form.Item>
-      )}
+      <Form.Item
+        name="tag_way"
+        label="打标方式"
+        required
+        rules={[zodRule(shape.tag_way)]}
+        className="sm:col-span-2"
+      >
+        <Radio.Group options={TagWay.options} />
+      </Form.Item>
 
       <Form.Item
-        name="tag_source"
-        label="打标来源"
-        rules={[zodRule(shape.tag_source)]}
+        name="scope"
+        label="适用范围"
+        required
+        rules={[zodRule(shape.scope)]}
         className="sm:col-span-2"
-        extra="标签产出方式，可留空。"
       >
-        <Input placeholder="如：自动规则、人工标注" maxLength={255} />
+        <Radio.Group options={TagScope.options} />
       </Form.Item>
     </FormDrawer>
   )

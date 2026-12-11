@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
@@ -62,6 +62,14 @@ input,select,textarea{font-family:inherit;font-size:13px;}
 .side-title{font-size:11px;color:var(--text-3);padding:0 10px;margin-bottom:8px;letter-spacing:.5px;}
 .side-item{padding:8px 10px;border-radius:var(--radius);color:var(--text-2);display:flex;align-items:center;justify-content:space-between;margin-bottom:2px;transition:all .15s;}
 .side-item:hover{background:#f1f5f9;color:var(--text);}
+.side-group{margin-bottom:2px;}
+.side-group-head{padding:8px 10px;border-radius:var(--radius);color:var(--text);font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none;letter-spacing:.3px;}
+.side-group-head:hover{background:#f1f5f9;}
+.side-group-head .caret{font-size:10px;color:var(--text-3);font-weight:400;}
+.side-group.collapsed .side-group-body{display:none;}
+.side-group.collapsed .side-group-head .caret{transform:rotate(-90deg);}
+.side-group-body{padding-left:8px;}
+.side-group-body .side-item{padding:7px 10px;font-size:12px;}
 .side-item.active{background:var(--primary-light);color:var(--primary);font-weight:500;}
 .side-badge{background:#e2e8f0;color:var(--text-2);font-size:11px;padding:1px 6px;border-radius:8px;}
 .side-item.active .side-badge{background:#d2eef9;color:var(--primary);}
@@ -69,6 +77,8 @@ input,select,textarea{font-family:inherit;font-size:13px;}
 
 .crumb{font-size:12px;color:var(--text-3);margin-bottom:10px;}
 .crumb span{color:var(--text-2);}
+.crumb a{color:var(--primary);cursor:pointer;}
+.crumb a:hover{text-decoration:underline;}
 .page-head{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:16px;gap:16px;}
 .page-title{font-size:19px;font-weight:600;margin-bottom:4px;}
 .page-desc{font-size:12px;color:var(--text-2);}
@@ -170,6 +180,19 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
 .tab-panel{display:none;}
 .tab-panel.active{display:block;}
 .two-col{display:grid;grid-template-columns:1fr 340px;gap:14px;align-items:start;}
+.eq2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:stretch;}
+.eq2>.card{min-width:0;display:flex;flex-direction:column;}
+.qm{display:inline-flex;width:14px;height:14px;border-radius:50%;border:1px solid var(--border-strong);color:var(--text-3);font-size:10px;align-items:center;justify-content:center;cursor:help;margin-left:6px;vertical-align:middle;font-weight:400;}
+.mem-step{font-size:13px;font-weight:600;color:var(--text);margin:2px 0 10px;display:flex;align-items:center;}
+.mem-step .n{display:inline-flex;width:18px;height:18px;border-radius:50%;background:var(--primary);color:#fff;font-size:11px;align-items:center;justify-content:center;margin-right:7px;font-weight:600;}
+.mem-step .sub{font-weight:400;color:var(--text-3);font-size:12px;margin-left:8px;}
+.mem-batch{display:flex;align-items:center;gap:8px;background:var(--primary-light);border:1px solid #b6e3f4;border-radius:var(--radius);padding:9px 12px;margin-bottom:10px;flex-wrap:wrap;}
+.mem-batch .lb{font-size:12px;color:var(--text-2);}
+.mem-batch .select{width:auto;min-width:150px;}
+.mem-empty{font-size:12px;color:var(--text-3);padding:18px;text-align:center;border:1px dashed var(--border-strong);border-radius:var(--radius);margin-top:8px;}
+.mem-scope{width:100%;min-width:140px;}
+#d-proj-mem .search-wrap{max-width:none;width:100%;}
+#d-proj-mem .search-wrap .input{max-width:none;}
 .section{margin-bottom:14px;}
 .section-title{font-size:13px;font-weight:600;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;}
 .section-title .sub{font-weight:400;font-size:12px;color:var(--text-3);}
@@ -284,11 +307,6 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
   .stats{grid-template-columns:repeat(3,1fr);}
   .two-col{grid-template-columns:1fr;}
 }
-.proj-sw{position:relative;width:210px;flex-shrink:0;}
-.proj-sw .input{width:100%;padding-right:26px;cursor:pointer;background:#f8fafc;}
-.proj-sw .sw-caret{position:absolute;right:9px;top:50%;transform:translateY(-50%);color:var(--text-3);pointer-events:none;font-size:10px;}
-.proj-sw .gs-panel{top:36px;width:300px;}
-.proj-sw .gs-item.active{background:var(--primary-light);color:var(--primary);}
 .usage{height:8px;background:#eef2f7;border-radius:4px;overflow:hidden;margin-top:8px;}
 .usage>i{display:block;height:100%;background:var(--primary);border-radius:4px;}
 #toast{position:fixed;right:24px;bottom:24px;z-index:9999;max-width:420px;background:#1f2937;color:#fff;
@@ -331,19 +349,6 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
     <button class="nav-tab" data-mod="数据生成">数据生成</button>
     <button class="nav-tab" data-mod="数据集管理">数据集管理</button>
   </div>
-  <div class="proj-sw" id="proj-sw">
-    <input class="input" id="proj-cur" value="雨天场景数据生产" readonly onfocus="projShow()" onblur="projHide()">
-    <span class="sw-caret">▼</span>
-    <div class="gs-panel" id="proj-panel">
-      <div class="gs-group">切换项目</div>
-      <div class="gs-item" onclick="switchProj(this,'全部项目')">全部项目</div>
-      <div class="gs-item active" onclick="switchProj(this,'雨天场景数据生产')">雨天场景数据生产 <em>PRJ-0001</em></div>
-      <div class="gs-item" onclick="switchProj(this,'夜间长尾数据采集')">夜间长尾数据采集 <em>PRJ-0002</em></div>
-      <div class="gs-item" onclick="switchProj(this,'施工占道场景集')">施工占道场景集 <em>PRJ-0003</em></div>
-      <div class="gs-item" onclick="switchProj(this,'高速匝道评测集')">高速匝道评测集 <em>PRJ-0004</em></div>
-      <div class="gs-foot">列表数据随所选项目过滤；未指定归属的数据归入默认项目</div>
-    </div>
-  </div>
   <div class="gsearch">
     <svg class="search-icon" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>
     <input class="input" placeholder="搜索用户 / 角色 / 接口" onfocus="gsShow()" onblur="gsHide()">
@@ -364,7 +369,7 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
       <div class="bell-head"><span>消息中心</span><button class="btn-text" onclick="go('m1-msg')">查看全部</button></div>
       <div class="msg-i un"><div class="msg-i-t"><span>检测到 3 次越权访问尝试</span><span class="badge badge-danger">紧急</span></div><div class="msg-i-d">安全告警 · 09-14 10:22</div></div>
       <div class="msg-i un"><div class="msg-i-t"><span>生成任务 T-20260913-07 执行失败</span><span class="badge badge-warning">重要</span></div><div class="msg-i-d">任务通知 · 09-13 22:06</div></div>
-      <div class="msg-i un"><div class="msg-i-t"><span>项目内角色已调整为数据管理员</span><span class="badge badge-gray">普通</span></div><div class="msg-i-d">权限变更 · 09-12 09:40</div></div>
+      <div class="msg-i un"><div class="msg-i-t"><span>你的项目数据范围已调整</span><span class="badge badge-gray">普通</span></div><div class="msg-i-d">范围变更 · 09-12 09:40</div></div>
       <div class="msg-i"><div class="msg-i-t"><span>片段 SY-20260912-0031 待人工复核</span><span class="badge badge-gray">普通</span></div><div class="msg-i-d">质检提醒 · 09-12 08:15</div></div>
       <div class="msg-i"><div class="msg-i-t"><span>系统将于 09-20 02:00–04:00 维护</span><span class="badge badge-warning">重要</span></div><div class="msg-i-d">系统公告 · 09-10 16:00</div></div>
       <div class="bell-foot">未读 12 条 · 消息保留 90 天</div>
@@ -377,20 +382,40 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
 <div class="layout">
   <aside class="sidebar">
     <div class="side-title">用户服务管理</div>
-    <div class="side-item active" data-page="m1-user">用户管理</div>
-    <div class="side-item" data-page="m1-perm">权限管理</div>
-    <div class="side-item" data-page="m1-sec">安全管理</div>
-    <div class="side-item" data-page="m1-log">日志管理</div>
-    <div class="side-item" data-page="m1-proj">项目管理</div>
-    <div class="side-item" data-page="m1-msg">消息中心</div>
-    <div class="side-item" data-page="m1-cfg">统一配置管理</div>
+    <div class="side-group" data-group="identity">
+      <div class="side-group-head">身份与访问 <span class="caret">▾</span></div>
+      <div class="side-group-body">
+        <div class="side-item active" data-page="m1-user">用户管理</div>
+        <div class="side-item" data-page="m1-perm">角色与权限</div>
+      </div>
+    </div>
+    <div class="side-group" data-group="org">
+      <div class="side-group-head">组织与协作 <span class="caret">▾</span></div>
+      <div class="side-group-body">
+        <div class="side-item" data-page="m1-proj">项目管理</div>
+      </div>
+    </div>
+    <div class="side-group" data-group="ops">
+      <div class="side-group-head">运行监督 <span class="caret">▾</span></div>
+      <div class="side-group-body">
+        <div class="side-item" data-page="m1-log">日志与审计</div>
+        <div class="side-item" data-page="m1-alert">告警与通知管理</div>
+        <div class="side-item" data-page="m1-msg">消息中心</div>
+      </div>
+    </div>
+    <div class="side-group" data-group="sys">
+      <div class="side-group-head">系统配置 <span class="caret">▾</span></div>
+      <div class="side-group-body">
+        <div class="side-item" data-page="m1-cfg">统一配置管理</div>
+      </div>
+    </div>
   </aside>
 
   <main class="main">
   <!-- 用户管理 -->
   <section class="view active" id="v-m1-user">
     <div class="page-head">
-      <div><h1 class="page-title">用户管理</h1><p class="page-desc">维护平台用户身份、所属部门与账号启停状态；权限在「权限管理」中按人分配。</p></div>
+      <div><h1 class="page-title">用户管理</h1><p class="page-desc">维护平台用户身份、所属部门与账号启停状态；角色在「角色与权限」中绑定。</p></div>
       <div class="head-actions"><button class="btn" onclick="openDrawer('d-user-import')">批量导入</button><button class="btn btn-primary" onclick="openDrawer('d-user-add')">+ 新增用户</button></div>
     </div>
     <div class="stats">
@@ -408,21 +433,21 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
       <table>
         <thead><tr><th>用户</th><th>账号</th><th>所属部门</th><th>状态</th><th>最后登录</th><th>操作</th></tr></thead>
         <tbody>
-          <tr><td>李工</td><td class="clip-id">li.gong</td><td>数据平台部</td><td><span class="badge badge-success">启用</span></td><td class="time">09-14 09:02</td><td><div class="ops"><button class="btn-text" onclick="openDrawer('d-user-edit')">编辑</button><button class="btn-text" onclick="openDrawer('d-user-auth')">授权</button><button class="btn-text gray" onclick="tip('已触发停用确认流程')">停用</button></div></td></tr>
-          <tr><td>王工</td><td class="clip-id">wang.gong</td><td>算法研发部</td><td><span class="badge badge-success">启用</span></td><td class="time">09-14 08:40</td><td><div class="ops"><button class="btn-text" onclick="openDrawer('d-user-edit')">编辑</button><button class="btn-text" onclick="openDrawer('d-user-auth')">授权</button><button class="btn-text gray" onclick="tip('已触发停用确认流程')">停用</button></div></td></tr>
-          <tr><td>陈工</td><td class="clip-id">chen.gong</td><td>算法研发部</td><td><span class="badge badge-success">启用</span></td><td class="time">09-13 18:22</td><td><div class="ops"><button class="btn-text" onclick="openDrawer('d-user-edit')">编辑</button><button class="btn-text" onclick="openDrawer('d-user-auth')">授权</button><button class="btn-text gray" onclick="tip('已触发停用确认流程')">停用</button></div></td></tr>
-          <tr><td>刘工</td><td class="clip-id">liu.gong</td><td>数据运营部</td><td><span class="badge badge-success">启用</span></td><td class="time">09-13 16:05</td><td><div class="ops"><button class="btn-text" onclick="openDrawer('d-user-edit')">编辑</button><button class="btn-text" onclick="openDrawer('d-user-auth')">授权</button><button class="btn-text gray" onclick="tip('已触发停用确认流程')">停用</button></div></td></tr>
-          <tr><td>张工</td><td class="clip-id">zhang.gong</td><td>平台运维部</td><td><span class="badge badge-success">启用</span></td><td class="time">09-14 07:55</td><td><div class="ops"><button class="btn-text" onclick="openDrawer('d-user-edit')">编辑</button><button class="btn-text" onclick="openDrawer('d-user-auth')">授权</button><button class="btn-text gray" onclick="tip('已触发停用确认流程')">停用</button></div></td></tr>
+          <tr><td>李工</td><td class="clip-id">li.gong</td><td>数据平台部</td><td><span class="badge badge-success">启用</span></td><td class="time">09-14 09:02</td><td><div class="ops"><button class="btn-text" onclick="openDrawer('d-user-edit')">编辑</button><button class="btn-text gray" onclick="tip('已触发停用确认流程')">停用</button></div></td></tr>
+          <tr><td>王工</td><td class="clip-id">wang.gong</td><td>算法研发部</td><td><span class="badge badge-success">启用</span></td><td class="time">09-14 08:40</td><td><div class="ops"><button class="btn-text" onclick="openDrawer('d-user-edit')">编辑</button><button class="btn-text gray" onclick="tip('已触发停用确认流程')">停用</button></div></td></tr>
+          <tr><td>陈工</td><td class="clip-id">chen.gong</td><td>算法研发部</td><td><span class="badge badge-success">启用</span></td><td class="time">09-13 18:22</td><td><div class="ops"><button class="btn-text" onclick="openDrawer('d-user-edit')">编辑</button><button class="btn-text gray" onclick="tip('已触发停用确认流程')">停用</button></div></td></tr>
+          <tr><td>刘工</td><td class="clip-id">liu.gong</td><td>数据运营部</td><td><span class="badge badge-success">启用</span></td><td class="time">09-13 16:05</td><td><div class="ops"><button class="btn-text" onclick="openDrawer('d-user-edit')">编辑</button><button class="btn-text gray" onclick="tip('已触发停用确认流程')">停用</button></div></td></tr>
+          <tr><td>张工</td><td class="clip-id">zhang.gong</td><td>平台运维部</td><td><span class="badge badge-success">启用</span></td><td class="time">09-14 07:55</td><td><div class="ops"><button class="btn-text" onclick="openDrawer('d-user-edit')">编辑</button><button class="btn-text gray" onclick="tip('已触发停用确认流程')">停用</button></div></td></tr>
         </tbody>
       </table>
       <div class="pager"><span>共 86 条 · 每页 20 条</span><div class="pager-btns"><button class="page-btn active">1</button><button class="page-btn">2</button><button class="page-btn">3</button></div></div>
     </div>
   </section>
 
-  <!-- 权限管理 -->
+  <!-- 角色与权限 -->
   <section class="view" id="v-m1-perm">
     <div class="page-head">
-      <div><h1 class="page-title">权限管理</h1><p class="page-desc">权限定义、角色授权、用户授权与访问校验的全链路管理。</p></div>
+      <div><h1 class="page-title">角色与权限</h1><p class="page-desc">全局角色及其可执行的系统操作；数据可见范围在项目成员中配置，不在角色上配置。</p></div>
       <div class="head-actions"><button class="btn btn-primary" onclick="openDrawer('d-perm-add')">+ 新增权限</button></div>
     </div>
     <div class="tabs">
@@ -435,8 +460,8 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
         <table>
           <thead><tr><th>权限项</th><th>所属模块</th><th>权限类型</th><th>作用说明</th><th>状态</th></tr></thead>
           <tbody>
-            <tr><td>scene:create</td><td>场景生成</td><td>操作权限</td><td>创建与编辑场景</td><td><span class="badge badge-success">启用</span></td></tr>
-            <tr><td>scene:submit</td><td>场景生成</td><td>操作权限</td><td>提交场景生成任务</td><td><span class="badge badge-success">启用</span></td></tr>
+            <tr><td>scene:create</td><td>数据生成</td><td>操作权限</td><td>创建与编辑场景</td><td><span class="badge badge-success">启用</span></td></tr>
+            <tr><td>scene:submit</td><td>数据生成</td><td>操作权限</td><td>提交生成任务</td><td><span class="badge badge-success">启用</span></td></tr>
             <tr><td>data:export</td><td>数据集管理</td><td>操作权限</td><td>导出与分发数据</td><td><span class="badge badge-success">启用</span></td></tr>
             <tr><td>data:delete</td><td>数据集管理</td><td>操作权限</td><td>删除数据集与片段</td><td><span class="badge badge-success">启用</span></td></tr>
             <tr><td>task:terminate</td><td>数据生成</td><td>操作权限</td><td>终止正在执行的任务</td><td><span class="badge badge-success">启用</span></td></tr>
@@ -450,25 +475,26 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
         <div class="section-title">角色 × 权限矩阵</div>
         <div class="mtx">
           <table>
-            <thead><tr><th>权限项</th><th>系统管理员</th><th>数据管理员</th><th>算法工程师</th><th>标注员</th><th>访客</th></tr></thead>
+            <thead><tr><th>权限项</th><th>系统管理员</th><th>工程师</th><th>标注员</th><th>访客</th></tr></thead>
             <tbody>
-              <tr><td>scene:create</td><td><span class="dot-y"></span></td><td><span class="dot-y"></span></td><td><span class="dot-y"></span></td><td><span class="dot-n"></span></td><td><span class="dot-n"></span></td></tr>
-              <tr><td>scene:submit</td><td><span class="dot-y"></span></td><td><span class="dot-p"></span></td><td><span class="dot-y"></span></td><td><span class="dot-n"></span></td><td><span class="dot-n"></span></td></tr>
-              <tr><td>data:export</td><td><span class="dot-y"></span></td><td><span class="dot-y"></span></td><td><span class="dot-p"></span></td><td><span class="dot-n"></span></td><td><span class="dot-n"></span></td></tr>
-              <tr><td>data:delete</td><td><span class="dot-y"></span></td><td><span class="dot-y"></span></td><td><span class="dot-n"></span></td><td><span class="dot-n"></span></td><td><span class="dot-n"></span></td></tr>
-              <tr><td>task:terminate</td><td><span class="dot-y"></span></td><td><span class="dot-p"></span></td><td><span class="dot-y"></span></td><td><span class="dot-n"></span></td><td><span class="dot-n"></span></td></tr>
-              <tr><td>system:config</td><td><span class="dot-y"></span></td><td><span class="dot-n"></span></td><td><span class="dot-n"></span></td><td><span class="dot-n"></span></td><td><span class="dot-n"></span></td></tr>
+              <tr><td>scene:create</td><td><span class="dot-n"></span></td><td><span class="dot-y"></span></td><td><span class="dot-n"></span></td><td><span class="dot-n"></span></td></tr>
+              <tr><td>scene:submit</td><td><span class="dot-n"></span></td><td><span class="dot-y"></span></td><td><span class="dot-n"></span></td><td><span class="dot-n"></span></td></tr>
+              <tr><td>data:export</td><td><span class="dot-n"></span></td><td><span class="dot-y"></span></td><td><span class="dot-n"></span></td><td><span class="dot-n"></span></td></tr>
+              <tr><td>data:delete</td><td><span class="dot-n"></span></td><td><span class="dot-y"></span></td><td><span class="dot-n"></span></td><td><span class="dot-n"></span></td></tr>
+              <tr><td>anno:work</td><td><span class="dot-n"></span></td><td><span class="dot-p"></span></td><td><span class="dot-y"></span></td><td><span class="dot-n"></span></td></tr>
+              <tr><td>task:terminate</td><td><span class="dot-p"></span></td><td><span class="dot-y"></span></td><td><span class="dot-n"></span></td><td><span class="dot-n"></span></td></tr>
+              <tr><td>system:config</td><td><span class="dot-y"></span></td><td><span class="dot-n"></span></td><td><span class="dot-n"></span></td><td><span class="dot-n"></span></td></tr>
             </tbody>
           </table>
         </div>
-        <div class="tip" style="margin-top:10px;"><span>深色为完全授权，浅色为受限授权（如仅本人创建的对象），灰色为无权限。</span></div>
+        <div class="tip" style="margin-top:10px;"><span>深色为完全授权，浅色为受限授权（如仅本人创建的对象），灰色为无权限。角色只决定能做什么操作；能看哪些数据由项目成员的数据范围决定。</span></div>
       </div>
     </div>
     <div class="tab-panel" id="pm-user">
       <div class="card card-pad">
         <div class="section-title">个性化授权</div>
         <div class="form-grid">
-          <div class="form-item"><span class="form-label">用户</span><select class="select"><option>王工（算法工程师）</option><option>李工（数据管理员）</option></select></div>
+          <div class="form-item"><span class="form-label">用户</span><select class="select"><option>王工（工程师）</option><option>刘工（标注员）</option></select></div>
           <div class="form-item"><span class="form-label">附加权限</span><select class="select"><option>data:export（临时）</option><option>data:delete</option></select></div>
           <div class="form-item"><span class="form-label">生效期</span><input class="input" value="2026-09-14 ~ 2026-10-14"></div>
         </div>
@@ -476,7 +502,7 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
           <table>
             <thead><tr><th>用户</th><th>基础角色</th><th>附加权限</th><th>生效期</th><th>状态</th><th>操作</th></tr></thead>
             <tbody>
-              <tr><td>王工</td><td>算法工程师</td><td>data:export</td><td>09-14 ~ 10-14</td><td><span class="badge badge-success">生效中</span></td><td><div class="ops"><button class="btn-text">延期</button><button class="btn-text gray">收回</button></div></td></tr>
+              <tr><td>王工</td><td>工程师</td><td>data:export</td><td>09-14 ~ 10-14</td><td><span class="badge badge-success">生效中</span></td><td><div class="ops"><button class="btn-text">延期</button><button class="btn-text gray">收回</button></div></td></tr>
               <tr><td>刘工</td><td>标注员</td><td>scene:create</td><td>08-20 ~ 09-20</td><td><span class="badge badge-warning">即将到期</span></td><td><div class="ops"><button class="btn-text">延期</button><button class="btn-text gray">收回</button></div></td></tr>
             </tbody>
           </table>
@@ -487,65 +513,12 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
 
   <!-- 门户个性化 -->
 
-  <!-- 安全管理 -->
-  <section class="view" id="v-m1-sec">
-    <div class="page-head">
-      <div><h1 class="page-title">安全管理</h1><p class="page-desc">账号安全、数据安全与安全审计的全方位保障。</p></div>
-    </div>
-    <div class="tabs">
-      <button class="tab active" data-tab="sc-acct">账号安全</button>
-      <button class="tab" data-tab="sc-data">数据安全</button>
-      <button class="tab" data-tab="sc-audit">安全审计</button>
-    </div>
-    <div class="tab-panel active" id="sc-acct">
-      <div class="card card-pad">
-        <div class="section-title">账号安全策略</div>
-        <div class="prop-row" style="display:flex;align-items:center;gap:8px;margin-bottom:8px;"><span style="font-size:12px;color:var(--text-2);width:120px;">密码最小长度</span><input class="input" style="width:100px;" value="10"></div>
-        <div class="prop-row" style="display:flex;align-items:center;gap:8px;margin-bottom:8px;"><span style="font-size:12px;color:var(--text-2);width:120px;">密码有效期</span><input class="input" style="width:100px;" value="90"><span style="font-size:12px;color:var(--text-3);">天</span></div>
-        <div class="prop-row" style="display:flex;align-items:center;gap:8px;margin-bottom:8px;"><span style="font-size:12px;color:var(--text-2);width:120px;">登录失败锁定</span><input class="input" style="width:100px;" value="5"><span style="font-size:12px;color:var(--text-3);">次后锁定 30 分钟</span></div>
-        <div class="prop-row" style="display:flex;align-items:center;gap:8px;margin-bottom:8px;"><span style="font-size:12px;color:var(--text-2);width:120px;">双因子认证</span><select class="select" style="width:160px;"><option>管理员强制开启</option><option>全员开启</option><option>关闭</option></select></div>
-        <div class="prop-row" style="display:flex;align-items:center;gap:8px;margin-bottom:8px;"><span style="font-size:12px;color:var(--text-2);width:120px;">会话超时</span><input class="input" style="width:100px;" value="30"><span style="font-size:12px;color:var(--text-3);">分钟</span></div>
-      </div>
-    </div>
-    <div class="tab-panel" id="sc-data">
-      <div class="card card-pad">
-        <div class="section-title">数据安全策略</div>
-        <div class="rule">
-          <div class="rule-body"><div class="rule-title">导出数据水印</div><div class="rule-desc">导出文件附带操作者与时间水印信息</div></div>
-          <div class="sw on" onclick="this.classList.toggle('on')"></div>
-        </div>
-        <div class="rule">
-          <div class="rule-body"><div class="rule-title">下载链接访问限制</div><div class="rule-desc">分发链接默认 7 天有效，可配置访问限制</div></div>
-          <div class="sw on" onclick="this.classList.toggle('on')"></div>
-        </div>
-        <div class="rule">
-          <div class="rule-body"><div class="rule-title">存储加密</div><div class="rule-desc">数据落盘使用国密算法加密</div></div>
-          <div class="sw on" onclick="this.classList.toggle('on')"></div>
-        </div>
-      </div>
-    </div>
-    <div class="tab-panel" id="sc-audit">
-      <div class="card card-pad">
-        <div class="section-title">安全审计</div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>时间</th><th>用户</th><th>事件类型</th><th>描述</th><th>风险等级</th><th>处理</th></tr></thead>
-            <tbody>
-              <tr><td class="time">09-14 09:31</td><td>刘工</td><td>越权访问</td><td>尝试导出未授权数据集 DS-0047</td><td><span class="badge badge-warning">中</span></td><td><div class="ops"><button class="btn-text">详情</button></div></td></tr>
-              <tr><td class="time">09-13 22:14</td><td>未知</td><td>异常登录</td><td>非常用地段登录，已触发双因子验证</td><td><span class="badge badge-danger">高</span></td><td><div class="ops"><button class="btn-text">详情</button><button class="btn-text">处置</button></div></td></tr>
-              <tr><td class="time">09-13 16:02</td><td>李工</td><td>批量导出</td><td>导出数据集 DS-0044，共 864 条</td><td><span class="badge badge-gray">低</span></td><td><div class="ops"><button class="btn-text">详情</button></div></td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  </section>
 
-  <!-- 日志管理 -->
+  <!-- 日志与审计 -->
   <section class="view" id="v-m1-log">
     <div class="page-head">
-      <div><h1 class="page-title">日志管理</h1><p class="page-desc">日志的收集、存储、分析、查询与告警全生命周期管理。</p></div>
-      <div class="head-actions"><button class="btn">导出日志</button><button class="btn btn-primary">+ 新增告警规则</button></div>
+      <div><h1 class="page-title">日志与审计</h1><p class="page-desc">运行日志的收集、存储与查询，以及越权、异常登录、批量导出等安全事件的审计追溯。</p></div>
+      <div class="head-actions"><button class="btn">导出日志</button></div>
     </div>
     <div class="stats">
       <div class="stat"><div class="stat-label">今日日志量</div><div class="stat-value">2.4<span class="stat-unit">GB</span></div></div>
@@ -558,7 +531,7 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
     <div class="tabs">
       <button class="tab active" data-tab="lg-q">日志查询</button>
       <button class="tab" data-tab="lg-c">收集与存储</button>
-      <button class="tab" data-tab="lg-a">分析与告警</button>
+      <button class="tab" data-tab="lg-a">审计记录</button>
     </div>
     <div class="tab-panel active" id="lg-q">
       <div class="card card-pad">
@@ -608,15 +581,117 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
     </div>
     <div class="tab-panel" id="lg-a">
       <div class="card card-pad">
-        <div class="section-title">告警规则</div>
+        <div class="section-title">审计记录 <span class="sub">越权访问 / 异常登录 / 批量导出</span></div>
+        <div class="filter-bar" style="margin-bottom:10px;">
+          <div class="field"><span class="field-label">事件类型</span><select class="select"><option>全部</option><option>越权访问</option><option>异常登录</option><option>批量导出</option></select></div>
+          <div class="field"><span class="field-label">风险等级</span><select class="select"><option>全部</option><option>高</option><option>中</option><option>低</option></select></div>
+          <div class="field"><span class="field-label">时间范围</span><input class="input" value="2026-09-14 00:00 ~ 23:59"></div>
+          <button class="btn btn-sm btn-primary">查询</button>
+        </div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>规则</th><th>条件</th><th>级别</th><th>通知方式</th><th>今日触发</th><th>状态</th></tr></thead>
+            <thead><tr><th>时间</th><th>用户</th><th>事件类型</th><th>描述</th><th>风险等级</th><th>处理</th></tr></thead>
             <tbody>
-              <tr><td>错误日志突增</td><td>5 分钟内 ERROR &gt; 50 条</td><td><span class="badge badge-danger">紧急</span></td><td>站内 + 短信</td><td class="num">2</td><td><span class="badge badge-success">启用</span></td></tr>
-              <tr><td>任务执行异常</td><td>出现显存溢出 / 中断关键字</td><td><span class="badge badge-warning">重要</span></td><td>站内 + 邮件</td><td class="num">14</td><td><span class="badge badge-success">启用</span></td></tr>
-              <tr><td>采集延迟</td><td>采集延迟 &gt; 5 分钟</td><td><span class="badge badge-warning">重要</span></td><td>站内</td><td class="num">1</td><td><span class="badge badge-success">启用</span></td></tr>
-              <tr><td>存储容量预警</td><td>日志存储 &gt; 80%</td><td><span class="badge badge-gray">提示</span></td><td>邮件</td><td class="num">0</td><td><span class="badge badge-success">启用</span></td></tr>
+              <tr><td class="time">09-14 09:31</td><td>刘工</td><td>越权访问</td><td>尝试导出未授权数据集 DS-0047</td><td><span class="badge badge-warning">中</span></td><td><div class="ops"><button class="btn-text">详情</button><button class="btn-text">处置</button></div></td></tr>
+              <tr><td class="time">09-13 22:14</td><td>未知</td><td>异常登录</td><td>非常用地段登录，已触发双因子验证</td><td><span class="badge badge-danger">高</span></td><td><div class="ops"><button class="btn-text">详情</button><button class="btn-text">处置</button></div></td></tr>
+              <tr><td class="time">09-13 16:02</td><td>李工</td><td>批量导出</td><td>导出数据集 DS-0044，共 864 条</td><td><span class="badge badge-gray">低</span></td><td><div class="ops"><button class="btn-text">详情</button></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 告警与通知管理 -->
+  <section class="view" id="v-m1-alert">
+    <div class="page-head">
+      <div><h1 class="page-title">告警与通知管理</h1><p class="page-desc">检测事项由系统预置。项目类策略全局统一，各项目在创建时选择性启用；系统操作类由管理员配置、全局生效。 <span class="qm" title="项目类策略的判定参数、级别与渠道由系统管理员统一配置；项目侧只设置是否启用、不触发的事项、通知范围与免打扰，不改写策略本身。">?</span></p></div>
+      <div class="head-actions"><button class="btn btn-primary" onclick="alNewPolicy()">+ 新建告警策略</button></div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="stat-label"><i class="stat-dot" style="background:var(--danger)"></i>待处理</div><div class="stat-value">3</div></div>
+      <div class="stat"><div class="stat-label">今日触发</div><div class="stat-value">36</div></div>
+      <div class="stat"><div class="stat-label"><i class="stat-dot" style="background:var(--success)"></i>启用策略</div><div class="stat-value" id="al-stat-on">0</div></div>
+      <div class="stat"><div class="stat-label">通知渠道</div><div class="stat-value">3</div></div>
+    </div>
+    <div class="tabs">
+      <button class="tab active" data-tab="al-policy">告警策略</button>
+      <button class="tab" data-tab="al-trigger">触发记录</button>
+      <button class="tab" data-tab="al-notify">通知配置</button>
+    </div>
+    <div class="tab-panel active" id="al-policy">
+      <div class="tip"><span>检测事项为系统预置枚举；策略由管理员统一配置。项目类告警在各项目创建时选择性启用，项目侧只设置不触发的事项、通知范围与免打扰。 <span class="qm" title="策略本身不在项目内改写。项目创建时不启用告警，该项目就不产生任何项目类告警；系统操作类告警不受项目开关影响。">?</span></span></div>
+      <div class="filter-bar">
+        <div class="field"><span class="field-label">类别</span><select class="select" id="al-f-cat" onchange="alRenderPolicies()"><option>全部</option><option>项目类</option><option>系统操作类</option></select></div>
+        <div class="field"><span class="field-label">业务环节</span><select class="select" id="al-f-seg" onchange="alRenderPolicies()"><option>全部</option><option>数据接入</option><option>数据处理</option><option>生成与泛化</option><option>标注与质检</option><option>导出与分发</option><option>数据资产</option><option>日志与运行</option><option>安全</option></select></div>
+        <div class="field"><span class="field-label">状态</span><select class="select" id="al-f-on" onchange="alRenderPolicies()"><option>全部</option><option>启用</option><option>停用</option></select></div>
+        <button class="btn btn-sm" onclick="alFilterReset()">重置</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>检测事项</th><th>类别</th><th>业务环节</th><th>判定参数</th><th>级别</th><th>抑制去重</th><th>状态</th><th>操作</th></tr></thead>
+          <tbody id="al-policy-tb"></tbody>
+        </table>
+        <div class="pager"><span id="al-policy-cnt">共 0 条</span></div>
+      </div>
+    </div>
+    <div class="tab-panel" id="al-trigger">
+      <div class="filter-bar">
+        <div class="field"><span class="field-label">级别</span><select class="select"><option>全部</option><option>紧急</option><option>重要</option></select></div>
+        <div class="field"><span class="field-label">处理状态</span><select class="select"><option>全部</option><option>待处理</option><option>已处理</option><option>已忽略</option></select></div>
+        <div class="field"><span class="field-label">时间范围</span><input class="input" value="2026-09-14 00:00 ~ 23:59"></div>
+        <button class="btn btn-sm btn-primary">查询</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>触发时间</th><th>告警规则</th><th>对象</th><th>级别</th><th>通知方式</th><th>处理状态</th><th>操作</th></tr></thead>
+          <tbody>
+            <tr><td class="time">09-14 10:22</td><td>越权访问</td><td>用户 · 赵工</td><td><span class="badge badge-danger">紧急</span></td><td>站内 + 短信 + 邮件</td><td><span class="badge badge-warning">待处理</span></td><td><div class="ops"><button class="btn-text">处理</button><button class="btn-text gray">忽略</button></div></td></tr>
+            <tr><td class="time">09-13 22:06</td><td>生成任务失败</td><td>任务 · T-20260913-07</td><td><span class="badge badge-danger">紧急</span></td><td>站内 + 短信</td><td><span class="badge badge-warning">待处理</span></td><td><div class="ops"><button class="btn-text">处理</button><button class="btn-text gray">忽略</button></div></td></tr>
+            <tr><td class="time">09-13 18:40</td><td>接入任务失败</td><td>接入 · IN-20260913-02</td><td><span class="badge badge-warning">重要</span></td><td>站内 + 邮件</td><td><span class="badge badge-success">已处理</span></td><td><div class="ops"><button class="btn-text">查看</button></div></td></tr>
+            <tr><td class="time">09-13 09:12</td><td>采集延迟</td><td>采集源 · 操作系统</td><td><span class="badge badge-warning">重要</span></td><td>站内</td><td><span class="badge badge-gray">已忽略</span></td><td><div class="ops"><button class="btn-text">查看</button></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="tab-panel" id="al-notify">
+      <div class="card card-pad section">
+        <div class="section-title">级别与渠道 <span class="sub">系统级 · 策略里只选级别</span><span class="qm" title="通知方式与接收对象不在策略抽屉里配置。级别决定渠道；项目类接收对象由各项目的告警配置确定，系统操作类固定发给系统管理员。">?</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>级别</th><th>站内信</th><th>邮件</th><th>短信</th><th>免打扰时段行为</th></tr></thead>
+            <tbody>
+              <tr><td><span class="badge badge-danger">紧急</span></td><td>必发</td><td><select class="select"><option selected>发送</option><option>不发送</option></select></td><td><select class="select"><option selected>发送</option><option>不发送</option></select></td><td><select class="select"><option selected>即时推送</option><option>延后到时段结束</option><option>不推送</option></select></td></tr>
+              <tr><td><span class="badge badge-warning">重要</span></td><td>必发</td><td><select class="select"><option selected>发送</option><option>不发送</option></select></td><td><select class="select"><option>发送</option><option selected>不发送</option></select></td><td><select class="select"><option>即时推送</option><option selected>延后到时段结束</option><option>不推送</option></select></td></tr>
+              <tr><td><span class="badge badge-gray">提示</span></td><td>必发</td><td><select class="select"><option>发送</option><option selected>不发送</option></select></td><td><select class="select"><option>发送</option><option selected>不发送</option></select></td><td><select class="select"><option>即时推送</option><option>延后到时段结束</option><option selected>不推送</option></select></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card card-pad section">
+        <div class="section-title">通知渠道 <span class="sub">系统级</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>渠道</th><th>当前值</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr><td>站内信</td><td><span class="badge badge-success">已启用</span></td><td>推送至消息中心，所有告警必发</td></tr>
+              <tr><td>邮件</td><td>已启用 · smtp.corp.cn</td><td>发往用户绑定邮箱，未绑定则仅站内</td></tr>
+              <tr><td>短信</td><td>已启用 · 由级别映射决定</td><td>面向项目负责人与系统管理员</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card card-pad section">
+        <div class="section-title">接收与派发</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>配置项</th><th>当前值</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr><td>项目类接收对象</td><td>项目负责人（默认）</td><td>各项目可在项目详情的告警配置中调整通知范围</td></tr>
+              <tr><td>系统操作类接收对象</td><td>系统管理员</td><td>由管理员配置，全局生效，不按项目拆分</td></tr>
+              <tr><td>派发方式</td><td>系统按级别统一派发</td><td>策略里只选级别，渠道由级别映射决定</td></tr>
+              <tr><td>免打扰时段</td><td><input class="input" value="22:00 – 08:00" style="width:150px;"></td><td>该时段内仅「紧急」即时推送</td></tr>
+              <tr><td>告警记录保留期</td><td><input class="input" value="180" style="width:80px;"> 天</td><td>到期自动清理，处理记录同步归档</td></tr>
             </tbody>
           </table>
         </div>
@@ -629,7 +704,6 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
     <div class="page-head">
       <div><h1 class="page-title">项目管理</h1><p class="page-desc">项目是数据的归属容器与权限作用域，单层不嵌套。数据生成与数据集管理模块的「所属项目」均引用此处维护的项目，不在各自模块内新建。</p></div>
       <div class="head-actions"><button class="btn" onclick="openDrawer('d-proj-add')">+ 新建项目</button></div>
-    <div class="tip gray"><span>资源消耗按项目统计，在「项目详情 · 资源消耗」中查看：只记录已用量并与参考值比对提醒，不拦截、不扣减、不限制任何操作。</span></div>
     </div>
     <div class="stats">
       <div class="stat"><div class="stat-label">项目总数</div><div class="stat-value">12</div></div>
@@ -693,23 +767,19 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
 
   <!-- 项目详情（非导航子页） -->
   <section class="view" id="v-m1-proj-detail">
-    <div class="crumb">用户服务管理 / 项目管理 / <span>雨天场景数据生产</span></div>
+    <div class="crumb">用户服务管理 / <a onclick="go('m1-proj')">项目管理</a> / <span>雨天场景数据生产</span></div>
     <div class="detail-head">
       <div class="detail-title-row">
         <h1 class="detail-title">雨天场景数据生产</h1>
         <span class="badge badge-success">进行中</span>
       </div>
       <div class="detail-meta">PRJ-0001 · 负责人 李工 · 创建于 2026-03-12 · 成员 14</div>
-      <div class="head-actions">
-        <button class="btn" onclick="go('m1-proj')">返回列表</button>
-        <button class="btn" onclick="openDrawer('d-proj-add')">编辑项目</button>
-        <button class="btn btn-primary" onclick="openDrawer('d-proj-mem')">添加成员</button>
-      </div>
     </div>
     <div class="tabs">
       <button class="tab active" data-tab="pj-ov">概览</button>
       <button class="tab" data-tab="pj-mem">成员</button>
       <button class="tab" data-tab="pj-res">资源消耗</button>
+      <button class="tab" data-tab="pj-alert">告警配置</button>
     </div>
 
     <div class="tab-panel active" id="pj-ov">
@@ -754,7 +824,7 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
               </div>
               <div class="tl-item">
                 <div class="tl-title">陈工加入项目 <span class="tl-time">09-12 09:40</span></div>
-                <div class="tl-desc">项目内角色 算法工程师 · 李工邀请</div>
+                <div class="tl-desc">全局角色 工程师 · 李工邀请</div>
               </div>
               <div class="tl-item warn">
                 <div class="tl-title">存储已用量达到参考值 80% <span class="tl-time">09-12 10:22</span></div>
@@ -775,17 +845,17 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
         </div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>成员</th><th>账号</th><th>项目内角色</th><th>数据范围</th><th>加入时间</th><th>最近活跃</th><th>操作</th></tr></thead>
+            <thead><tr><th>成员</th><th>账号</th><th>全局角色</th><th>数据范围</th><th>加入时间</th><th>最近活跃</th><th>操作</th></tr></thead>
             <tbody>
-              <tr><td>李工</td><td class="clip-id">li.gong</td><td><span class="badge badge-danger">项目负责人</span></td><td>全部数据</td><td class="time">2026-03-12</td><td class="time">09-14 09:02</td><td><div class="ops"><button class="btn-text" onclick="openDrawer('d-proj-mem')">编辑</button></div></td></tr>
-              <tr><td>王工</td><td class="clip-id">wang.gong</td><td><span class="badge badge-info">数据管理员</span></td><td>种子数据 + 合成数据</td><td class="time">2026-03-12</td><td class="time">09-14 08:40</td><td><div class="ops"><button class="btn-text" onclick="openDrawer('d-proj-mem')">编辑</button><button class="btn-text gray">移除</button></div></td></tr>
-              <tr><td>陈工</td><td class="clip-id">chen.gong</td><td><span class="badge badge-purple">算法工程师</span></td><td>合成数据</td><td class="time">2026-09-12</td><td class="time">09-13 18:22</td><td><div class="ops"><button class="btn-text" onclick="openDrawer('d-proj-mem')">编辑</button><button class="btn-text gray">移除</button></div></td></tr>
-              <tr><td>刘工</td><td class="clip-id">liu.gong</td><td><span class="badge badge-gray">标注员</span></td><td>质检数据</td><td class="time">2026-04-08</td><td class="time">09-13 16:05</td><td><div class="ops"><button class="btn-text" onclick="openDrawer('d-proj-mem')">编辑</button><button class="btn-text gray">移除</button></div></td></tr>
-              <tr><td>张工</td><td class="clip-id">zhang.gong</td><td><span class="badge badge-gray">访客</span></td><td>已发布数据集</td><td class="time">2026-06-20</td><td class="time">09-14 07:55</td><td><div class="ops"><button class="btn-text" onclick="openDrawer('d-proj-mem')">编辑</button><button class="btn-text gray">移除</button></div></td></tr>
+              <tr><td>李工 <span class="badge badge-danger">负责人</span></td><td class="clip-id">li.gong</td><td><span class="badge badge-purple">工程师</span></td><td>全部数据</td><td class="time">2026-03-12</td><td class="time">09-14 09:02</td><td><div class="ops"><button class="btn-text" onclick="memEdit('李工','li.gong','工程师','全部数据')">编辑</button></div></td></tr>
+              <tr><td>王工</td><td class="clip-id">wang.gong</td><td><span class="badge badge-purple">工程师</span></td><td>种子数据 + 合成数据</td><td class="time">2026-03-12</td><td class="time">09-14 08:40</td><td><div class="ops"><button class="btn-text" onclick="memEdit('王工','wang.gong','工程师','种子数据 + 合成数据')">编辑</button><button class="btn-text gray">移除</button></div></td></tr>
+              <tr><td>陈工</td><td class="clip-id">chen.gong</td><td><span class="badge badge-purple">工程师</span></td><td>合成数据</td><td class="time">2026-09-12</td><td class="time">09-13 18:22</td><td><div class="ops"><button class="btn-text" onclick="memEdit('陈工','chen.gong','工程师','合成数据')">编辑</button><button class="btn-text gray">移除</button></div></td></tr>
+              <tr><td>刘工</td><td class="clip-id">liu.gong</td><td><span class="badge badge-gray">标注员</span></td><td>质检数据</td><td class="time">2026-04-08</td><td class="time">09-13 16:05</td><td><div class="ops"><button class="btn-text" onclick="memEdit('刘工','liu.gong','标注员','质检数据')">编辑</button><button class="btn-text gray">移除</button></div></td></tr>
+              <tr><td>张工</td><td class="clip-id">zhang.gong</td><td><span class="badge badge-gray">访客</span></td><td>已发布数据集</td><td class="time">2026-06-20</td><td class="time">09-14 07:55</td><td><div class="ops"><button class="btn-text" onclick="memEdit('张工','zhang.gong','访客','已发布数据集')">编辑</button><button class="btn-text gray">移除</button></div></td></tr>
             </tbody>
           </table>
         </div>
-        <div class="tip" style="margin-top:10px;"><span>成员在项目内的数据范围可单独设置，与用户的全局角色叠加生效：取两者中较窄的范围。</span></div>
+        <div class="tip" style="margin-top:10px;"><span>数据范围决定成员在本项目内能看哪些数据；能做什么操作由 M1 中的全局角色决定，两者互不叠加。</span></div>
       </div>
     </div>
 
@@ -825,13 +895,40 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
         </div>
       </div>
     </div>
+    <div class="tab-panel" id="pj-alert">
+      <div class="tip"><span>项目类告警在创建项目时选择性启用；策略本身由系统管理员统一配置，此处只设置本项目不触发的事项、通知范围与免打扰。</span></div>
+      <div class="card card-pad section">
+        <div class="section-title">启用状态</div>
+        <div class="checkbox-row"><label><input type="checkbox" id="pj-alert-on" checked onchange="alProjToggle()"> 本项目启用项目类告警</label></div>
+        <div class="form-hint" style="margin-top:6px;">未启用时，本项目不产生任何项目类告警；系统操作类告警由管理员配置、全局生效，不受此项影响。</div>
+      </div>
+      <div id="pj-alert-cfg">
+        <div class="card card-pad section">
+          <div class="section-title">不触发的检测事项 <span class="sub">按系统预置策略逐项设置</span></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>检测事项</th><th>业务环节</th><th>默认级别</th><th>本项目触发</th></tr></thead>
+              <tbody id="pj-alert-tb"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card card-pad section">
+          <div class="section-title">通知范围与免打扰</div>
+          <div class="form-grid">
+            <div class="form-item"><span class="form-label">通知范围</span><select class="select" id="pj-alert-scope" style="width:100%;"><option>项目负责人</option><option>项目负责人与指定成员</option><option>项目全体成员</option></select></div>
+            <div class="form-item"><span class="form-label">免打扰时段</span><input class="input" id="pj-alert-quiet" value="22:00 – 08:00" style="width:100%;"></div>
+          </div>
+          <div style="margin-top:12px;text-align:right;"><button class="btn btn-sm btn-primary" onclick="alSaveProjCfg()">保存配置</button></div>
+        </div>
+      </div>
+    </div>
   </section>
 
   <!-- 消息中心 -->
   <section class="view" id="v-m1-msg">
     <div class="page-head">
-      <div><h1 class="page-title">消息中心</h1><p class="page-desc">系统通知与个人消息的统一入口，点击消息可直达关联对象。</p></div>
-      <div class="head-actions"><button class="btn" onclick="openDrawer('d-msg-sub')">订阅设置</button><button class="btn btn-primary">全部标记已读</button></div>
+      <div><h1 class="page-title">消息中心</h1><p class="page-desc">站内消息的统一汇总，用户在此查看和处置系统通知与告警，点击消息可直达关联对象。</p></div>
+      <div class="head-actions"><button class="btn btn-primary">全部标记已读</button></div>
     </div>
     <div class="stats">
       <div class="stat"><div class="stat-label">未读</div><div class="stat-value">12</div></div>
@@ -860,7 +957,7 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
         <tbody>
           <tr><td class="col-check"><input type="checkbox" class="msg-chk"></td><td><span class="badge badge-danger">紧急</span></td><td>安全告警</td><td>检测到 3 次越权访问尝试</td><td>用户 · 赵工</td><td class="time">09-14 10:22</td><td><span class="badge badge-info">未读</span></td><td><div class="ops"><button class="btn-text" onclick="openDrawer('d-msg-detail')">查看</button><button class="btn-text">标记已读</button></div></td></tr>
           <tr><td class="col-check"><input type="checkbox" class="msg-chk"></td><td><span class="badge badge-warning">重要</span></td><td>任务通知</td><td>生成任务 T-20260913-07 执行失败</td><td>任务 · T-20260913-07</td><td class="time">09-13 22:06</td><td><span class="badge badge-info">未读</span></td><td><div class="ops"><button class="btn-text" onclick="openDrawer('d-msg-detail')">查看</button><button class="btn-text">标记已读</button></div></td></tr>
-          <tr><td class="col-check"><input type="checkbox" class="msg-chk"></td><td><span class="badge badge-gray">普通</span></td><td>权限变更</td><td>你的项目内角色已调整为数据管理员</td><td>项目 · 雨天场景数据生产</td><td class="time">09-12 09:40</td><td><span class="badge badge-info">未读</span></td><td><div class="ops"><button class="btn-text" onclick="openDrawer('d-msg-detail')">查看</button><button class="btn-text">标记已读</button></div></td></tr>
+          <tr><td class="col-check"><input type="checkbox" class="msg-chk"></td><td><span class="badge badge-gray">普通</span></td><td>权限变更</td><td>你的项目数据范围已调整为「种子数据 + 合成数据」</td><td>项目 · 雨天场景数据生产</td><td class="time">09-12 09:40</td><td><span class="badge badge-info">未读</span></td><td><div class="ops"><button class="btn-text" onclick="openDrawer('d-msg-detail')">查看</button><button class="btn-text">标记已读</button></div></td></tr>
           <tr><td class="col-check"><input type="checkbox" class="msg-chk"></td><td><span class="badge badge-gray">普通</span></td><td>质检提醒</td><td>片段 SY-20260912-0031 待人工复核</td><td>合成数据 · SY-20260912-0031</td><td class="time">09-12 08:15</td><td><span class="badge badge-gray">已读</span></td><td><div class="ops"><button class="btn-text" onclick="openDrawer('d-msg-detail')">查看</button><button class="btn-text">归档</button></div></td></tr>
           <tr><td class="col-check"><input type="checkbox" class="msg-chk"></td><td><span class="badge badge-warning">重要</span></td><td>系统公告</td><td>系统将于 09-20 02:00–04:00 维护</td><td>系统</td><td class="time">09-10 16:00</td><td><span class="badge badge-gray">已读</span></td><td><div class="ops"><button class="btn-text" onclick="openDrawer('d-msg-detail')">查看</button><button class="btn-text">归档</button></div></td></tr>
           <tr><td class="col-check"><input type="checkbox" class="msg-chk"></td><td><span class="badge badge-gray">普通</span></td><td>任务通知</td><td>分发任务 DLV-20260907-08 已完成</td><td>数据集 · 雨天场景集 v3</td><td class="time">09-07 18:22</td><td><span class="badge badge-gray">已归档</span></td><td><div class="ops"><button class="btn-text" onclick="openDrawer('d-msg-detail')">查看</button></div></td></tr>
@@ -868,112 +965,65 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
       </table>
       <div class="pager"><span>共 1,284 条 · 每页 20 条</span><div class="pager-btns"><button class="page-btn active">1</button><button class="page-btn">2</button><button class="page-btn">3</button></div></div>
     </div>
-    <div class="card card-pad section">
-      <div class="section-title">推送配置 <span class="sub">系统级</span></div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>配置项</th><th>当前值</th><th>说明</th><th>操作</th></tr></thead>
-          <tbody>
-            <tr><td>默认订阅策略</td><td>新用户默认接收「重要」及以上</td><td>用户可在订阅设置中自行调整</td><td><div class="ops"><button class="btn-text">编辑</button></div></td></tr>
-            <tr><td>邮件服务</td><td>已启用 · smtp.corp.cn</td><td>发往用户绑定邮箱，未绑定则仅站内</td><td><div class="ops"><button class="btn-text">编辑</button></div></td></tr>
-            <tr><td>消息保留期</td><td class="num">90 天</td><td>到期自动清理，已归档消息同样适用</td><td><div class="ops"><button class="btn-text">编辑</button></div></td></tr>
-            <tr><td>免打扰时段</td><td>22:00 – 08:00</td><td>该时段内仅「紧急」消息即时推送</td><td><div class="ops"><button class="btn-text">编辑</button></div></td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
   </section>
 
   <!-- 统一配置管理 -->
   <section class="view" id="v-m1-cfg">
     <div class="page-head">
-      <div><h1 class="page-title">统一配置管理</h1><p class="page-desc">平台运行参数与对外接口的集中管理。</p></div>
+      <div><h1 class="page-title">统一配置管理</h1><p class="page-desc">平台运行参数、安全策略与开放接口的集中配置。</p></div>
     </div>
-    <div class="tabs">
-      <button class="tab active" data-tab="cf-sys">系统配置</button>
-      <button class="tab" data-tab="cf-api">接口管理</button>
-      <button class="tab" data-tab="cf-apitest">接口测试</button>
-    </div>
-    <div class="tab-panel active" id="cf-sys">
-      <div class="card card-pad">
-        <div class="section-title">运行参数</div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>配置项</th><th>当前值</th><th>说明</th><th>生效方式</th><th>操作</th></tr></thead>
-            <tbody>
-              <tr><td>任务最大并发数</td><td class="num">512</td><td>单租户下可同时调度的任务上限</td><td>动态生效</td><td><div class="ops"><button class="btn-text">编辑</button></div></td></tr>
-              <tr><td>单任务最大节点数</td><td class="num">16</td><td>流程编排节点上限</td><td>动态生效</td><td><div class="ops"><button class="btn-text">编辑</button></div></td></tr>
-              <tr><td>默认导出链接有效期</td><td>7 天</td><td>分发任务生成链接的默认有效期</td><td>动态生效</td><td><div class="ops"><button class="btn-text">编辑</button></div></td></tr>
-              <tr><td>质检合格阈值</td><td class="num">60 分</td><td>低于该分值进入低效隔离</td><td>动态生效</td><td><div class="ops"><button class="btn-text">编辑</button></div></td></tr>
-              <tr><td>对象存储接入点</td><td class="clip-id">obs.wmgen.cn</td><td>数据接入与分发的存储地址</td><td>重启生效</td><td><div class="ops"><button class="btn-text">编辑</button></div></td></tr>
-            </tbody>
-          </table>
-        </div>
+
+    <div class="card card-pad" style="margin-bottom:14px;">
+      <div class="section-title">运行参数</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>配置项</th><th>当前值</th><th>说明</th><th>生效方式</th><th>操作</th></tr></thead>
+          <tbody>
+            <tr><td>任务最大并发数</td><td class="num">512</td><td>单租户下可同时调度的任务上限</td><td>动态生效</td><td><div class="ops"><button class="btn-text">编辑</button></div></td></tr>
+            <tr><td>单任务最大节点数</td><td class="num">16</td><td>流程编排节点上限</td><td>动态生效</td><td><div class="ops"><button class="btn-text">编辑</button></div></td></tr>
+            <tr><td>质检合格阈值</td><td class="num">60 分</td><td>低于该分值进入低效隔离</td><td>动态生效</td><td><div class="ops"><button class="btn-text">编辑</button></div></td></tr>
+            <tr><td>对象存储接入点</td><td class="clip-id">obs.wmgen.cn</td><td>数据接入与分发的存储地址</td><td>重启生效</td><td><div class="ops"><button class="btn-text">编辑</button></div></td></tr>
+          </tbody>
+        </table>
       </div>
     </div>
-    <div class="tab-panel" id="cf-api">
+
+    <div class="eq2" style="margin-bottom:14px;">
       <div class="card card-pad">
-        <div style="display:flex;align-items:center;margin-bottom:10px;">
-          <div class="section-title" style="margin:0;">接口列表</div>
-          <div style="flex:1"></div>
-          <button class="btn btn-sm">+ 注册接口</button>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>接口名称</th><th>路径</th><th>类型</th><th>鉴权</th><th>今日调用</th><th>平均耗时</th><th>状态</th><th>操作</th></tr></thead>
-            <tbody>
-              <tr><td>创建生成任务</td><td class="clip-id">/api/v1/tasks</td><td>POST</td><td>Token</td><td class="num">1,284</td><td class="num">128 ms</td><td><span class="badge badge-success">正常</span></td><td><div class="ops"><button class="btn-text">详情</button><button class="btn-text">测试</button><button class="btn-text gray">停用</button></div></td></tr>
-              <tr><td>查询任务状态</td><td class="clip-id">/api/v1/tasks/{id}</td><td>GET</td><td>Token</td><td class="num">18,642</td><td class="num">24 ms</td><td><span class="badge badge-success">正常</span></td><td><div class="ops"><button class="btn-text">详情</button><button class="btn-text">测试</button><button class="btn-text gray">停用</button></div></td></tr>
-              <tr><td>数据导出</td><td class="clip-id">/api/v1/export</td><td>POST</td><td>Token</td><td class="num">86</td><td class="num">1.2 s</td><td><span class="badge badge-success">正常</span></td><td><div class="ops"><button class="btn-text">详情</button><button class="btn-text">测试</button><button class="btn-text gray">停用</button></div></td></tr>
-              <tr><td>检验结论回调</td><td class="clip-id">/api/v1/qc/callback</td><td>POST</td><td>签名</td><td class="num">3,180</td><td class="num">46 ms</td><td><span class="badge badge-warning">错误率 2.1%</span></td><td><div class="ops"><button class="btn-text">详情</button><button class="btn-text">测试</button><button class="btn-text gray">停用</button></div></td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="tip" style="margin-top:10px;"><span>接口支持全生命周期管理：注册、鉴权配置、测试、发布、停用与下线，调用情况进入日志与告警体系。</span></div>
-      </div>
-    </div>
-    <div class="tab-panel" id="cf-apitest">
-      <div class="stats">
-        <div class="stat"><div class="stat-label">用例总数</div><div class="stat-value">18</div></div>
-        <div class="stat"><div class="stat-label">今日执行</div><div class="stat-value">42<span class="stat-unit">次</span></div></div>
-        <div class="stat"><div class="stat-label"><i class="stat-dot" style="background:var(--success)"></i>通过</div><div class="stat-value">40</div></div>
-        <div class="stat"><div class="stat-label"><i class="stat-dot" style="background:var(--danger)"></i>失败</div><div class="stat-value">2</div></div>
-        <div class="stat"><div class="stat-label">通过率</div><div class="stat-value">95.2<span class="stat-unit">%</span></div></div>
-        <div class="stat"><div class="stat-label">平均耗时</div><div class="stat-value">186<span class="stat-unit">ms</span></div></div>
+        <div class="section-title">账号安全</div>
+        <div class="prop-row" style="display:flex;align-items:center;gap:8px;margin-bottom:8px;"><span style="font-size:12px;color:var(--text-2);width:104px;">密码最小长度</span><input class="input" style="width:100px;" value="10"></div>
+        <div class="prop-row" style="display:flex;align-items:center;gap:8px;margin-bottom:8px;"><span style="font-size:12px;color:var(--text-2);width:104px;">密码有效期</span><input class="input" style="width:100px;" value="90"><span style="font-size:12px;color:var(--text-3);">天</span></div>
+        <div class="prop-row" style="display:flex;align-items:center;gap:8px;margin-bottom:8px;"><span style="font-size:12px;color:var(--text-2);width:104px;">登录失败锁定</span><input class="input" style="width:100px;" value="5"><span style="font-size:12px;color:var(--text-3);">次后锁定 30 分钟</span></div>
+        <div class="prop-row" style="display:flex;align-items:center;gap:8px;margin-bottom:8px;"><span style="font-size:12px;color:var(--text-2);width:104px;">双因子认证</span><select class="select" style="width:160px;"><option>管理员强制开启</option><option>全员开启</option><option>关闭</option></select></div>
+        <div class="prop-row" style="display:flex;align-items:center;gap:8px;margin-bottom:8px;"><span style="font-size:12px;color:var(--text-2);width:104px;">会话超时</span><input class="input" style="width:100px;" value="30"><span style="font-size:12px;color:var(--text-3);">分钟</span></div>
       </div>
       <div class="card card-pad">
-        <div style="display:flex;align-items:center;margin-bottom:10px;">
-          <div class="section-title" style="margin:0;">测试用例</div>
-          <div style="flex:1"></div>
-          <button class="btn btn-sm">批量执行</button>
-          <button class="btn btn-sm btn-primary" onclick="openDrawer('d-api-case')">+ 新建用例</button>
+        <div class="section-title">数据安全</div>
+        <div class="rule">
+          <div class="rule-body"><div class="rule-title">下载链接访问限制</div><div class="rule-desc">分发链接有效期 <input class="input" style="width:46px;height:20px;padding:1px 5px;font-size:11.5px;" value="7"> 天，超期后链接失效</div></div>
+          <div class="sw on" onclick="this.classList.toggle('on')"></div>
         </div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>用例名称</th><th>接口</th><th>方法</th><th>断言项</th><th>最近结果</th><th>最近执行</th><th>操作</th></tr></thead>
-            <tbody>
-              <tr><td>创建任务-正常</td><td class="clip-id">/api/v1/tasks</td><td>POST</td><td>状态码 200 · taskId 非空</td><td><span class="badge badge-success">通过</span></td><td class="time">09-14 10:02</td><td><div class="ops"><button class="btn-text">执行</button><button class="btn-text" onclick="openDrawer('d-api-case')">编辑</button><button class="btn-text gray">删除</button></div></td></tr>
-              <tr><td>创建任务-参数缺失</td><td class="clip-id">/api/v1/tasks</td><td>POST</td><td>状态码 400 · errorCode 非空</td><td><span class="badge badge-success">通过</span></td><td class="time">09-14 10:02</td><td><div class="ops"><button class="btn-text">执行</button><button class="btn-text" onclick="openDrawer('d-api-case')">编辑</button><button class="btn-text gray">删除</button></div></td></tr>
-              <tr><td>查询任务状态</td><td class="clip-id">/api/v1/tasks/{id}</td><td>GET</td><td>status ∈ 枚举值</td><td><span class="badge badge-success">通过</span></td><td class="time">09-14 10:01</td><td><div class="ops"><button class="btn-text">执行</button><button class="btn-text" onclick="openDrawer('d-api-case')">编辑</button><button class="btn-text gray">删除</button></div></td></tr>
-              <tr><td>数据导出-大包</td><td class="clip-id">/api/v1/export</td><td>POST</td><td>状态码 200 · 耗时 &lt; 3 s</td><td><span class="badge badge-danger">失败</span></td><td class="time">09-14 09:58</td><td><div class="ops"><button class="btn-text">执行</button><button class="btn-text" onclick="openDrawer('d-api-case')">编辑</button><button class="btn-text gray">删除</button></div></td></tr>
-              <tr><td>检验回调-签名校验</td><td class="clip-id">/api/v1/qc/callback</td><td>POST</td><td>状态码 401 · 签名错误可识别</td><td><span class="badge badge-danger">失败</span></td><td class="time">09-14 09:57</td><td><div class="ops"><button class="btn-text">执行</button><button class="btn-text" onclick="openDrawer('d-api-case')">编辑</button><button class="btn-text gray">删除</button></div></td></tr>
-            </tbody>
-          </table>
+        <div class="rule">
+          <div class="rule-body"><div class="rule-title">导出数据水印</div><div class="rule-desc">导出文件附带操作者与时间水印信息</div></div>
+          <div class="sw on" onclick="this.classList.toggle('on')"></div>
+        </div>
+        <div class="rule">
+          <div class="rule-body"><div class="rule-title">存储加密</div><div class="rule-desc">数据落盘使用国密算法加密</div></div>
+          <div class="sw on" onclick="this.classList.toggle('on')"></div>
         </div>
       </div>
-      <div class="card card-pad section">
-        <div class="section-title">执行记录</div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>执行时间</th><th>用例</th><th>结果</th><th>耗时</th><th>失败原因</th><th>执行人</th></tr></thead>
-            <tbody>
-              <tr><td class="time">09-14 10:02</td><td>创建任务-正常</td><td><span class="badge badge-success">通过</span></td><td class="num">142 ms</td><td>—</td><td>张工</td></tr>
-              <tr><td class="time">09-14 09:58</td><td>数据导出-大包</td><td><span class="badge badge-danger">失败</span></td><td class="num">3.4 s</td><td>响应耗时超过断言阈值</td><td>张工</td></tr>
-              <tr><td class="time">09-14 09:57</td><td>检验回调-签名校验</td><td><span class="badge badge-danger">失败</span></td><td class="num">58 ms</td><td>实际返回 200，与断言 401 不符</td><td>张工</td></tr>
-              <tr><td class="time">09-13 17:40</td><td>创建任务-参数缺失</td><td><span class="badge badge-success">通过</span></td><td class="num">96 ms</td><td>—</td><td>李工</td></tr>
-            </tbody>
-          </table>
-        </div>
+    </div>
+
+    <div class="card card-pad">
+      <div style="display:flex;align-items:center;margin-bottom:10px;">
+        <div class="section-title" style="margin:0;">开放接口 <span class="sub">系统预置</span><span class="qm" title="接口由系统预置，不提供自定义注册。生成 Key 后该接口对外开放，调用方在请求头 X-API-Key 中携带 Key 完成鉴权，系统按接口统计调用次数。">?</span></div>
+        <div style="flex:1"></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>接口名称</th><th>路径</th><th>方法</th><th>开放状态</th><th>调用 Key</th><th>今日调用</th><th>累计调用</th><th>操作</th></tr></thead>
+          <tbody id="api-tbody"></tbody>
+        </table>
       </div>
     </div>
   </section>
@@ -1025,19 +1075,6 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
   <div class="drawer-foot"><button class="btn" onclick="closeAllDrawers()">取消</button><button class="btn btn-primary" onclick="closeAllDrawers()">保存</button></div>
 </div>
 
-<div class="drawer" id="d-user-auth">
-  <div class="drawer-head"><span class="drawer-title">用户授权 · 李工</span><button class="close-x" onclick="closeAllDrawers()">×</button></div>
-  <div class="drawer-body">
-    <div class="form-grid">
-      <div class="form-item"><span class="form-label">附加权限</span><select class="select"><option>无</option><option>task:terminate（临时）</option><option>system:config（临时）</option><option>data:delete（临时）</option></select></div>
-      <div class="form-item"><span class="form-label">有效期</span><input class="input" value="2026-09-16 ~ 2026-12-16"></div>
-      <div class="form-item full"><span class="form-label">授权原因</span><input class="input" placeholder="简要说明授权原因，便于审计"></div>
-    </div>
-    <div class="tip" style="margin-top:14px;"><span>附加权限仅在有效期内生效，到期自动收回。</span></div>
-  </div>
-  <div class="drawer-foot"><button class="btn" onclick="closeAllDrawers()">取消</button><button class="btn btn-primary" onclick="closeAllDrawers()">确认授权</button></div>
-</div>
-
 <div class="drawer" id="d-user-import">
   <div class="drawer-head"><span class="drawer-title">批量导入用户</span><button class="close-x" onclick="closeAllDrawers()">×</button></div>
   <div class="drawer-body">
@@ -1052,9 +1089,9 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
       <table>
         <thead><tr><th>姓名</th><th>账号</th><th>部门</th><th>角色</th><th>校验结果</th></tr></thead>
         <tbody>
-          <tr><td>赵工</td><td>zhao.gong</td><td>算法研发部</td><td>算法工程师</td><td><span class="badge badge-success">通过</span></td></tr>
+          <tr><td>赵工</td><td>zhao.gong</td><td>算法研发部</td><td>工程师</td><td><span class="badge badge-success">通过</span></td></tr>
           <tr><td>钱工</td><td>qian.gong</td><td>数据运营部</td><td>标注员</td><td><span class="badge badge-success">通过</span></td></tr>
-          <tr><td>孙工</td><td></td><td>数据平台部</td><td>数据管理员</td><td><span class="badge badge-danger">账号为空</span></td></tr>
+          <tr><td>孙工</td><td></td><td>数据平台部</td><td>标注员</td><td><span class="badge badge-danger">账号为空</span></td></tr>
         </tbody>
       </table>
     </div>
@@ -1068,7 +1105,7 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
     <div class="form-grid">
       <div class="form-item"><span class="form-label">权限名称 <span class="req">*</span></span><input class="input" placeholder="例如：导出合成数据"></div>
       <div class="form-item"><span class="form-label">权限标识 <span class="req">*</span></span><input class="input" placeholder="例如：data:synthetic:export"></div>
-      <div class="form-item"><span class="form-label">所属模块 <span class="req">*</span></span><select class="select"><option>请选择</option><option>用户服务管理</option><option>数据生成</option><option>场景生成</option><option>数据集管理</option></select></div>
+      <div class="form-item"><span class="form-label">所属模块 <span class="req">*</span></span><select class="select"><option>请选择</option><option>用户服务管理</option><option>数据生成</option><option>数据集管理</option></select></div>
       <div class="form-item"><span class="form-label">权限类型 <span class="req">*</span></span><select class="select"><option>操作权限</option><option>数据权限</option><option>菜单权限</option></select></div>
       <div class="form-item full"><span class="form-label">作用说明</span><input class="input" placeholder="描述该权限控制的具体操作范围"></div>
     </div>
@@ -1077,7 +1114,7 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
 </div>
 
 <div class="drawer" id="d-role-perm">
-  <div class="drawer-head"><span class="drawer-title">配置角色权限 · 数据管理员</span><button class="close-x" onclick="closeAllDrawers()">×</button></div>
+  <div class="drawer-head"><span class="drawer-title">配置角色权限 · 工程师</span><button class="close-x" onclick="closeAllDrawers()">×</button></div>
   <div class="drawer-body">
     <div class="section-title">数据集管理</div>
     <div class="checkbox-row" style="margin-bottom:12px;">
@@ -1088,7 +1125,7 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
       <label><input type="checkbox" checked> 数据导出</label>
       <label><input type="checkbox"> 数据删除</label>
     </div>
-    <div class="section-title">场景生成</div>
+    <div class="section-title">编辑与生成</div>
     <div class="checkbox-row" style="margin-bottom:12px;">
       <label><input type="checkbox" checked> 场景编辑</label>
       <label><input type="checkbox" checked> 提交生成</label>
@@ -1105,7 +1142,7 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
     <div class="section-title">用户服务管理</div>
     <div class="checkbox-row" style="margin-bottom:12px;">
       <label><input type="checkbox"> 用户管理</label>
-      <label><input type="checkbox"> 权限管理</label>
+      <label><input type="checkbox"> 角色与权限</label>
       <label><input type="checkbox"> 系统配置</label>
     </div>
   </div>
@@ -1139,44 +1176,68 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
         <span class="form-label">设为默认项目</span>
         <div class="checkbox-row"><label><input type="checkbox"> 未指定归属的数据自动归入本项目</label></div>
       </div>
+      <div class="form-item full">
+        <span class="form-label">项目类告警</span>
+        <div class="checkbox-row"><label><input type="checkbox" id="proj-new-alert-on" onchange="alNewProjToggle()"> 启用项目类告警（不启用则本项目不产生项目类告警）</label></div>
+      </div>
+      <div class="form-item full" id="proj-new-alert-cfg" style="display:none;">
+        <span class="form-label">不触发的检测事项</span>
+        <div id="proj-new-alert-items" style="font-size:12px;line-height:1.9;"></div>
+        <div class="grid2" style="margin-top:8px;">
+          <div><span class="form-hint">通知范围</span><select class="select" style="width:100%;"><option>项目负责人</option><option>项目负责人与指定成员</option><option>项目全体成员</option></select></div>
+          <div><span class="form-hint">免打扰时段</span><input class="input" value="22:00 – 08:00" style="width:100%;"></div>
+        </div>
+      </div>
     </div>
   </div>
-  <div class="drawer-foot"><button class="btn" onclick="closeAllDrawers()">取消</button><button class="btn btn-primary" onclick="closeAllDrawers()">保存</button></div>
+  <div class="drawer-foot"><button class="btn" onclick="closeAllDrawers()">取消</button><button class="btn btn-primary" onclick="alNewProjSave()">保存</button></div>
 </div>
 
 <div class="drawer" id="d-proj-mem">
   <div class="drawer-head"><span class="drawer-title">添加成员</span><button class="close-x" onclick="closeAllDrawers()">×</button></div>
   <div class="drawer-body">
-    <div class="form-grid">
-      <div class="form-item full">
-        <span class="form-label">选择用户 <span class="req">*</span></span>
-        <div class="search-wrap"><input class="input" placeholder="按姓名 / 账号搜索"></div>
-        <div class="table-wrap" style="margin-top:8px;">
-          <table>
-            <thead><tr><th class="col-check"><input type="checkbox"></th><th>用户</th><th>账号</th><th>全局角色</th><th>所属部门</th></tr></thead>
-            <tbody>
-              <tr><td class="col-check"><input type="checkbox" class="mem-chk"></td><td>赵工</td><td class="clip-id">zhao.gong</td><td><span class="badge badge-purple">算法工程师</span></td><td>算法研发部</td></tr>
-              <tr><td class="col-check"><input type="checkbox" class="mem-chk" checked></td><td>钱工</td><td class="clip-id">qian.gong</td><td><span class="badge badge-gray">标注员</span></td><td>数据运营部</td></tr>
-              <tr><td class="col-check"><input type="checkbox" class="mem-chk"></td><td>孙工</td><td class="clip-id">sun.gong</td><td><span class="badge badge-info">数据管理员</span></td><td>数据平台部</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-      <div class="form-item">
-        <span class="form-label">项目内角色 <span class="req">*</span></span>
-        <select class="select" style="width:100%;"><option>项目负责人</option><option>数据管理员</option><option selected>算法工程师</option><option>标注员</option><option>访客</option></select>
-      </div>
-      <div class="form-item">
-        <span class="form-label">数据范围 <span class="req">*</span></span>
-        <select class="select" style="width:100%;"><option>全部数据</option><option>种子数据 + 合成数据</option><option>合成数据</option><option>质检数据</option><option>已发布数据集</option></select>
-      </div>
-      <div class="form-item"><span class="form-label">有效期</span><input class="input" placeholder="留空为长期有效"></div>
-      <div class="form-item"><span class="form-label">到期前提醒</span><select class="select" style="width:100%;"><option>提前 7 天</option><option>提前 3 天</option><option>不提醒</option></select></div>
-      <div class="form-item full"><span class="form-label">备注</span><input class="input" placeholder="便于审计追溯"></div>
+    <div class="mem-step"><span class="n">1</span>选择用户 <span class="sub">可一次勾选多人</span></div>
+    <div class="form-item full">
+      <div class="search-wrap"><input class="input" id="mem-search" placeholder="按姓名 / 账号搜索" oninput="memSearch(this)"></div>
     </div>
-    <div class="tip" style="margin-top:14px;"><span>成员的数据范围与用户全局角色叠加生效，取两者中较窄的范围；添加后立即生效并留痕。</span></div>
+    <div class="table-wrap" style="margin-top:8px;">
+      <table>
+        <thead><tr><th class="col-check"><input type="checkbox" id="mem-all" onchange="memToggleAll(this)"></th><th>用户</th><th>账号</th><th>全局角色</th><th>所属部门</th></tr></thead>
+        <tbody id="mem-pool-tb"></tbody>
+      </table>
+    </div>
+
+    <div class="mem-step" style="margin-top:18px;"><span class="n">2</span>配置数据范围 <span class="qm" title="数据范围决定成员在本项目内能看哪些数据；能做什么操作由全局角色决定，两者互不叠加。">?</span> <span class="sub" id="mem-sel-n">未选择成员</span></div>
+    <div class="mem-batch">
+      <span class="lb">批量设为</span>
+      <select class="select" id="mem-batch-sel"><option>全部数据</option><option>种子数据 + 合成数据</option><option>合成数据</option><option>质检数据</option><option>已发布数据集</option></select>
+      <button class="btn btn-sm" onclick="memApplyBatch()">应用到已选</button>
+      <span class="lb" style="color:var(--text-3);">也可在下表逐人单独调整</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>用户</th><th>账号</th><th>全局角色</th><th>数据范围</th></tr></thead>
+        <tbody id="mem-scope-tb"></tbody>
+      </table>
+    </div>
+    <div id="mem-empty" class="mem-empty">先在上方勾选用户，再为其配置数据范围</div>
+    <div class="tip" style="margin-top:14px;"><span>全局角色由用户账号决定，此处只读展示，不在项目内配置；本项目只设置每人的数据范围。添加后立即生效并留痕。</span></div>
   </div>
-  <div class="drawer-foot"><button class="btn" onclick="closeAllDrawers()">取消</button><button class="btn btn-primary" onclick="closeAllDrawers()">确认添加（1 人）</button></div>
+  <div class="drawer-foot"><button class="btn" onclick="closeAllDrawers()">取消</button><button class="btn btn-primary" id="mem-ok-btn" onclick="memConfirm()">确认添加（0 人）</button></div>
+</div>
+
+<div class="drawer" id="d-proj-mem-edit">
+  <div class="drawer-head"><span class="drawer-title">编辑成员 · 数据范围</span><button class="close-x" onclick="closeAllDrawers()">×</button></div>
+  <div class="drawer-body">
+    <div class="form-grid">
+      <div class="form-item"><span class="form-label">成员</span><div style="padding:6px 0;font-size:13px;color:var(--text);" id="mem-e-name">—</div></div>
+      <div class="form-item"><span class="form-label">账号</span><div style="padding:6px 0;font-size:13px;color:var(--text);" id="mem-e-acct">—</div></div>
+      <div class="form-item"><span class="form-label">全局角色</span><div style="padding:6px 0;font-size:13px;color:var(--text);" id="mem-e-role">—</div></div>
+      <div class="form-item full"><span class="form-label">数据范围 <span class="req">*</span></span><select class="select" id="mem-e-scope" style="width:100%;"></select></div>
+    </div>
+    <div class="tip" style="margin-top:14px;"><span>全局角色由用户账号决定，此处只读展示；编辑仅调整该成员在本项目内可见的数据范围，保存后立即生效并留痕。</span></div>
+  </div>
+  <div class="drawer-foot"><button class="btn" onclick="closeAllDrawers()">取消</button><button class="btn btn-primary" onclick="closeAllDrawers();tip('成员数据范围已保存')">保存</button></div>
 </div>
 
 <div class="drawer" id="d-proj-archive">
@@ -1198,33 +1259,35 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
   <div class="drawer-foot"><button class="btn" onclick="closeAllDrawers()">取消</button><button class="btn btn-primary" onclick="closeAllDrawers()">确认归档</button></div>
 </div>
 
-<div id="toast"></div>
-
-<div class="drawer" id="d-msg-sub">
-  <div class="drawer-head"><span class="drawer-title">消息订阅设置</span><button class="close-x" onclick="closeAllDrawers()">×</button></div>
+<div class="drawer" id="d-alert-add">
+  <div class="drawer-head"><span class="drawer-title" id="al-drawer-title">新建告警策略</span><button class="close-x" onclick="closeAllDrawers()">×</button></div>
   <div class="drawer-body">
-    <div class="tip"><span>设置仅对当前账号生效；系统公告为必收项，不可关闭。</span></div>
-    <div class="section-title" style="margin-top:14px;">按分类选择接收渠道</div>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>分类</th><th>站内信</th><th>邮件</th><th>免打扰时段外</th></tr></thead>
-        <tbody>
-          <tr><td>系统公告</td><td><input type="checkbox" checked disabled></td><td><input type="checkbox" checked disabled></td><td>必收</td></tr>
-          <tr><td>安全告警</td><td><input type="checkbox" checked></td><td><input type="checkbox" checked></td><td><input type="checkbox" checked></td></tr>
-          <tr><td>任务通知</td><td><input type="checkbox" checked></td><td><input type="checkbox"></td><td><input type="checkbox"></td></tr>
-          <tr><td>权限变更</td><td><input type="checkbox" checked></td><td><input type="checkbox" checked></td><td><input type="checkbox"></td></tr>
-          <tr><td>质检提醒</td><td><input type="checkbox" checked></td><td><input type="checkbox"></td><td><input type="checkbox"></td></tr>
-        </tbody>
-      </table>
+    <div class="form-grid">
+      <div class="form-item full"><span class="form-label">检测事项 <span class="req">*</span></span><select class="select" id="al-item" style="width:100%;" onchange="alItemChange()"></select><div class="form-hint" id="al-item-meta" style="margin-top:6px;">—</div></div>
+      <div class="form-item full">
+        <span class="form-label">判定参数</span>
+        <div id="al-param-state" style="display:none;font-size:12px;"><span class="form-hint">该事项按对象终态判定，无需配置判定参数。</span></div>
+        <div id="al-param-thr" style="display:none;">
+          <div class="grid2">
+            <div><span class="form-hint">时间窗口（分钟）</span><input class="input" id="al-p-win" value="5" style="width:100%;"></div>
+            <div><span class="form-hint">比较符</span><select class="select" id="al-p-op" style="width:100%;"><option>&gt;</option><option>&gt;=</option><option>&lt;</option><option>&lt;=</option></select></div>
+            <div><span class="form-hint">阈值</span><input class="input" id="al-p-val" value="50" style="width:100%;"></div>
+            <div><span class="form-hint">连续次数</span><input class="input" id="al-p-times" value="1" style="width:100%;"></div>
+          </div>
+          <div class="form-hint" id="al-p-metric" style="margin-top:6px;"></div>
+        </div>
+      </div>
+      <div class="form-item"><span class="form-label">告警级别 <span class="req">*</span></span><select class="select" id="al-level" style="width:100%;"><option>紧急</option><option>重要</option><option>提示</option></select></div>
+      <div class="form-item"><span class="form-label">适用范围</span><div id="al-scope-global" class="form-hint" style="display:none;padding:6px 0;">系统全局 · 由管理员配置，对所有项目生效</div><select class="select" id="al-scope" style="width:100%;display:none;"><option>全部项目</option><option>指定项目</option></select></div>
+      <div class="form-item full"><span class="form-label">抑制与去重</span><div class="grid2"><div><input class="input" id="al-quiet" type="number" value="30" min="0" style="width:100%;"><span class="form-hint">同一对象 N 分钟内合并为一条</span></div><div><span class="form-hint">连续触发按首次触发时间合并，避免重复派发。</span></div></div></div>
+      <div class="form-item full"><span class="form-label">启用</span><div class="checkbox-row"><label><input type="checkbox" id="al-on" checked> 保存后立即启用</label></div></div>
     </div>
-    <div class="form-item full" style="margin-top:14px;">
-      <span class="form-label">接收邮箱</span>
-      <input class="input" value="li.gong@company.com">
-      <span class="form-hint">未绑定邮箱时，邮件渠道自动降级为站内信</span>
-    </div>
+    <div class="tip" style="margin-top:14px;"><span>系统操作类由管理员配置、全局生效；项目类策略全局统一，各项目是否启用及不触发的事项在项目管理中配置。</span></div>
   </div>
-  <div class="drawer-foot"><button class="btn" onclick="closeAllDrawers()">取消</button><button class="btn btn-primary" onclick="closeAllDrawers()">保存</button></div>
+  <div class="drawer-foot"><button class="btn" onclick="closeAllDrawers()">取消</button><button class="btn btn-primary" onclick="alSavePolicy()">保存</button></div>
 </div>
+
+<div id="toast"></div>
 
 <div class="drawer" id="d-msg-detail">
   <div class="drawer-head"><span class="drawer-title">消息详情</span><button class="close-x" onclick="closeAllDrawers()">×</button></div>
@@ -1238,7 +1301,7 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
     <div class="section-title" style="margin-top:14px;">消息内容</div>
     <div class="card card-pad">检测到账号 zhao.gong 在 10:18–10:22 期间连续 3 次访问项目「高速匝道评测集」下未授权的数据集，已记录并阻断。请确认是否为正常业务诉求。</div>
     <div class="section-title" style="margin-top:14px;">处理建议</div>
-    <div class="tip"><span>可在「安全管理 / 审计日志」中查看完整越权记录；如为正常诉求，请为该用户补充数据范围规则。</span></div>
+    <div class="tip"><span>可在「日志与审计 / 审计记录」中查看完整越权记录；如为正常诉求，请在项目成员中为该用户调整数据范围。</span></div>
   </div>
   <div class="drawer-foot"><button class="btn" onclick="closeAllDrawers()">关闭</button><button class="btn btn-primary" onclick="closeAllDrawers()">直达关联对象</button></div>
 </div>
@@ -1247,7 +1310,7 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
   <div class="drawer-head"><span class="drawer-title">我的权限 · 李工</span><button class="close-x" onclick="closeAllDrawers()">×</button></div>
   <div class="drawer-body">
     <div class="section-title">角色</div>
-    <div class="tags" style="margin-bottom:14px;"><span class="tag">数据管理员</span><span class="tag">项目负责人（雨天场景数据生产）</span></div>
+    <div class="tags" style="margin-bottom:14px;"><span class="tag">工程师</span><span class="tag">项目负责人（雨天场景数据生产）</span></div>
     <div class="section-title">功能权限</div>
     <div class="table-wrap" style="margin-bottom:14px;">
       <table>
@@ -1256,7 +1319,7 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
           <tr><td>数据接入</td><td>上传 / 拉取 / 下载</td><td>角色</td></tr>
           <tr><td>数据处理</td><td>清洗 / 解析</td><td>角色</td></tr>
           <tr><td>数据集管理</td><td>创建 / 编辑 / 导出</td><td>角色</td></tr>
-          <tr><td>数据删除</td><td>仅本项目内</td><td>项目内角色</td></tr>
+          <tr><td>数据删除</td><td>仅限本项目</td><td>角色</td></tr>
           <tr><td>系统配置</td><td>只读</td><td>角色</td></tr>
         </tbody>
       </table>
@@ -1278,28 +1341,16 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
 </div>
 
 
-<div class="drawer" id="d-api-case">
-  <div class="drawer-head"><span class="drawer-title">新建测试用例</span><button class="close-x" onclick="closeAllDrawers()">×</button></div>
-  <div class="drawer-body">
-    <div class="form-grid">
-      <div class="form-item full"><span class="form-label">用例名称 <span class="req">*</span></span><input class="input" placeholder="例如：创建任务-参数缺失"></div>
-      <div class="form-item"><span class="form-label">接口 <span class="req">*</span></span><select class="select" style="width:100%;"><option>/api/v1/tasks</option><option>/api/v1/tasks/{id}</option><option>/api/v1/export</option><option>/api/v1/qc/callback</option></select></div>
-      <div class="form-item"><span class="form-label">方法 <span class="req">*</span></span><select class="select" style="width:100%;"><option>POST</option><option>GET</option><option>PUT</option><option>DELETE</option></select></div>
-      <div class="form-item full"><span class="form-label">请求头</span><input class="input" value="Authorization: Bearer ${token}"></div>
-      <div class="form-item full"><span class="form-label">请求体</span><input class="input" placeholder="JSON 格式，支持变量引用"></div>
-      <div class="form-item full">
-        <span class="form-label">断言项 <span class="req">*</span></span>
-        <div class="checkbox-row">
-          <label><input type="checkbox" checked> 状态码 200</label>
-          <label><input type="checkbox" checked> 关键字段非空</label>
-          <label><input type="checkbox"> 响应耗时 &lt; 3 s</label>
-          <label><input type="checkbox"> 错误码匹配</label>
-        </div>
-      </div>
-      <div class="form-item full"><span class="form-label">预期响应</span><input class="input" placeholder="留空则仅校验断言项"></div>
-    </div>
-  </div>
-  <div class="drawer-foot"><button class="btn" onclick="closeAllDrawers()">取消</button><button class="btn" onclick="closeAllDrawers()">保存并执行</button><button class="btn btn-primary" onclick="closeAllDrawers()">保存</button></div>
+<div class="drawer" id="d-api-detail">
+  <div class="drawer-head"><span class="drawer-title" id="d-api-detail-title">接口详情</span><button class="close-x" onclick="closeAllDrawers()">×</button></div>
+  <div class="drawer-body" id="d-api-detail-body"></div>
+  <div class="drawer-foot"><button class="btn" onclick="closeAllDrawers()">关闭</button></div>
+</div>
+
+<div class="drawer" id="d-api-key">
+  <div class="drawer-head"><span class="drawer-title" id="d-api-key-title">调用 Key</span><button class="close-x" onclick="closeAllDrawers()">×</button></div>
+  <div class="drawer-body" id="d-api-key-body"></div>
+  <div class="drawer-foot"><button class="btn" onclick="closeAllDrawers()">关闭</button></div>
 </div>
 
 <div class="pn collapsed" id="pn">
@@ -1310,10 +1361,10 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
   <div class="pn-body">
     <div class="pn-group">用户服务管理</div>
     <div class="pn-item active" data-page="m1-user">用户管理</div>
-    <div class="pn-item" data-page="m1-perm">权限管理</div>
-    <div class="pn-item" data-page="m1-sec">安全管理</div>
-    <div class="pn-item" data-page="m1-log">日志管理</div>
+    <div class="pn-item" data-page="m1-perm">角色与权限</div>
     <div class="pn-item" data-page="m1-proj">项目管理</div>
+    <div class="pn-item" data-page="m1-log">日志与审计</div>
+    <div class="pn-item" data-page="m1-alert">告警与通知管理</div>
     <div class="pn-item" data-page="m1-msg">消息中心</div>
     <div class="pn-item" data-page="m1-cfg">统一配置管理</div>
     <div class="pn-group">独立页面</div>
@@ -1358,6 +1409,15 @@ document.addEventListener('keydown', function(e){
   }
 });
 
+var groupHeads = document.querySelectorAll('.side-group-head');
+for (var g=0;g<groupHeads.length;g++){
+  groupHeads[g].addEventListener('click', function(){
+    var grp = this.parentNode;
+    grp.classList.toggle('collapsed');
+    var c = grp.querySelector('.caret');
+    if (c){ c.textContent = grp.classList.contains('collapsed') ? '▸' : '▾'; }
+  });
+}
 var sideItems = document.querySelectorAll('.side-item');
 for (var m=0;m<sideItems.length;m++){
   sideItems[m].addEventListener('click', function(){
@@ -1458,20 +1518,486 @@ function closeAllDrawers(){
   for (var i=0;i<drawers.length;i++){ drawers[i].classList.remove('show'); }
   if (mask){ mask.classList.remove('show'); }
 }
-function projShow(){ var p=document.getElementById('proj-panel'); if(p){p.classList.add('show');} }
-function projHide(){ var p=document.getElementById('proj-panel'); if(p){setTimeout(function(){p.classList.remove('show');},140);} }
-function switchProj(el, name){
-  var inp = document.getElementById('proj-cur');
-  if (inp){ inp.value = name; }
-  var items = document.querySelectorAll('#proj-panel .gs-item');
-  for (var i=0;i<items.length;i++){ items[i].classList.remove('active'); }
-  el.classList.add('active');
-  projHide();
-}
-
 document.addEventListener('keydown', function(e){
   if (e.key === 'Escape'){ closeAllDrawers(); }
 });
+
+/* 开放接口：系统预置清单，无注册、停用、删除入口 */
+var API_LIST = [
+  {name:'创建生成任务', path:'/api/v1/tasks', method:'POST', open:true,
+   key:'ak_live_9f3c2b7a4e81d41e', today:1284, total:186420, succ:99.6, cost:128,
+   desc:'按场景与生成配置创建一条生成任务，返回任务 ID。',
+   params:[['sceneId','string','是','场景 ID'],['clipCount','int','是','生成片段数'],['targetDataset','string','是','目标数据集 ID']],
+   req:'{\n  "sceneId": "SC-0047",\n  "clipCount": 120,\n  "targetDataset": "DS-0012"\n}',
+   resp:'{\n  "taskId": "T-20260914-0031",\n  "status": "queued",\n  "createdAt": "2026-09-14 10:02:31"\n}',
+   calls7:[1102,1188,1240,1196,1308,1264,1284]},
+  {name:'查询任务状态', path:'/api/v1/tasks/{id}', method:'GET', open:true,
+   key:'ak_live_3b81c07d5fa2b2c1', today:18642, total:2318605, succ:99.9, cost:24,
+   desc:'按任务 ID 查询执行状态与进度。',
+   params:[['id','string','是','任务 ID（路径参数）']],
+   req:'（GET 请求，无请求体）',
+   resp:'{\n  "taskId": "T-20260914-0031",\n  "status": "running",\n  "progress": 62\n}',
+   calls7:[17220,17864,18102,17990,18446,18310,18642]},
+  {name:'数据导出', path:'/api/v1/export', method:'POST', open:false,
+   key:'', today:0, total:0, succ:0, cost:0,
+   desc:'按目标格式封装合成数据并返回成果包下载地址。',
+   params:[['datasetId','string','是','数据集 ID'],['format','string','是','目标格式']],
+   req:'{\n  "datasetId": "DS-0012",\n  "format": "通用训练包"\n}',
+   resp:'{\n  "packageId": "PKG-20260914-0007",\n  "downloadUrl": "https://obs.wmgen.cn/..."\n}',
+   calls7:[0,0,0,0,0,0,0]},
+  {name:'检验结论回调', path:'/api/v1/qc/callback', method:'POST', open:false,
+   key:'', today:0, total:0, succ:0, cost:0,
+   desc:'接收外部质检系统的检验结论回调。',
+   params:[['taskId','string','是','任务 ID'],['result','string','是','通过 / 不通过']],
+   req:'{\n  "taskId": "T-20260914-0031",\n  "result": "通过"\n}',
+   resp:'{\n  "accepted": true\n}',
+   calls7:[0,0,0,0,0,0,0]}
+];
+var API_NEWKEYS = ['', '', 'ak_live_5d1a8c30f7b24e96', 'ak_live_82e4b91c6a03f7d5'];
+function apiNum(n){ return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+function apiMask(k){ return k ? (k.slice(0,10) + '···' + k.slice(-4)) : '—'; }
+function apiRenderList(){
+  var tb = document.getElementById('api-tbody');
+  if (!tb){ return; }
+  var s = '';
+  for (var i=0;i<API_LIST.length;i++){
+    var a = API_LIST[i];
+    s += '<tr><td>' + a.name + '</td>'
+      + '<td class="clip-id">' + a.path + '</td>'
+      + '<td>' + a.method + '</td>'
+      + '<td>' + (a.open ? '<span class="badge badge-success">已开放</span>' : '<span class="badge badge-gray">未开放</span>') + '</td>'
+      + '<td class="clip-id">' + apiMask(a.key) + '</td>'
+      + '<td class="num">' + apiNum(a.today) + '</td>'
+      + '<td class="num">' + apiNum(a.total) + '</td>'
+      + '<td><div class="ops"><button class="btn-text" onclick="apiDetail(' + i + ')">详情</button>'
+      + (a.open ? '<button class="btn-text" onclick="apiKey(' + i + ',false)">查看 Key</button>'
+                : '<button class="btn-text" onclick="apiKeyGen(' + i + ')">生成 Key</button>')
+      + '</div></td></tr>';
+  }
+  tb.innerHTML = s;
+}
+function apiKeyGen(i){
+  var a = API_LIST[i];
+  a.key = API_NEWKEYS[i] || 'ak_live_0000000000000000';
+  a.open = true;
+  apiRenderList();
+  apiKey(i, true);
+}
+function apiCopy(){
+  var ta = document.createElement('textarea');
+  ta.value = window._apiKeyShown || '';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); tip('Key 已复制'); } catch(e){ tip('请手动复制 Key'); }
+  document.body.removeChild(ta);
+}
+function apiKey(i, justGen){
+  var a = API_LIST[i];
+  var shown = justGen ? a.key : apiMask(a.key);
+  window._apiKeyShown = shown;
+  var h = '<div class="card card-pad" style="margin-bottom:12px;">'
+    + '<div class="section-title">调用 Key</div>'
+    + '<dl class="kv"><dt>所属接口</dt><dd>' + a.name + ' · ' + a.method + ' ' + a.path + '</dd>'
+    + '<dt>开放状态</dt><dd>' + (a.open ? '已开放' : '未开放') + '</dd>'
+    + '<dt>Key</dt><dd class="clip-id" style="word-break:break-all;">' + shown + '</dd></dl>'
+    + '<div style="margin-top:12px;"><button class="btn btn-sm" onclick="apiCopy()">复制 Key</button></div>'
+    + (justGen ? '<div class="tip warn" style="margin-top:12px;margin-bottom:0;"><span>完整 Key 仅在生成时展示一次，请妥善保存。</span></div>' : '')
+    + '</div>'
+    + '<div class="card card-pad">'
+    + '<div class="section-title">调用方式</div>'
+    + '<div class="rule-desc" style="margin-bottom:8px;">在请求头中携带 Key，系统据此鉴权并统计调用次数。</div>'
+    + '<div class="code">curl -X ' + a.method + ' https://api.wmgen.cn' + a.path + ' -H "X-API-Key: ' + shown + '" -H "Content-Type: application/json"</div>'
+    + '</div>';
+  var b = document.getElementById('d-api-key-body');
+  var t = document.getElementById('d-api-key-title');
+  if (b){ b.innerHTML = h; }
+  if (t){ t.textContent = (justGen ? '生成调用 Key' : '调用 Key') + ' · ' + a.name; }
+  openDrawer('d-api-key');
+}
+function apiDetail(i){
+  var a = API_LIST[i];
+  window._apiCur = i;
+  var p = '';
+  for (var j=0;j<a.params.length;j++){
+    var q = a.params[j];
+    p += '<tr><td class="clip-id">' + q[0] + '</td><td>' + q[1] + '</td><td>' + q[2] + '</td><td>' + q[3] + '</td></tr>';
+  }
+  var sum = 0;
+  for (var k=0;k<a.calls7.length;k++){ sum += a.calls7[k]; }
+  var days = ['09-08','09-09','09-10','09-11','09-12','09-13','09-14'];
+  var c7 = '';
+  for (var k=0;k<a.calls7.length;k++){
+    c7 += '<tr><td>' + days[k] + '</td><td class="num">' + apiNum(a.calls7[k]) + '</td></tr>';
+  }
+  var h = '<div class="card card-pad" style="margin-bottom:12px;">'
+    + '<div class="section-title">接口内容</div>'
+    + '<dl class="kv"><dt>接口名称</dt><dd>' + a.name + '</dd>'
+    + '<dt>路径</dt><dd class="clip-id">' + a.path + '</dd>'
+    + '<dt>方法</dt><dd>' + a.method + '</dd>'
+    + '<dt>说明</dt><dd>' + a.desc + '</dd>'
+    + '<dt>鉴权</dt><dd>请求头 X-API-Key</dd>'
+    + '<dt>开放状态</dt><dd>' + (a.open ? '已开放' : '未开放') + '</dd></dl>'
+    + '</div>'
+    + '<div class="card card-pad" style="margin-bottom:12px;">'
+    + '<div class="section-title">请求参数</div>'
+    + '<div class="table-wrap"><table><thead><tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr></thead><tbody>' + p + '</tbody></table></div>'
+    + '</div>'
+    + '<div class="card card-pad" style="margin-bottom:12px;">'
+    + '<div class="section-title">调用与响应示例</div>'
+    + '<div class="rule-desc" style="margin-bottom:6px;">请求示例</div>'
+    + '<div class="code" style="margin-bottom:10px;">' + a.req + '</div>'
+    + '<div class="rule-desc" style="margin-bottom:6px;">响应示例 · 200 OK</div>'
+    + '<div class="code">' + a.resp + '</div>'
+    + '</div>'
+    + '<div class="card card-pad" style="margin-bottom:12px;">'
+    + '<div class="section-title">调用监控</div>'
+    + '<div class="table-wrap" style="margin-bottom:10px;"><table><thead><tr><th>今日调用</th><th>近 7 日</th><th>累计调用</th><th>成功率</th><th>平均耗时</th></tr></thead>'
+    + '<tbody><tr><td class="num">' + apiNum(a.today) + '</td><td class="num" id="api-sum7">' + apiNum(sum) + '</td><td class="num">' + apiNum(a.total) + '</td><td>' + (a.total ? a.succ.toFixed(1) + '%' : '—') + '</td><td>' + (a.total ? a.cost + ' ms' : '—') + '</td></tr></tbody></table></div>'
+    + '<div class="section-title" style="font-size:12px;">近 7 日调用明细</div>'
+    + '<div class="table-wrap"><table><thead><tr><th>日期</th><th>调用次数</th></tr></thead><tbody id="api-calls7">' + c7 + '</tbody></table></div>'
+    + '</div>'
+    + '<div class="card card-pad">'
+    + '<div class="section-title">接口测试 <span class="sub">填好参数后发送一次请求</span></div>'
+    + '<div class="form-item full" style="margin-bottom:10px;"><span class="form-label">请求体</span>'
+    + '<textarea id="api-test-req" class="input" style="width:100%;min-height:80px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;">' + a.req + '</textarea></div>'
+    + '<button class="btn btn-sm btn-primary" onclick="apiTest()">发送请求</button>'
+    + '<div id="api-test-resp" style="display:none;margin-top:10px;">'
+    + '<div class="form-label" style="margin-bottom:5px;">响应 · 200 OK · ' + (a.cost || 86) + ' ms</div>'
+    + '<div class="code" id="api-test-resp-code"></div></div>'
+    + '</div>';
+  var b = document.getElementById('d-api-detail-body');
+  var t = document.getElementById('d-api-detail-title');
+  if (b){ b.innerHTML = h; }
+  if (t){ t.textContent = '接口详情 · ' + a.name; }
+  openDrawer('d-api-detail');
+}
+function apiTest(){
+  var i = window._apiCur || 0;
+  var a = API_LIST[i];
+  var box = document.getElementById('api-test-resp');
+  var code = document.getElementById('api-test-resp-code');
+  if (code){ code.textContent = a.resp; }
+  if (box){ box.style.display = 'block'; }
+  tip('请求已发送 · 200 OK');
+}
+apiRenderList();
+
+/* ==== 项目成员：候选池数据驱动 + 逐人数据范围配置 ==== */
+var MEM_SCOPES = ["全部数据", "种子数据 + 合成数据", "合成数据", "质检数据", "已发布数据集"];
+var MEM_POOL = [
+  {n:"赵工", a:"zhao.gong",  r:"工程师", d:"算法研发部"},
+  {n:"钱工", a:"qian.gong",  r:"标注员", d:"数据运营部"},
+  {n:"孙工", a:"sun.gong",   r:"标注员", d:"数据平台部"},
+  {n:"周工", a:"zhou.gong",  r:"工程师", d:"算法研发部"},
+  {n:"吴工", a:"wu.gong",    r:"访客",   d:"数据运营部"},
+  {n:"郑工", a:"zheng.gong", r:"标注员", d:"数据平台部"}
+];
+var MEM_CHECKED = {};   /* a -> true */
+var MEM_SCOPE = {};     /* a -> 数据范围 */
+var MEM_KW = "";
+function memRoleBadge(r){
+  var cls = (r === "工程师") ? "badge-purple" : "badge-gray";
+  return '<span class="badge ' + cls + '">' + r + "</span>";
+}
+function memOptHtml(cur){
+  var s = "";
+  for (var i=0;i<MEM_SCOPES.length;i++){
+    s += "<option" + (MEM_SCOPES[i] === cur ? " selected" : "") + ">" + MEM_SCOPES[i] + "</option>";
+  }
+  return s;
+}
+function memRenderPool(){
+  var tb = document.getElementById("mem-pool-tb"); if (!tb){ return; }
+  var s = "";
+  for (var i=0;i<MEM_POOL.length;i++){
+    var m = MEM_POOL[i];
+    if (MEM_KW && m.n.indexOf(MEM_KW) < 0 && m.a.indexOf(MEM_KW) < 0){ continue; }
+    var ck = MEM_CHECKED[m.a] ? " checked" : "";
+    s += '<tr><td class="col-check"><input type="checkbox" class="mem-chk" data-a="' + m.a + '"' + ck + ' onchange="memCheck(this)"></td>'
+      + "<td>" + m.n + '</td><td class="clip-id">' + m.a + "</td><td>" + memRoleBadge(m.r) + "</td><td>" + m.d + "</td></tr>";
+  }
+  if (!s){ s = '<tr><td colspan="5" style="text-align:center;color:var(--text-3);padding:16px;">无匹配用户</td></tr>'; }
+  tb.innerHTML = s;
+  var all = document.getElementById("mem-all");
+  if (all){
+    var boxes = tb.querySelectorAll(".mem-chk"), c = 0;
+    for (var j=0;j<boxes.length;j++){ if (boxes[j].checked){ c++; } }
+    all.checked = (boxes.length > 0 && c === boxes.length);
+  }
+}
+function memCheck(el){
+  var a = el.getAttribute("data-a");
+  if (el.checked){ MEM_CHECKED[a] = true; if (!MEM_SCOPE[a]){ MEM_SCOPE[a] = MEM_SCOPES[0]; } }
+  else { delete MEM_CHECKED[a]; delete MEM_SCOPE[a]; }
+  memRenderScopes();
+}
+function memToggleAll(el){
+  var boxes = document.querySelectorAll("#mem-pool-tb .mem-chk");
+  for (var i=0;i<boxes.length;i++){ boxes[i].checked = el.checked; memCheck(boxes[i]); }
+}
+function memRenderScopes(){
+  var tb = document.getElementById("mem-scope-tb"); if (!tb){ return; }
+  var s = "", n = 0;
+  for (var i=0;i<MEM_POOL.length;i++){
+    var m = MEM_POOL[i]; if (!MEM_CHECKED[m.a]){ continue; }
+    n++;
+    s += "<tr><td>" + m.n + '</td><td class="clip-id">' + m.a + "</td><td>" + memRoleBadge(m.r) + "</td>"
+      + '<td><select class="select mem-scope" data-a="' + m.a + '" onchange="memSetScope(this)">' + memOptHtml(MEM_SCOPE[m.a]) + "</select></td></tr>";
+  }
+  tb.innerHTML = s;
+  var empty = document.getElementById("mem-empty");
+  if (empty){ empty.style.display = n ? "none" : "block"; }
+  var sel = document.getElementById("mem-sel-n");
+  if (sel){ sel.textContent = n ? ("已选 " + n + " 人") : "未选择成员"; }
+  var ok = document.getElementById("mem-ok-btn");
+  if (ok){ ok.textContent = "确认添加（" + n + " 人）"; }
+}
+function memSetScope(el){ MEM_SCOPE[el.getAttribute("data-a")] = el.value; }
+function memApplyBatch(){
+  var v = document.getElementById("mem-batch-sel").value, n = 0;
+  for (var a in MEM_CHECKED){ if (MEM_CHECKED[a]){ MEM_SCOPE[a] = v; n++; } }
+  memRenderScopes();
+  tip(n ? ("已将 " + n + " 人统一设为「" + v + "」，可再逐人调整") : "请先勾选成员");
+}
+function memSearch(el){ MEM_KW = (el.value || "").replace(/^\s+|\s+$/g, ""); memRenderPool(); }
+function memConfirm(){
+  var n = 0; for (var a in MEM_CHECKED){ if (MEM_CHECKED[a]){ n++; } }
+  if (!n){ tip("请先勾选成员"); return; }
+  closeAllDrawers();
+  tip("已添加 " + n + " 名成员，数据范围已生效并留痕");
+}
+/* 编辑单个成员：回填并只改数据范围（与「编辑」对齐，不再是新增人员弹窗） */
+function memEdit(n, a, r, scope){
+  document.getElementById("mem-e-name").textContent = n;
+  document.getElementById("mem-e-acct").textContent = a;
+  document.getElementById("mem-e-role").textContent = r;
+  document.getElementById("mem-e-scope").innerHTML = memOptHtml(scope);
+  openDrawer("d-proj-mem-edit");
+}
+memRenderPool();
+memRenderScopes();
+
+/* 告警策略：检测事项系统预置；策略全局统一；项目侧只配置启用、不触发事项、通知范围、免打扰 */
+var ALERT_ITEMS = [
+  {name:'接入任务终态失败',       cat:'项目类',     seg:'数据接入',   type:'state',     level:'重要', metric:'接入任务状态'},
+  {name:'流水线节点停留超时',     cat:'项目类',     seg:'数据接入',   type:'threshold', level:'重要', metric:'节点停留时长（分钟）'},
+  {name:'完整性校验缺失数超限',   cat:'项目类',     seg:'数据接入',   type:'threshold', level:'提示', metric:'缺失文件数'},
+  {name:'接入批次排队超时',       cat:'项目类',     seg:'数据接入',   type:'threshold', level:'提示', metric:'排队时长（分钟）'},
+  {name:'清洗过滤率超阈值',       cat:'项目类',     seg:'数据处理',   type:'threshold', level:'重要', metric:'过滤条数 / 输入总量（%）'},
+  {name:'结构化解析失败数超限',   cat:'项目类',     seg:'数据处理',   type:'threshold', level:'重要', metric:'解析失败数'},
+  {name:'异常归档增量突增',       cat:'项目类',     seg:'数据处理',   type:'threshold', level:'提示', metric:'归档增量条数'},
+  {name:'生成任务终态失败',       cat:'项目类',     seg:'生成与泛化', type:'state',     level:'紧急', metric:'任务状态'},
+  {name:'任务运行时长超参考值',   cat:'项目类',     seg:'生成与泛化', type:'threshold', level:'重要', metric:'运行时长（分钟）'},
+  {name:'任务排队未调度超时',     cat:'项目类',     seg:'生成与泛化', type:'threshold', level:'提示', metric:'排队时长（分钟）'},
+  {name:'模型调用并发达配额阈值', cat:'项目类',     seg:'生成与泛化', type:'threshold', level:'提示', metric:'并发路数'},
+  {name:'质检不通过率超限',       cat:'项目类',     seg:'标注与质检', type:'threshold', level:'重要', metric:'不通过率（%）'},
+  {name:'封装失败或执行超时',     cat:'项目类',     seg:'导出与分发', type:'state',     level:'重要', metric:'导出执行进度'},
+  {name:'存储容量水位超限',       cat:'项目类',     seg:'数据资产',   type:'threshold', level:'提示', metric:'已用容量 / 参考值（%）'},
+  {name:'ERROR 日志突增',         cat:'系统操作类', seg:'日志与运行', type:'threshold', level:'紧急', metric:'ERROR 条数'},
+  {name:'日志采集延迟',           cat:'系统操作类', seg:'日志与运行', type:'threshold', level:'重要', metric:'采集延迟（分钟）'},
+  {name:'越权访问',               cat:'系统操作类', seg:'安全',       type:'threshold', level:'紧急', metric:'越权次数'},
+  {name:'非常用地或 IP 登录',     cat:'系统操作类', seg:'安全',       type:'state',     level:'重要', metric:'登录日志'},
+  {name:'连续登录失败',           cat:'系统操作类', seg:'安全',       type:'threshold', level:'重要', metric:'失败次数'},
+  {name:'敏感操作审计命中',       cat:'系统操作类', seg:'安全',       type:'state',     level:'重要', metric:'审计记录'},
+  {name:'开放接口鉴权失败突增',   cat:'系统操作类', seg:'安全',       type:'threshold', level:'紧急', metric:'鉴权失败数'},
+  {name:'接口调用量异常',         cat:'系统操作类', seg:'安全',       type:'threshold', level:'提示', metric:'调用次数环比（%）'}
+];
+var ALERT_POLICIES = [
+  {item:0,  level:'重要', params:{win:'',  op:'',   val:'',   times:''}, quiet:30, on:true, scope:'全部项目'},
+  {item:7,  level:'紧急', params:{win:'',  op:'',   val:'',   times:''}, quiet:30, on:true, scope:'全部项目'},
+  {item:8,  level:'重要', params:{win:'',  op:'>',  val:'120',times:''}, quiet:30, on:true, scope:'全部项目'},
+  {item:4,  level:'重要', params:{win:'30',op:'>',  val:'10', times:'2'},quiet:30, on:true, scope:'全部项目'},
+  {item:13, level:'提示', params:{win:'',  op:'>',  val:'80', times:''}, quiet:60, on:true, scope:'全部项目'},
+  {item:14, level:'紧急', params:{win:'5', op:'>',  val:'50', times:''}, quiet:10, on:true, scope:'系统全局'},
+  {item:16, level:'紧急', params:{win:'5', op:'>=', val:'3',  times:''}, quiet:10, on:true, scope:'系统全局'},
+  {item:20, level:'紧急', params:{win:'10',op:'>',  val:'20', times:''}, quiet:10, on:true, scope:'系统全局'}
+];
+var PROJ_ALERT = {on:true, off:[13], scope:'项目负责人', quiet:'22:00 – 08:00'};
+var ALERT_EDIT = -1;
+
+function alLevelBadge(l){
+  var c = l === '紧急' ? 'badge-danger' : (l === '重要' ? 'badge-warning' : 'badge-gray');
+  return '<span class="badge ' + c + '">' + l + '</span>';
+}
+function alParamText(p){
+  var it = ALERT_ITEMS[p.item];
+  if (it.type === 'state'){ return '终态判定 · 无需参数'; }
+  var unit = '';
+  var m = it.metric.match(/[（(]([^）)]+)[）)]/);
+  if (m && m[1].indexOf('/') < 0){ unit = m[1]; }
+  var s = (p.params.win ? p.params.win + ' 分钟内 ' : '') + (p.params.op || '') + ' ' + (p.params.val || '—') + unit;
+  if (p.params.times && p.params.times !== '1'){ s += '，连续 ' + p.params.times + ' 次'; }
+  return s;
+}
+function alRenderPolicies(){
+  var fc = document.getElementById('al-f-cat'), fs = document.getElementById('al-f-seg'), fo = document.getElementById('al-f-on');
+  var cat = fc ? fc.value : '全部', seg = fs ? fs.value : '全部', on = fo ? fo.value : '全部';
+  var h = '', n = 0, onn = 0;
+  for (var i=0;i<ALERT_POLICIES.length;i++){
+    var p = ALERT_POLICIES[i], it = ALERT_ITEMS[p.item];
+    if (p.on){ onn++; }
+    if (cat !== '全部' && it.cat !== cat){ continue; }
+    if (seg !== '全部' && it.seg !== seg){ continue; }
+    if (on === '启用' && !p.on){ continue; }
+    if (on === '停用' && p.on){ continue; }
+    n++;
+    h += '<tr><td><b>' + it.name + '</b></td><td>' + it.cat + '</td><td>' + it.seg + '</td>'
+      + '<td>' + alParamText(p) + '</td><td>' + alLevelBadge(p.level) + '</td>'
+      + '<td class="num">' + p.quiet + ' 分钟</td>'
+      + '<td>' + (p.on ? '<span class="badge badge-success">启用</span>' : '<span class="badge badge-gray">停用</span>') + '</td>'
+      + '<td><div class="ops"><button class="btn-text" onclick="alEditPolicy(' + i + ')">编辑</button>'
+      + '<button class="btn-text gray" onclick="alTogglePolicy(' + i + ')">' + (p.on ? '停用' : '启用') + '</button></div></td></tr>';
+  }
+  var tb = document.getElementById('al-policy-tb');
+  if (tb){ tb.innerHTML = h; }
+  var cnt = document.getElementById('al-policy-cnt');
+  if (cnt){ cnt.textContent = '共 ' + n + ' 条'; }
+  var st = document.getElementById('al-stat-on');
+  if (st){ st.textContent = onn; }
+}
+function alFilterReset(){
+  var ids = ['al-f-cat','al-f-seg','al-f-on'];
+  for (var i=0;i<ids.length;i++){ var e = document.getElementById(ids[i]); if (e){ e.selectedIndex = 0; } }
+  alRenderPolicies();
+}
+function alTogglePolicy(i){
+  ALERT_POLICIES[i].on = !ALERT_POLICIES[i].on;
+  alRenderPolicies();
+  alRenderProjItems();
+  tip(ALERT_POLICIES[i].on ? '策略已启用' : '策略已停用');
+}
+function alItemOptions(){
+  var h = '', last = '';
+  for (var i=0;i<ALERT_ITEMS.length;i++){
+    var it = ALERT_ITEMS[i];
+    if (it.cat !== last){ if (last){ h += '</optgroup>'; } h += '<optgroup label="' + it.cat + '">'; last = it.cat; }
+    h += '<option value="' + i + '">' + it.name + '</option>';
+  }
+  if (last){ h += '</optgroup>'; }
+  return h;
+}
+function alItemChange(){
+  var sel = document.getElementById('al-item');
+  if (!sel){ return; }
+  var it = ALERT_ITEMS[Number(sel.value)] || ALERT_ITEMS[0];
+  var meta = document.getElementById('al-item-meta');
+  if (meta){ meta.textContent = it.cat + ' · ' + it.seg + ' · 指标：' + it.metric + ' · ' + (it.type === 'state' ? '状态型' : '阈值型'); }
+  var st = document.getElementById('al-param-state'), th = document.getElementById('al-param-thr');
+  if (it.type === 'state'){ if (st){ st.style.display = ''; } if (th){ th.style.display = 'none'; } }
+  else { if (st){ st.style.display = 'none'; } if (th){ th.style.display = ''; } }
+  var me = document.getElementById('al-p-metric');
+  if (me){ me.textContent = '阈值指标：' + it.metric; }
+  var sg = document.getElementById('al-scope-global'), sc = document.getElementById('al-scope');
+  if (it.cat === '系统操作类'){ if (sg){ sg.style.display = ''; } if (sc){ sc.style.display = 'none'; } }
+  else { if (sg){ sg.style.display = 'none'; } if (sc){ sc.style.display = ''; } }
+  var lv = document.getElementById('al-level');
+  if (lv){ lv.value = it.level; }
+}
+function alNewPolicy(){
+  ALERT_EDIT = -1;
+  var t = document.getElementById('al-drawer-title'); if (t){ t.textContent = '新建告警策略'; }
+  var sel = document.getElementById('al-item'); if (sel){ sel.innerHTML = alItemOptions(); sel.selectedIndex = 0; }
+  var q = document.getElementById('al-quiet'); if (q){ q.value = 30; }
+  var on = document.getElementById('al-on'); if (on){ on.checked = true; }
+  alItemChange();
+  openDrawer('d-alert-add');
+}
+function alEditPolicy(i){
+  ALERT_EDIT = i;
+  var p = ALERT_POLICIES[i], it = ALERT_ITEMS[p.item];
+  var t = document.getElementById('al-drawer-title'); if (t){ t.textContent = '编辑告警策略 · ' + it.name; }
+  var sel = document.getElementById('al-item'); if (sel){ sel.innerHTML = alItemOptions(); sel.value = String(p.item); }
+  alItemChange();
+  if (it.type !== 'state'){
+    var w = document.getElementById('al-p-win'); if (w){ w.value = p.params.win || 5; }
+    var o = document.getElementById('al-p-op'); if (o){ o.value = p.params.op || '>'; }
+    var v = document.getElementById('al-p-val'); if (v){ v.value = p.params.val || 50; }
+    var ts = document.getElementById('al-p-times'); if (ts){ ts.value = p.params.times || 1; }
+  }
+  var lv = document.getElementById('al-level'); if (lv){ lv.value = p.level; }
+  var q = document.getElementById('al-quiet'); if (q){ q.value = p.quiet; }
+  var on = document.getElementById('al-on'); if (on){ on.checked = p.on; }
+  var sc = document.getElementById('al-scope'); if (sc && it.cat !== '系统操作类'){ sc.value = p.scope; }
+  openDrawer('d-alert-add');
+}
+function alSavePolicy(){
+  var sel = document.getElementById('al-item');
+  var idx = Number(sel ? sel.value : 0), it = ALERT_ITEMS[idx];
+  var lv = document.getElementById('al-level');
+  var q = document.getElementById('al-quiet');
+  var on = document.getElementById('al-on');
+  var params = {win:'', op:'', val:'', times:''};
+  if (it.type !== 'state'){
+    var w = document.getElementById('al-p-win'), o = document.getElementById('al-p-op'), v = document.getElementById('al-p-val'), ts = document.getElementById('al-p-times');
+    params = {win:w?w.value:'', op:o?o.value:'', val:v?v.value:'', times:ts?ts.value:''};
+  }
+  var sc = document.getElementById('al-scope');
+  var rec = {item:idx, level:lv?lv.value:it.level, params:params, quiet:Number(q?q.value:30), on:on?on.checked:true,
+             scope:it.cat === '系统操作类' ? '系统全局' : (sc ? sc.value : '全部项目')};
+  if (ALERT_EDIT >= 0){ ALERT_POLICIES[ALERT_EDIT] = rec; } else { ALERT_POLICIES.push(rec); }
+  alRenderPolicies();
+  alRenderProjItems();
+  closeAllDrawers();
+  tip(ALERT_EDIT >= 0 ? '策略已更新' : '策略已创建：' + it.name);
+  ALERT_EDIT = -1;
+}
+function alProjToggle(){
+  var c = document.getElementById('pj-alert-on'), box = document.getElementById('pj-alert-cfg');
+  PROJ_ALERT.on = !!(c && c.checked);
+  if (box){ box.style.display = PROJ_ALERT.on ? '' : 'none'; }
+}
+function alRenderProjItems(){
+  var h = '';
+  for (var i=0;i<ALERT_POLICIES.length;i++){
+    var p = ALERT_POLICIES[i], it = ALERT_ITEMS[p.item];
+    if (it.cat !== '项目类' || !p.on){ continue; }
+    var off = PROJ_ALERT.off.indexOf(p.item) >= 0;
+    h += '<tr><td>' + it.name + '</td><td>' + it.seg + '</td><td>' + alLevelBadge(p.level) + '</td>'
+      + '<td><label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;">'
+      + '<input type="checkbox" class="pj-alert-chk" data-item="' + p.item + '"' + (off ? '' : ' checked') + ' onchange="alProjItemChange(this)">'
+      + ' <span class="pj-alert-lb">' + (off ? '不触发' : '触发') + '</span></label></td></tr>';
+  }
+  var tb = document.getElementById('pj-alert-tb');
+  if (tb){ tb.innerHTML = h; }
+  alRenderNewProjItems();
+}
+function alProjItemChange(el){
+  var v = Number(el.getAttribute('data-item')), k = PROJ_ALERT.off.indexOf(v);
+  if (!el.checked && k < 0){ PROJ_ALERT.off.push(v); }
+  if (el.checked && k >= 0){ PROJ_ALERT.off.splice(k,1); }
+  var s = el.parentNode.querySelector('.pj-alert-lb');
+  if (s){ s.textContent = el.checked ? '触发' : '不触发'; }
+}
+function alNewProjToggle(){
+  var c = document.getElementById('proj-new-alert-on'), box = document.getElementById('proj-new-alert-cfg');
+  if (box){ box.style.display = (c && c.checked) ? '' : 'none'; }
+}
+function alRenderNewProjItems(){
+  var box = document.getElementById('proj-new-alert-items');
+  if (!box){ return; }
+  var h = '';
+  for (var i=0;i<ALERT_POLICIES.length;i++){
+    var p = ALERT_POLICIES[i], it = ALERT_ITEMS[p.item];
+    if (it.cat !== '项目类' || !p.on){ continue; }
+    h += '<label style="display:inline-flex;align-items:center;gap:5px;margin-right:14px;font-size:12px;cursor:pointer;">'
+      + '<input type="checkbox" class="np-alert-chk"> ' + it.name + '</label>';
+  }
+  box.innerHTML = h;
+}
+function alSaveProjCfg(){
+  var s = document.getElementById('pj-alert-scope'), q = document.getElementById('pj-alert-quiet');
+  PROJ_ALERT.scope = s ? s.value : PROJ_ALERT.scope;
+  PROJ_ALERT.quiet = q ? q.value : PROJ_ALERT.quiet;
+  tip('项目告警配置已保存' + (PROJ_ALERT.on ? '' : '（当前未启用，不产生项目类告警）'));
+}
+function alNewProjSave(){
+  var c = document.getElementById('proj-new-alert-on');
+  closeAllDrawers();
+  tip(c && c.checked ? '项目已创建，项目类告警已启用' : '项目已创建，未启用项目类告警');
+}
+alRenderPolicies();
+alRenderProjItems();
+alProjToggle();
 
 var TOPMAP = {
   '用户服务管理':'M1用户服务管理_原型.html',

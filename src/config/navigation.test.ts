@@ -42,11 +42,14 @@ describe('navigation', () => {
 
   it('子路由匹配到所属页面', () => {
     expect(matchLeaf('/data-gen/tasks/GEN-1')?.node.to).toBe('/data-gen/tasks')
+    expect(matchLeaf('/scene-editor')?.node.to).toBe('/scene-editor')
+    expect(matchLeaf('/scene-editor/draft')?.node.to).toBe('/scene-editor')
     expect(matchLeaf('/unknown')).toBeUndefined()
   })
 
   it('根据路径识别所属顶级模块', () => {
     expect(moduleOf('/data-gen/tasks/GEN-1')?.key).toBe('data-gen')
+    expect(moduleOf('/scene-editor/draft')?.key).toBe('data-gen')
     expect(moduleOf('/user-service/projects/P-1')?.key).toBe('user-service')
     expect(moduleOf('/unknown')).toBeUndefined()
   })

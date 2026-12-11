@@ -1,6 +1,6 @@
 import { keepPreviousData, queryOptions } from '@tanstack/react-query'
 import { z } from 'zod'
-import { EnabledState, TagSetType, TagSource } from '@/constants/enums'
+import { EnabledState, TagScope, TagWay } from '@/constants/enums'
 import { getJson, sendJson } from '@/lib/http'
 import type { PageParams } from './common'
 import { envelope, pagedSchema } from './common'
@@ -10,126 +10,173 @@ const dateTime = z.string()
 
 /* --------------------------------- 数据模型 --------------------------------- */
 
-/** 场景标签 schema（对应后端 TagSetRead，平台级公用，不关联数据集） */
+/** 标签集 schema（对应后端 TagSetRead，平台级公用，不关联数据集） */
 export const tagSetSchema = z.object({
   id: z.number().int(),
   name: z.string(),
-  type: z.enum(TagSetType.values),
-  /** 取值约束：枚举型为预设值数组，数值型为范围描述字符串 */
-  value_constraint: z.union([z.array(z.string()), z.string()]),
+  /** 用途说明 */
+  description: z.string().nullable().default(null),
+  /** 打标方式 */
+  tag_way: z.enum(TagWay.values),
+  /** 适用范围 */
+  scope: z.enum(TagScope.values),
   /** 打标来源说明 */
-  tag_source: z.string().nullable(),
+  tag_source: z.string().nullable().default(null),
   state: z.enum(EnabledState.values),
-  /** 命中该场景标签的片段数 */
-  hit_count: z.number().int().nullable().optional(),
+  /** 命中片段数 */
+  hit_count: z.number().int().default(0),
+  /** 集内标签数 */
+  label_count: z.number().int().default(0),
   created_by: z.number().int().nullable(),
   created_at: dateTime,
   updated_at: dateTime,
 })
 
-/** 场景标签 */
+/** 标签集 */
 export type TagSet = z.infer<typeof tagSetSchema>
 
-/** 场景标签关联数据行（对应后端 TagSeedRead） */
-export const tagSeedSchema = z.object({
-  seed_id: z.number().int(),
-  value: z.string(),
-  source: z.enum(TagSource.values),
-  /** 打标来源说明 */
-  source_label: z.string(),
+/** 标签集内标签 schema（对应后端 LabelRead） */
+export const tagLabelSchema = z.object({
+  id: z.number().int(),
+  tag_set_id: z.number().int(),
+  name: z.string(),
+  description: z.string().nullable(),
+  state: z.enum(EnabledState.values),
+  /** 命中片段数 */
+  hit_count: z.number().int().default(0),
+  created_by: z.number().int().nullable(),
   created_at: dateTime,
+  updated_at: dateTime,
 })
 
-/** 场景标签关联数据行 */
-export type TagSeed = z.infer<typeof tagSeedSchema>
+/** 标签 */
+export type TagLabel = z.infer<typeof tagLabelSchema>
+
+/** 删除标签返回结果 schema（对应后端 LabelDeleteResult） */
+export const labelDeleteResultSchema = z.object({
+  label_id: z.number().int(),
+  /** 连带移除的片段打标行数 */
+  removed: z.number().int(),
+})
+
+/** 删除标签返回结果 */
+export type LabelDeleteResult = z.infer<typeof labelDeleteResultSchema>
 
 /* --------------------------------- 表单 / 请求 --------------------------------- */
 
-/** 枚举型预设取值校验 */
-export const enumConstraintSchema = z
-  .array(z.string().trim().min(1))
-  .min(1, '请至少添加一个预设取值')
-
-/** 数值型取值约束校验 */
-export const numericConstraintSchema = z.string('请输入取值约束').trim().min(1, '请输入取值约束')
-
-/** 新增场景标签请求 schema，同时用于表单校验 */
-export const tagSetCreateSchema = z.object({
+/** 新建 / 编辑标签集表单 schema */
+export const tagSetFormSchema = z.object({
   name: z
-    .string('请输入场景标签名称')
+    .string('请输入标签集名称')
     .trim()
-    .min(1, '请输入场景标签名称')
-    .max(64, '场景标签名称不超过 64 个字符'),
-  type: z.enum(TagSetType.values, '请选择标签类型'),
-  /** 取值约束：枚举型为预设值数组，数值型为范围描述字符串 */
-  value_constraint: z.union([enumConstraintSchema, numericConstraintSchema]),
-  /** 打标来源说明，可空 */
-  tag_source: z.string().max(255, '打标来源说明不超过 255 个字符'),
+    .min(1, '请输入标签集名称')
+    .max(64, '标签集名称不超过 64 个字符'),
+  description: z.string().max(255, '用途说明不超过 255 个字符'),
+  tag_way: z.enum(TagWay.values, '请选择打标方式'),
+  scope: z.enum(TagScope.values, '请选择适用范围'),
 })
 
-/** 新增场景标签表单值 */
-export type TagSetCreateValues = z.infer<typeof tagSetCreateSchema>
+/** 标签集表单值 */
+export type TagSetFormValues = z.infer<typeof tagSetFormSchema>
 
-/** 新增场景标签请求体 */
+/** 新增标签集请求体（对应后端 TagSetCreate） */
 export interface TagSetCreateInput {
   name: string
-  type: TagSetType
-  value_constraint: string[] | string
-  tag_source: string | null
+  description: string | null
+  tag_way: TagWay
+  scope: TagScope
+}
+
+/** 编辑标签集请求体（对应后端 TagSetUpdate；null=不改，description 空串=清空） */
+export interface TagSetUpdateInput {
+  name?: string | null
+  description?: string | null
+  tag_way?: TagWay | null
+  scope?: TagScope | null
 }
 
 /**
- * 按类型规范化取值约束：枚举型转数组、数值型转字符串
- * @param type - 场景标签类型
- * @param value - 表单中的原始取值约束
- * @returns 规范化后的取值约束
+ * 标签集表单值 → 新增请求体
+ * @param values - 表单值
+ * @returns 新增标签集请求体
  */
-export const normalizeConstraint = (
-  type: TagSetType,
-  value: string[] | string | undefined,
-): string[] | string => {
-  if (type === 'enum_type') {
-    if (Array.isArray(value)) return value.map((item) => item.trim()).filter(Boolean)
-    return (value ?? '')
-      .split(/[,，\n]/)
-      .map((item) => item.trim())
-      .filter(Boolean)
-  }
-  return (Array.isArray(value) ? value.join('、') : (value ?? '')).trim()
-}
-
-/** 表单值 → 请求体：打标来源留空转 null */
-export const toTagSetCreateInput = (values: TagSetCreateValues): TagSetCreateInput => ({
+export const toTagSetCreateInput = (values: TagSetFormValues): TagSetCreateInput => ({
   name: values.name.trim(),
-  type: values.type,
-  value_constraint: normalizeConstraint(values.type, values.value_constraint),
-  tag_source: values.tag_source.trim() || null,
+  description: values.description.trim() || null,
+  tag_way: values.tag_way,
+  scope: values.scope,
 })
 
-/** 编辑场景标签请求体 */
-export interface TagSetUpdateInput {
-  name?: string
-  type?: TagSetType
-  value_constraint?: string[] | string
-  tag_source?: string | null
+/**
+ * 标签集表单值 → 编辑请求体（description 传空串表示清空）
+ * @param values - 表单值
+ * @returns 编辑标签集请求体
+ */
+export const toTagSetUpdateInput = (values: TagSetFormValues): TagSetUpdateInput => ({
+  name: values.name.trim(),
+  description: values.description.trim(),
+  tag_way: values.tag_way,
+  scope: values.scope,
+})
+
+/** 新增 / 编辑标签表单 schema */
+export const tagLabelFormSchema = z.object({
+  name: z
+    .string('请输入标签名称')
+    .trim()
+    .min(1, '请输入标签名称')
+    .max(64, '标签名称不超过 64 个字符'),
+  description: z.string().max(255, '说明不超过 255 个字符'),
+})
+
+/** 标签表单值 */
+export type TagLabelFormValues = z.infer<typeof tagLabelFormSchema>
+
+/** 新增标签请求体（对应后端 LabelCreate） */
+export interface TagLabelCreateInput {
+  name: string
+  description: string | null
 }
+
+/** 编辑标签请求体（对应后端 LabelUpdate；null=不改，description 空串=清空） */
+export interface TagLabelUpdateInput {
+  name?: string | null
+  description?: string | null
+}
+
+/**
+ * 标签表单值 → 新增请求体
+ * @param values - 表单值
+ * @returns 新增标签请求体
+ */
+export const toTagLabelCreateInput = (values: TagLabelFormValues): TagLabelCreateInput => ({
+  name: values.name.trim(),
+  description: values.description.trim() || null,
+})
+
+/**
+ * 标签表单值 → 编辑请求体（description 传空串表示清空）
+ * @param values - 表单值
+ * @returns 编辑标签请求体
+ */
+export const toTagLabelUpdateInput = (values: TagLabelFormValues): TagLabelUpdateInput => ({
+  name: values.name.trim(),
+  description: values.description.trim(),
+})
 
 /* --------------------------------- 查询 --------------------------------- */
 
-/** 场景标签模块 queryKey */
+/** 标签集模块根 queryKey（失效时同步刷新列表、详情与标签清单） */
 export const TAG_SETS_QUERY_KEY = ['cls', 'tag-sets'] as const
 
-/** 场景标签关联数据 queryKey */
-export const TAG_SEEDS_QUERY_KEY = ['cls', 'tag-seeds'] as const
-
-/** 场景标签列表查询参数（不含分页） */
+/** 标签集列表查询参数（不含分页） */
 export interface TagSetListParams {
   /** 按状态筛选 */
   state?: EnabledState
 }
 
 /**
- * 场景标签分页列表查询配置（平台级公用）
+ * 标签集分页列表查询配置（平台级公用）
  * @param params - 分页与筛选参数
  */
 export const tagSetListQueryOptions = (params: TagSetListParams & PageParams) =>
@@ -145,52 +192,93 @@ export const tagSetListQueryOptions = (params: TagSetListParams & PageParams) =>
   })
 
 /**
- * 场景标签关联数据分页列表查询配置
- * @param tagSetId - 场景标签 ID
- * @param params - 分页参数
+ * 标签集详情查询配置
+ * @param tagSetId - 标签集 ID
  */
-export const tagSeedListQueryOptions = (tagSetId: number, params: PageParams) =>
+export const tagSetDetailQueryOptions = (tagSetId: number) =>
   queryOptions({
-    queryKey: [...TAG_SEEDS_QUERY_KEY, 'list', tagSetId, params],
-    queryFn: () =>
-      getJson(`v1/cls/tag-sets/${tagSetId}/seeds`, envelope(pagedSchema(tagSeedSchema)), {
-        page: params.page,
-        size: params.pageSize,
-      }),
-    placeholderData: keepPreviousData,
+    queryKey: [...TAG_SETS_QUERY_KEY, 'detail', tagSetId],
+    queryFn: () => getJson(`v1/cls/tag-sets/${tagSetId}`, envelope(tagSetSchema)),
+  })
+
+/**
+ * 标签集内标签清单查询配置
+ * @param tagSetId - 标签集 ID
+ */
+export const tagLabelListQueryOptions = (tagSetId: number) =>
+  queryOptions({
+    queryKey: [...TAG_SETS_QUERY_KEY, 'labels', tagSetId],
+    queryFn: () => getJson(`v1/cls/tag-sets/${tagSetId}/tags`, envelope(z.array(tagLabelSchema))),
   })
 
 /* --------------------------------- 写操作 --------------------------------- */
 
 /**
- * 新增场景标签（平台级公用）
- * @param input - 场景标签信息
- * @returns 新建的场景标签
+ * 新增标签集（平台级公用）
+ * @param input - 标签集信息
+ * @returns 新建的标签集
  */
 export const createTagSet = (input: TagSetCreateInput): Promise<TagSet> =>
   sendJson('post', 'v1/cls/tag-sets', input, envelope(tagSetSchema))
 
 /**
- * 编辑场景标签
- * @param id - 场景标签 ID
+ * 编辑标签集
+ * @param id - 标签集 ID
  * @param input - 要修改的字段
- * @returns 修改后的场景标签
+ * @returns 修改后的标签集
  */
 export const updateTagSet = (id: number, input: TagSetUpdateInput): Promise<TagSet> =>
   sendJson('put', `v1/cls/tag-sets/${id}`, input, envelope(tagSetSchema))
 
 /**
- * 删除场景标签（被片段引用时只能停用不能删）
- * @param id - 场景标签 ID
+ * 删除标签集（被片段引用时只能停用不能删）
+ * @param id - 标签集 ID
  */
 export const deleteTagSet = (id: number): Promise<void> =>
   sendJson('delete', `v1/cls/tag-sets/${id}`)
 
 /**
- * 启用 / 停用场景标签（停用后自动规则不再命中，存量标签保留）
- * @param id - 场景标签 ID
+ * 启用 / 停用标签集（停用后自动规则不再命中，存量标签保留）
+ * @param id - 标签集 ID
  * @param state - enabled 启用 / disabled 停用
- * @returns 修改后的场景标签
+ * @returns 修改后的标签集
  */
 export const setTagSetState = (id: number, state: EnabledState): Promise<TagSet> =>
   sendJson('put', `v1/cls/tag-sets/${id}/state`, { state }, envelope(tagSetSchema))
+
+/**
+ * 在标签集下新增标签（集内重名返回 409）
+ * @param tagSetId - 标签集 ID
+ * @param input - 标签信息
+ * @returns 新建的标签
+ */
+export const createTagLabel = (tagSetId: number, input: TagLabelCreateInput): Promise<TagLabel> =>
+  sendJson('post', `v1/cls/tag-sets/${tagSetId}/tags`, input, envelope(tagLabelSchema))
+
+/**
+ * 编辑标签（改名将同步更新存量打标行，集内重名返回 409）
+ * @param tagSetId - 标签集 ID
+ * @param labelId - 标签 ID
+ * @param input - 要修改的字段
+ * @returns 修改后的标签
+ */
+export const updateTagLabel = (
+  tagSetId: number,
+  labelId: number,
+  input: TagLabelUpdateInput,
+): Promise<TagLabel> =>
+  sendJson('put', `v1/cls/tag-sets/${tagSetId}/tags/${labelId}`, input, envelope(tagLabelSchema))
+
+/**
+ * 删除标签（连带从片段上移除该标签，片段本身与数据集归属不变）
+ * @param tagSetId - 标签集 ID
+ * @param labelId - 标签 ID
+ * @returns 删除结果（含连带移除的片段打标行数）
+ */
+export const deleteTagLabel = (tagSetId: number, labelId: number): Promise<LabelDeleteResult> =>
+  sendJson(
+    'delete',
+    `v1/cls/tag-sets/${tagSetId}/tags/${labelId}`,
+    undefined,
+    envelope(labelDeleteResultSchema),
+  )

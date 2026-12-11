@@ -19,6 +19,7 @@ import {
   ListTodo,
   Mail,
   MessageSquareWarning,
+  PencilRuler,
   Radar,
   ScrollText,
   SlidersHorizontal,
@@ -105,7 +106,10 @@ export const NAV_TREE: NavNode[] = [
         key: 'data-gen/prepare',
         label: '准备场景',
         icon: Clapperboard,
-        children: [page('场景资源', '/data-gen/scene-resources', Boxes)],
+        children: [
+          page('场景资源', '/data-gen/scene-resources', Boxes),
+          page('场景编辑器', '/scene-editor', PencilRuler),
+        ],
       },
       {
         key: 'data-gen/production',
