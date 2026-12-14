@@ -227,3 +227,85 @@ export const AlertDeliveryStatus = defineEnum([
   { value: 'skipped', label: '已跳过', tone: 'default' },
 ])
 export type AlertDeliveryStatus = EnumValue<typeof AlertDeliveryStatus>
+
+/* -------------------------------- 数据生成任务 -------------------------------- */
+
+/** 生成任务状态：6 态（对应后端 GenTaskStatus，无 draft） */
+export const GenTaskStatus = defineEnum([
+  { value: 'queued', label: '排队中', tone: 'warning' },
+  { value: 'running', label: '运行中', tone: 'info' },
+  { value: 'completed', label: '已完成', tone: 'success' },
+  { value: 'failed', label: '失败', tone: 'danger' },
+  { value: 'terminated', label: '已终止', tone: 'default' },
+  { value: 'archived', label: '已归档', tone: 'default' },
+])
+export type GenTaskStatus = EnumValue<typeof GenTaskStatus>
+
+/** 生成任务类型（对应后端 TaskType） */
+export const TaskType = defineEnum([
+  { value: 'generation', label: '生成', tone: 'info' },
+  { value: 'generalization', label: '泛化', tone: 'purple' },
+])
+export type TaskType = EnumValue<typeof TaskType>
+
+/** 生成任务优先级（对应后端 TaskPriority） */
+export const TaskPriority = defineEnum([
+  { value: 'high', label: '高', tone: 'warning' },
+  { value: 'medium', label: '中', tone: 'info' },
+  { value: 'low', label: '低', tone: 'default' },
+])
+export type TaskPriority = EnumValue<typeof TaskPriority>
+
+/** 任务配置行状态（对应后端 TaskRowStatus） */
+export const TaskRowStatus = defineEnum([
+  { value: 'pending', label: '待生成', tone: 'default' },
+  { value: 'generating', label: '生成中', tone: 'info' },
+  { value: 'done', label: '已产出', tone: 'success' },
+  { value: 'failed', label: '失败', tone: 'danger' },
+])
+export type TaskRowStatus = EnumValue<typeof TaskRowStatus>
+
+/** 泛化外观时段（对应后端 TaskRowAppearance.time_of_day） */
+export const TaskTimeOfDay = defineEnum([
+  { value: 'morning', label: '清晨', tone: 'info' },
+  { value: 'noon', label: '正午', tone: 'warning' },
+  { value: 'evening', label: '傍晚', tone: 'purple' },
+  { value: 'night', label: '夜间', tone: 'default' },
+])
+export type TaskTimeOfDay = EnumValue<typeof TaskTimeOfDay>
+
+/** 泛化外观天气（对应后端 TaskRowAppearance.weather） */
+export const TaskWeather = defineEnum([
+  { value: 'clear', label: '晴天', tone: 'success' },
+  { value: 'rain', label: '雨天', tone: 'info' },
+  { value: 'snow', label: '雪天', tone: 'purple' },
+  { value: 'fog', label: '雾天', tone: 'default' },
+])
+export type TaskWeather = EnumValue<typeof TaskWeather>
+
+/** 泛化外观地域场景（对应后端 TaskRowAppearance.geographic_setting） */
+export const TaskGeographicSetting = defineEnum([
+  { value: 'China', label: '中国', tone: 'info' },
+  { value: 'USA', label: '美国', tone: 'purple' },
+  { value: 'Europe', label: '欧洲', tone: 'success' },
+])
+export type TaskGeographicSetting = EnumValue<typeof TaskGeographicSetting>
+
+/** 泛化配置行分辨率（对应后端 TaskRowCreate.resolution） */
+export const TaskResolution = defineEnum([
+  { value: '480', label: '480p (832×480)', tone: 'default' },
+  { value: '720', label: '720p (1280×720)', tone: 'info' },
+  { value: '1080', label: '1080p (1920×1080)', tone: 'purple' },
+])
+export type TaskResolution = EnumValue<typeof TaskResolution>
+
+/** 泛化外观 6 路固定相机键（对应后端 TaskRowAppearance.captions 键） */
+export const TaskCameraKey = defineEnum([
+  { value: 'camera_front_wide_120fov', label: '正前广角 120°', tone: 'info' },
+  { value: 'camera_cross_left_120fov', label: '左前侧视 120°', tone: 'info' },
+  { value: 'camera_cross_right_120fov', label: '右前侧视 120°', tone: 'info' },
+  { value: 'camera_rear_left_70fov', label: '左后侧视 70°', tone: 'purple' },
+  { value: 'camera_rear_tele_30fov', label: '正后长焦 30°', tone: 'purple' },
+  { value: 'camera_rear_right_70fov', label: '右后侧视 70°', tone: 'purple' },
+])
+export type TaskCameraKey = EnumValue<typeof TaskCameraKey>

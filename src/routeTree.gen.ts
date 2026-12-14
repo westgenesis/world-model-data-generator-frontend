@@ -24,7 +24,6 @@ import { Route as AppDataGenQualityRouteImport } from './routes/_app/data-gen/qu
 import { Route as AppDataGenSceneResourcesRouteImport } from './routes/_app/data-gen/scene-resources'
 import { Route as AppDataGenSchedulesRouteImport } from './routes/_app/data-gen/schedules'
 import { Route as AppDataGenTaskTemplatesRouteImport } from './routes/_app/data-gen/task-templates'
-import { Route as AppDataGenTasksRouteImport } from './routes/_app/data-gen/tasks'
 import { Route as AppDatasetIndexRouteImport } from './routes/_app/dataset/index'
 import { Route as AppDatasetCategoriesRouteImport } from './routes/_app/dataset/categories'
 import { Route as AppDatasetFeedbackRouteImport } from './routes/_app/dataset/feedback'
@@ -41,6 +40,9 @@ import { Route as AppUserServiceLogsRouteImport } from './routes/_app/user-servi
 import { Route as AppUserServiceMessagesRouteImport } from './routes/_app/user-service/messages'
 import { Route as AppUserServicePermissionsRouteImport } from './routes/_app/user-service/permissions'
 import { Route as AppUserServiceUsersRouteImport } from './routes/_app/user-service/users'
+import { Route as AppDataGenTasksIndexRouteImport } from './routes/_app/data-gen/tasks/index'
+import { Route as AppDataGenTasksTaskIdRouteImport } from './routes/_app/data-gen/tasks/$taskId'
+import { Route as AppDataGenTasksNewRouteImport } from './routes/_app/data-gen/tasks/new'
 import { Route as AppUserServiceProjectsIndexRouteImport } from './routes/_app/user-service/projects/index'
 import { Route as AppUserServiceProjectsProjectIdRouteImport } from './routes/_app/user-service/projects/$projectId'
 
@@ -117,11 +119,6 @@ const AppDataGenSchedulesRoute = AppDataGenSchedulesRouteImport.update({
 const AppDataGenTaskTemplatesRoute = AppDataGenTaskTemplatesRouteImport.update({
   id: '/data-gen/task-templates',
   path: '/data-gen/task-templates',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppDataGenTasksRoute = AppDataGenTasksRouteImport.update({
-  id: '/data-gen/tasks',
-  path: '/data-gen/tasks',
   getParentRoute: () => AppRoute,
 } as any)
 const AppDatasetIndexRoute = AppDatasetIndexRouteImport.update({
@@ -206,6 +203,21 @@ const AppUserServiceUsersRoute = AppUserServiceUsersRouteImport.update({
   path: '/user-service/users',
   getParentRoute: () => AppRoute,
 } as any)
+const AppDataGenTasksIndexRoute = AppDataGenTasksIndexRouteImport.update({
+  id: '/data-gen/tasks/',
+  path: '/data-gen/tasks/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDataGenTasksTaskIdRoute = AppDataGenTasksTaskIdRouteImport.update({
+  id: '/data-gen/tasks/$taskId',
+  path: '/data-gen/tasks/$taskId',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDataGenTasksNewRoute = AppDataGenTasksNewRouteImport.update({
+  id: '/data-gen/tasks/new',
+  path: '/data-gen/tasks/new',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppUserServiceProjectsIndexRoute =
   AppUserServiceProjectsIndexRouteImport.update({
     id: '/user-service/projects/',
@@ -233,7 +245,6 @@ export interface FileRoutesByFullPath {
   '/data-gen/scene-resources': typeof AppDataGenSceneResourcesRoute
   '/data-gen/schedules': typeof AppDataGenSchedulesRoute
   '/data-gen/task-templates': typeof AppDataGenTaskTemplatesRoute
-  '/data-gen/tasks': typeof AppDataGenTasksRoute
   '/dataset/categories': typeof AppDatasetCategoriesRoute
   '/dataset/feedback': typeof AppDatasetFeedbackRoute
   '/dataset/ingestion': typeof AppDatasetIngestionRoute
@@ -251,7 +262,10 @@ export interface FileRoutesByFullPath {
   '/data-gen/': typeof AppDataGenIndexRoute
   '/dataset/': typeof AppDatasetIndexRoute
   '/user-service/': typeof AppUserServiceIndexRoute
+  '/data-gen/tasks/$taskId': typeof AppDataGenTasksTaskIdRoute
+  '/data-gen/tasks/new': typeof AppDataGenTasksNewRoute
   '/user-service/projects/$projectId': typeof AppUserServiceProjectsProjectIdRoute
+  '/data-gen/tasks/': typeof AppDataGenTasksIndexRoute
   '/user-service/projects/': typeof AppUserServiceProjectsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -268,7 +282,6 @@ export interface FileRoutesByTo {
   '/data-gen/scene-resources': typeof AppDataGenSceneResourcesRoute
   '/data-gen/schedules': typeof AppDataGenSchedulesRoute
   '/data-gen/task-templates': typeof AppDataGenTaskTemplatesRoute
-  '/data-gen/tasks': typeof AppDataGenTasksRoute
   '/dataset/categories': typeof AppDatasetCategoriesRoute
   '/dataset/feedback': typeof AppDatasetFeedbackRoute
   '/dataset/ingestion': typeof AppDatasetIngestionRoute
@@ -286,7 +299,10 @@ export interface FileRoutesByTo {
   '/data-gen': typeof AppDataGenIndexRoute
   '/dataset': typeof AppDatasetIndexRoute
   '/user-service': typeof AppUserServiceIndexRoute
+  '/data-gen/tasks/$taskId': typeof AppDataGenTasksTaskIdRoute
+  '/data-gen/tasks/new': typeof AppDataGenTasksNewRoute
   '/user-service/projects/$projectId': typeof AppUserServiceProjectsProjectIdRoute
+  '/data-gen/tasks': typeof AppDataGenTasksIndexRoute
   '/user-service/projects': typeof AppUserServiceProjectsIndexRoute
 }
 export interface FileRoutesById {
@@ -305,7 +321,6 @@ export interface FileRoutesById {
   '/_app/data-gen/scene-resources': typeof AppDataGenSceneResourcesRoute
   '/_app/data-gen/schedules': typeof AppDataGenSchedulesRoute
   '/_app/data-gen/task-templates': typeof AppDataGenTaskTemplatesRoute
-  '/_app/data-gen/tasks': typeof AppDataGenTasksRoute
   '/_app/dataset/categories': typeof AppDatasetCategoriesRoute
   '/_app/dataset/feedback': typeof AppDatasetFeedbackRoute
   '/_app/dataset/ingestion': typeof AppDatasetIngestionRoute
@@ -323,7 +338,10 @@ export interface FileRoutesById {
   '/_app/data-gen/': typeof AppDataGenIndexRoute
   '/_app/dataset/': typeof AppDatasetIndexRoute
   '/_app/user-service/': typeof AppUserServiceIndexRoute
+  '/_app/data-gen/tasks/$taskId': typeof AppDataGenTasksTaskIdRoute
+  '/_app/data-gen/tasks/new': typeof AppDataGenTasksNewRoute
   '/_app/user-service/projects/$projectId': typeof AppUserServiceProjectsProjectIdRoute
+  '/_app/data-gen/tasks/': typeof AppDataGenTasksIndexRoute
   '/_app/user-service/projects/': typeof AppUserServiceProjectsIndexRoute
 }
 export interface FileRouteTypes {
@@ -342,7 +360,6 @@ export interface FileRouteTypes {
     | '/data-gen/scene-resources'
     | '/data-gen/schedules'
     | '/data-gen/task-templates'
-    | '/data-gen/tasks'
     | '/dataset/categories'
     | '/dataset/feedback'
     | '/dataset/ingestion'
@@ -360,7 +377,10 @@ export interface FileRouteTypes {
     | '/data-gen/'
     | '/dataset/'
     | '/user-service/'
+    | '/data-gen/tasks/$taskId'
+    | '/data-gen/tasks/new'
     | '/user-service/projects/$projectId'
+    | '/data-gen/tasks/'
     | '/user-service/projects/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -377,7 +397,6 @@ export interface FileRouteTypes {
     | '/data-gen/scene-resources'
     | '/data-gen/schedules'
     | '/data-gen/task-templates'
-    | '/data-gen/tasks'
     | '/dataset/categories'
     | '/dataset/feedback'
     | '/dataset/ingestion'
@@ -395,7 +414,10 @@ export interface FileRouteTypes {
     | '/data-gen'
     | '/dataset'
     | '/user-service'
+    | '/data-gen/tasks/$taskId'
+    | '/data-gen/tasks/new'
     | '/user-service/projects/$projectId'
+    | '/data-gen/tasks'
     | '/user-service/projects'
   id:
     | '__root__'
@@ -413,7 +435,6 @@ export interface FileRouteTypes {
     | '/_app/data-gen/scene-resources'
     | '/_app/data-gen/schedules'
     | '/_app/data-gen/task-templates'
-    | '/_app/data-gen/tasks'
     | '/_app/dataset/categories'
     | '/_app/dataset/feedback'
     | '/_app/dataset/ingestion'
@@ -431,7 +452,10 @@ export interface FileRouteTypes {
     | '/_app/data-gen/'
     | '/_app/dataset/'
     | '/_app/user-service/'
+    | '/_app/data-gen/tasks/$taskId'
+    | '/_app/data-gen/tasks/new'
     | '/_app/user-service/projects/$projectId'
+    | '/_app/data-gen/tasks/'
     | '/_app/user-service/projects/'
   fileRoutesById: FileRoutesById
 }
@@ -550,13 +574,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDataGenTaskTemplatesRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/data-gen/tasks': {
-      id: '/_app/data-gen/tasks'
-      path: '/data-gen/tasks'
-      fullPath: '/data-gen/tasks'
-      preLoaderRoute: typeof AppDataGenTasksRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/dataset/': {
       id: '/_app/dataset/'
       path: '/dataset'
@@ -669,6 +686,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppUserServiceUsersRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/data-gen/tasks/': {
+      id: '/_app/data-gen/tasks/'
+      path: '/data-gen/tasks'
+      fullPath: '/data-gen/tasks/'
+      preLoaderRoute: typeof AppDataGenTasksIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/data-gen/tasks/$taskId': {
+      id: '/_app/data-gen/tasks/$taskId'
+      path: '/data-gen/tasks/$taskId'
+      fullPath: '/data-gen/tasks/$taskId'
+      preLoaderRoute: typeof AppDataGenTasksTaskIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/data-gen/tasks/new': {
+      id: '/_app/data-gen/tasks/new'
+      path: '/data-gen/tasks/new'
+      fullPath: '/data-gen/tasks/new'
+      preLoaderRoute: typeof AppDataGenTasksNewRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/user-service/projects/': {
       id: '/_app/user-service/projects/'
       path: '/user-service/projects'
@@ -696,7 +734,6 @@ interface AppRouteChildren {
   AppDataGenSceneResourcesRoute: typeof AppDataGenSceneResourcesRoute
   AppDataGenSchedulesRoute: typeof AppDataGenSchedulesRoute
   AppDataGenTaskTemplatesRoute: typeof AppDataGenTaskTemplatesRoute
-  AppDataGenTasksRoute: typeof AppDataGenTasksRoute
   AppDatasetCategoriesRoute: typeof AppDatasetCategoriesRoute
   AppDatasetFeedbackRoute: typeof AppDatasetFeedbackRoute
   AppDatasetIngestionRoute: typeof AppDatasetIngestionRoute
@@ -714,7 +751,10 @@ interface AppRouteChildren {
   AppDataGenIndexRoute: typeof AppDataGenIndexRoute
   AppDatasetIndexRoute: typeof AppDatasetIndexRoute
   AppUserServiceIndexRoute: typeof AppUserServiceIndexRoute
+  AppDataGenTasksTaskIdRoute: typeof AppDataGenTasksTaskIdRoute
+  AppDataGenTasksNewRoute: typeof AppDataGenTasksNewRoute
   AppUserServiceProjectsProjectIdRoute: typeof AppUserServiceProjectsProjectIdRoute
+  AppDataGenTasksIndexRoute: typeof AppDataGenTasksIndexRoute
   AppUserServiceProjectsIndexRoute: typeof AppUserServiceProjectsIndexRoute
 }
 
@@ -728,7 +768,6 @@ const AppRouteChildren: AppRouteChildren = {
   AppDataGenSceneResourcesRoute: AppDataGenSceneResourcesRoute,
   AppDataGenSchedulesRoute: AppDataGenSchedulesRoute,
   AppDataGenTaskTemplatesRoute: AppDataGenTaskTemplatesRoute,
-  AppDataGenTasksRoute: AppDataGenTasksRoute,
   AppDatasetCategoriesRoute: AppDatasetCategoriesRoute,
   AppDatasetFeedbackRoute: AppDatasetFeedbackRoute,
   AppDatasetIngestionRoute: AppDatasetIngestionRoute,
@@ -746,7 +785,10 @@ const AppRouteChildren: AppRouteChildren = {
   AppDataGenIndexRoute: AppDataGenIndexRoute,
   AppDatasetIndexRoute: AppDatasetIndexRoute,
   AppUserServiceIndexRoute: AppUserServiceIndexRoute,
+  AppDataGenTasksTaskIdRoute: AppDataGenTasksTaskIdRoute,
+  AppDataGenTasksNewRoute: AppDataGenTasksNewRoute,
   AppUserServiceProjectsProjectIdRoute: AppUserServiceProjectsProjectIdRoute,
+  AppDataGenTasksIndexRoute: AppDataGenTasksIndexRoute,
   AppUserServiceProjectsIndexRoute: AppUserServiceProjectsIndexRoute,
 }
 

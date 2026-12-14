@@ -35,6 +35,72 @@ export const seedSchema = z.object({
 /** 种子数据 */
 export type Seed = z.infer<typeof seedSchema>
 
+/** 种子归属数据集摘要（对应后端 SeedDatasetRead） */
+export const seedDatasetRefSchema = z.object({
+  id: z.number().int(),
+  name: z.string(),
+})
+
+/** 种子归属数据集摘要 */
+export type SeedDatasetRef = z.infer<typeof seedDatasetRefSchema>
+
+/** 种子传感器相机行（对应后端 SeedCameraRead） */
+export const seedCameraSchema = z.object({
+  key: z.string(),
+  view: z.string(),
+  id: z.number().int(),
+  intrinsics: z.string(),
+})
+
+/** 种子传感器相机行 */
+export type SeedCamera = z.infer<typeof seedCameraSchema>
+
+/** 种子地图图层摘要（对应后端 SeedMapLayerRead） */
+export const seedMapLayerSchema = z.object({
+  count: z.number().int(),
+  values: z.record(z.string(), z.array(z.string())).nullable(),
+})
+
+/** 种子地图图层摘要 */
+export type SeedMapLayer = z.infer<typeof seedMapLayerSchema>
+
+/** 种子预检单项（对应后端 SeedPrecheckItem） */
+export const seedPrecheckItemSchema = z.object({
+  key: z.string(),
+  ok: z.boolean(),
+  detail: z.string(),
+})
+
+/** 种子预检单项 */
+export type SeedPrecheckItem = z.infer<typeof seedPrecheckItemSchema>
+
+/** 种子概览 schema（对应后端 SeedOverviewRead，用于增强泛化种子卡片与预检） */
+export const seedOverviewSchema = z.object({
+  seed_id: z.number().int(),
+  /** 片段形态：scene 原始几何 / control 控制视频 / null 无处理产物 */
+  entry: z.string().nullable(),
+  status: z.enum(SeedStatus.values),
+  dataset: seedDatasetRefSchema.nullable(),
+  tags: z.array(z.string()).default([]),
+  modality: z.record(z.string(), z.unknown()).nullable(),
+  fps: z.number().nullable(),
+  frames: z.number().int().nullable(),
+  duration_s: z.number().nullable(),
+  ego_pose_count: z.number().int().nullable(),
+  track_count: z.number().int().nullable(),
+  cameras: z.array(seedCameraSchema).nullable(),
+  has_lidar_to_vehicle: z.boolean().nullable(),
+  map_layers: z.record(z.string(), seedMapLayerSchema).nullable(),
+  pose_ts_check: z.record(z.string(), z.unknown()).nullable(),
+  /** 是否通过增强泛化全部预检项 */
+  eligible: z.boolean(),
+  /** 预检明细 */
+  precheck: z.array(seedPrecheckItemSchema),
+})
+
+/** 种子概览 */
+export type SeedOverview = z.infer<typeof seedOverviewSchema>
+
 /* --------------------------------- 查询 --------------------------------- */
 
 /** 种子数据模块 queryKey */
@@ -72,4 +138,28 @@ export const seedListQueryOptions = (params: SeedListParams) =>
         size: params.pageSize,
       }),
     placeholderData: keepPreviousData,
+  })
+
+/**
+ * 种子数据详情查询配置（对应 GET /api/v1/seeds/{seed_id}）
+ * @param seedId - 种子 ID
+ * @param enabled - 是否启用查询
+ */
+export const seedDetailQueryOptions = (seedId: number | undefined, enabled = true) =>
+  queryOptions({
+    queryKey: [...SEEDS_QUERY_KEY, 'detail', seedId],
+    queryFn: () => getJson(`v1/seeds/${seedId}`, envelope(seedSchema)),
+    enabled: enabled && seedId !== undefined,
+  })
+
+/**
+ * 种子概览与增强泛化预检查询配置（对应 GET /api/v1/seeds/{seed_id}/overview）
+ * @param seedId - 种子 ID
+ * @param enabled - 是否启用查询
+ */
+export const seedOverviewQueryOptions = (seedId: number | undefined, enabled = true) =>
+  queryOptions({
+    queryKey: [...SEEDS_QUERY_KEY, 'overview', seedId],
+    queryFn: () => getJson(`v1/seeds/${seedId}/overview`, envelope(seedOverviewSchema)),
+    enabled: enabled && seedId !== undefined,
   })
