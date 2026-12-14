@@ -12,7 +12,7 @@ import { parseOpenScenario } from './parse'
 import { resolveInitPoses } from './resolve'
 import { signalStateAt } from './signals'
 
-const SAMPLE_DIR = resolve(process.cwd(), 'docs/sample')
+const SAMPLE_DIR = resolve(process.cwd(), 'src/features/scene-editor/assets')
 const xodrText = readFileSync(resolve(SAMPLE_DIR, 'complex_intersection.xodr'), 'utf8')
 const xoscText = readFileSync(resolve(SAMPLE_DIR, 'complex_intersection.xosc'), 'utf8')
 

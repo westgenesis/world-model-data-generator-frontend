@@ -1,8 +1,8 @@
 /**
  * 内置路网与场景模板：支持零外部文件一键新建直道/十字路口，或加载自带的复杂信号灯路口示例。
  */
-import sampleXodrRaw from '../../../../docs/sample/complex_intersection.xodr?raw'
-import sampleXoscRaw from '../../../../docs/sample/complex_intersection.xosc?raw'
+import sampleXodrRaw from '../assets/complex_intersection.xodr?raw'
+import sampleXoscRaw from '../assets/complex_intersection.xosc?raw'
 
 /** 内置模板定义 */
 export interface BuiltinTemplate {
