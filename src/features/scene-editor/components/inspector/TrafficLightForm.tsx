@@ -138,7 +138,7 @@ export const TrafficLightForm = ({
         <Field label="名称" wide>
           <TextField
             value={sig.name}
-            placeholder={`红绿灯 #${sig.id}`}
+            placeholder={`红绿灯 ${sig.id}`}
             onCommit={(name) =>
               run(() => patchRoadSignal(roadId, sig.id, { name }, '修改红绿灯名称'))
             }
@@ -383,7 +383,7 @@ export const TrafficLightForm = ({
         kind="signal"
         roadId={roadId}
         id={sig.id}
-        name={sig.name || `红绿灯 #${sig.id}`}
+        name={sig.name || `红绿灯 ${sig.id}`}
         run={run}
         onLocateXodr={() =>
           setUi({

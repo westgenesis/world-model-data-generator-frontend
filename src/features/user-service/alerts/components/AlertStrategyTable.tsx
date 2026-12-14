@@ -97,7 +97,7 @@ export const AlertStrategyTable = ({
         const projectLabel =
           strategy.project_name ??
           (strategy.project_id !== null
-            ? (projectNameMap.get(strategy.project_id) ?? `#${strategy.project_id}`)
+            ? (projectNameMap.get(strategy.project_id) ?? String(strategy.project_id))
             : null)
         if (!projectLabel) {
           return <span className="text-fg-3">{EMPTY_TEXT}</span>

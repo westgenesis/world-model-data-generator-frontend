@@ -70,7 +70,7 @@ export const AuditTable = ({ data, loading, pagination, onDetail }: AuditTablePr
             {name && <span className="text-[13px] text-fg-2">{name}</span>}
             <span className="text-[12px] text-fg-3">
               {type ?? EMPTY_TEXT}
-              {id != null && ` #${id}`}
+              {id != null && ` ${id}`}
             </span>
           </div>
         )

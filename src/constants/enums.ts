@@ -180,3 +180,50 @@ export const MessageCategory = defineEnum([
   { value: 'data_notice', label: '数据通知', tone: 'default' },
 ])
 export type MessageCategory = EnumValue<typeof MessageCategory>
+
+/** 站内信来源（对应后端 MessageSource） */
+export const MessageSource = defineEnum([
+  { value: 'alert', label: '告警通知', tone: 'warning' },
+  { value: 'system', label: '系统消息', tone: 'info' },
+])
+export type MessageSource = EnumValue<typeof MessageSource>
+
+/** 站内信阅读状态（对应 GET /v1/messages 的 status 查询参数） */
+export const MessageStatus = defineEnum([
+  { value: 'unread', label: '未读', tone: 'info' },
+  { value: 'read', label: '已读', tone: 'default' },
+])
+export type MessageStatus = EnumValue<typeof MessageStatus>
+
+/** 告警记录触发状态（对应后端 AlertRecordStatus） */
+export const AlertRecordStatus = defineEnum([
+  { value: 'firing', label: '告警中', tone: 'danger' },
+  { value: 'resolved', label: '已恢复', tone: 'success' },
+])
+export type AlertRecordStatus = EnumValue<typeof AlertRecordStatus>
+
+/** 告警记录人工处置状态（对应后端 AlertHandling，与触发状态相互独立） */
+export const AlertHandling = defineEnum([
+  { value: 'open', label: '待处置', tone: 'warning' },
+  { value: 'ack', label: '已确认', tone: 'info' },
+  { value: 'closed', label: '已关闭', tone: 'success' },
+  { value: 'ignored', label: '已忽略', tone: 'default' },
+])
+export type AlertHandling = EnumValue<typeof AlertHandling>
+
+/** 告警记录处置动作（对应后端 AlertHandleAction） */
+export const AlertHandleAction = defineEnum([
+  { value: 'ack', label: '确认', tone: 'info' },
+  { value: 'close', label: '关闭', tone: 'success' },
+  { value: 'ignore', label: '忽略', tone: 'default' },
+])
+export type AlertHandleAction = EnumValue<typeof AlertHandleAction>
+
+/** 单条告警通知投递状态（对应后端 AlertDeliveryStatus） */
+export const AlertDeliveryStatus = defineEnum([
+  { value: 'pending', label: '待发送', tone: 'warning' },
+  { value: 'sent', label: '已发送', tone: 'success' },
+  { value: 'failed', label: '发送失败', tone: 'danger' },
+  { value: 'skipped', label: '已跳过', tone: 'default' },
+])
+export type AlertDeliveryStatus = EnumValue<typeof AlertDeliveryStatus>

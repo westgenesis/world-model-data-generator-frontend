@@ -294,7 +294,7 @@ export const TimelineSignalTracks = memo(function TimelineSignalTracks({
     return (
       <TimelineSignalRow
         key={`${tl.roadId}/${tl.signal.id}`}
-        label={tl.signal.name || `红绿灯 #${tl.signal.id}`}
+        label={tl.signal.name || `红绿灯 ${tl.signal.id}`}
         top={(startRow + idx) * rowHeight}
         rowHeight={rowHeight}
         nameColWidth={nameColWidth}

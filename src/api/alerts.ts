@@ -24,6 +24,26 @@ export {
   toAlertStrategyFormValues,
   toAlertStrategyUpdateInput,
 } from './alert-strategy-form'
+export type {
+  AlertHandleFormValues,
+  AlertHandleInput,
+  AlertNotificationItem,
+  AlertRecordFilterParams,
+  AlertRecordItem,
+  AlertRecordListItem,
+  AlertRecordListParams,
+} from './alert-records'
+export {
+  alertHandleFormSchema,
+  alertNotificationItemSchema,
+  alertRecordDetailQueryOptions,
+  alertRecordItemSchema,
+  alertRecordListItemSchema,
+  alertRecordListQueryOptions,
+  alertRecordNotificationsQueryOptions,
+  handleAlertRecord,
+  isAlertRecordHandleable,
+} from './alert-records'
 
 /* --------------------------------- 数据模型 --------------------------------- */
 

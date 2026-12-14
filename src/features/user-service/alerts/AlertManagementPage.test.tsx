@@ -20,6 +20,7 @@ import { USERS_QUERY_KEY } from '@/api/users'
 import { AlertManagementPage } from './AlertManagementPage'
 import {
   MOCK_ALERT_PROJECT_OPTIONS,
+  MOCK_ALERT_RECORDS_PAGE,
   MOCK_ALERT_STATISTICS_RESPONSE,
   MOCK_ALERT_STRATEGIES,
   MOCK_ALERT_STRATEGY_DETAIL,
@@ -93,6 +94,26 @@ const createQueryClient = (
   queryClient.setQueryData([...ALERTS_QUERY_KEY, 'statistics'], stats)
   queryClient.setQueryData([...ALERTS_QUERY_KEY, 'types'], MOCK_ALERT_TYPES)
   queryClient.setQueryData([...ALERTS_QUERY_KEY, 'strategies', 'list', {}], MOCK_STRATEGIES)
+  queryClient.setQueryData(
+    [
+      ...ALERTS_QUERY_KEY,
+      'records',
+      'list',
+      {
+        level: undefined,
+        status: undefined,
+        handling: undefined,
+        type_code: undefined,
+        strategy_id: undefined,
+        project_id: undefined,
+        start: undefined,
+        end: undefined,
+        page: 1,
+        pageSize: 20,
+      },
+    ],
+    MOCK_ALERT_RECORDS_PAGE,
+  )
   if (withDetail) {
     queryClient.setQueryData(
       [...ALERTS_QUERY_KEY, 'strategies', 'detail', 101],
@@ -144,7 +165,7 @@ describe('AlertManagementPage', () => {
     ).toEqual(MOCK_STRATEGIES)
   })
 
-  it('渲染顶部统计卡片、策略列表（含所属项目列）及 3 个页签切换', async () => {
+  it('渲染顶部统计卡片、策略列表（含所属项目列）及页签切换', async () => {
     const user = userEvent.setup()
     renderAlertPage()
 
@@ -162,16 +183,10 @@ describe('AlertManagementPage', () => {
     expect(screen.getByText('自动驾驶雨雾场景合成')).toBeInTheDocument()
 
     await user.click(screen.getByRole('tab', { name: '触发记录' }))
-    expect(
-      await screen.findByText(
-        '查询告警触发与恢复记录，查看事件快照、通知投递明细并进行确认、关闭或忽略处置。',
-      ),
-    ).toBeInTheDocument()
+    expect(await screen.findByText('存储空间使用率超过 90%')).toBeInTheDocument()
+    expect(screen.getByText('任务执行已终止')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('tab', { name: '通知配置' }))
-    expect(
-      await screen.findByText('配置站内信、邮件等通知投递渠道参数、可接收时段与全局通知策略。'),
-    ).toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: '通知配置' })).not.toBeInTheDocument()
   })
 
   it('支持新增平台告警策略并自定义比较方式与阈值参数、支持恢复默认', async () => {

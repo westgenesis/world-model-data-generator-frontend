@@ -172,7 +172,7 @@ export const DatasetGroupTable = ({
             width: 150,
             ellipsis: true,
             render: (id: number) => (
-              <span className="text-fg-2">{projectNameMap.get(id) ?? `#${id}`}</span>
+              <span className="text-fg-2">{projectNameMap.get(id) ?? String(id)}</span>
             ),
           },
           {

@@ -170,7 +170,7 @@ export const AlertStrategyBasicSection = ({
       ? strategy.project_name
         ? `所属项目：${strategy.project_name}`
         : strategy.project_id
-          ? `所属项目：#${strategy.project_id}`
+          ? `所属项目：${strategy.project_id}`
           : '项目策略'
       : '平台运行策略'
 

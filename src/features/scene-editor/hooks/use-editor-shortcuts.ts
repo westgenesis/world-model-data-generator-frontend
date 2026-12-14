@@ -94,8 +94,7 @@ export const useEditorShortcuts = (onSave: () => void) => {
           if (s.selectedRoadItem) {
             e.preventDefault()
             const target = s.selectedRoadItem
-            const label =
-              target.kind === 'signal' ? `红绿灯 #${target.id}` : `道路标记 #${target.id}`
+            const label = target.kind === 'signal' ? `红绿灯 ${target.id}` : `道路标记 ${target.id}`
             modal.confirm({
               title: `删除 ${label}？`,
               content:

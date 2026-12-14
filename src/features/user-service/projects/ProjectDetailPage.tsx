@@ -74,7 +74,7 @@ const ProjectHeader = ({ project, onEdit, onArchive, onRestore }: ProjectHeaderP
           </span>
           <span className="inline-flex items-center gap-1.5">
             <User size={13} strokeWidth={2} aria-hidden />
-            {project.owner_name || `#${project.owner_id}`}
+            {project.owner_name || String(project.owner_id)}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <Eye size={13} strokeWidth={2} aria-hidden />

@@ -1,16 +1,15 @@
 import type { TabsProps } from 'antd'
 import { Tabs } from 'antd'
-import { History, ShieldCheck, SlidersHorizontal } from 'lucide-react'
+import { History, ShieldCheck } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { PageHeader } from '@/components/PageHeader'
 import { AlertRecordsTab } from './components/AlertRecordsTab'
 import { AlertStats } from './components/AlertStats'
 import { AlertStrategiesTab } from './components/AlertStrategiesTab'
-import { NotificationConfigTab } from './components/NotificationConfigTab'
 
 /** 页签标识 */
-export type AlertTabKey = 'strategies' | 'records' | 'notification-config'
+export type AlertTabKey = 'strategies' | 'records'
 
 /**
  * 生成带图标的页签标签：图标固定尺寸不裁切，文案单独截断
@@ -38,11 +37,6 @@ const TAB_ITEMS: NonNullable<TabsProps['items']> = [
     label: renderTabLabel(<History size={15} strokeWidth={1.75} />, '触发记录'),
     children: <AlertRecordsTab />,
   },
-  {
-    key: 'notification-config' satisfies AlertTabKey,
-    label: renderTabLabel(<SlidersHorizontal size={15} strokeWidth={1.75} />, '通知配置'),
-    children: <NotificationConfigTab />,
-  },
 ]
 
 /** 告警与通知管理页面（统计接口：GET /api/v1/alerts/statistics） */
@@ -51,10 +45,7 @@ export const AlertManagementPage = () => {
 
   return (
     <>
-      <PageHeader
-        title="告警与通知管理"
-        description="统一维护告警策略、追踪告警触发与处置记录，并管理通知投递配置。"
-      />
+      <PageHeader title="告警与通知管理" description="统一维护告警策略、追踪告警触发与处置记录。" />
 
       <AlertStats />
 

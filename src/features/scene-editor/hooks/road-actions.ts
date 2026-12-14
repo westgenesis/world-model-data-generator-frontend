@@ -456,12 +456,12 @@ export const deleteRoadItem = (item: RoadItemSelection) => {
   if (!s.xodr) return
   if (item.kind === 'object') {
     const nextXodr = removeRoadObject(s.xodr.doc, item.roadId, item.id)
-    s.commit('xodr', nextXodr, `删除道路标记 #${item.id}`)
+    s.commit('xodr', nextXodr, `删除道路标记 ${item.id}`)
     s.selectRoadItem(undefined)
     return
   }
   const nextXodr = removeRoadSignal(s.xodr.doc, item.roadId, item.id)
   const nextXosc = s.xosc ? removeSignalFromControllers(s.xosc.doc, item.id) : undefined
-  s.commitDocs({ xodr: nextXodr, xosc: nextXosc }, `删除红绿灯 #${item.id}`)
+  s.commitDocs({ xodr: nextXodr, xosc: nextXosc }, `删除红绿灯 ${item.id}`)
   s.selectRoadItem(undefined)
 }

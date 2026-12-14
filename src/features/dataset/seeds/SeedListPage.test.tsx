@@ -169,7 +169,7 @@ describe('SeedListPage', () => {
 
     // 右侧种子列表渲染字段（含未命名兜底、时长/帧数、体积、状态、标签与折叠计数）
     expect(await screen.findByText('seed_20260812_cityrain_0047')).toBeInTheDocument()
-    expect(screen.getByText('#1001')).toBeInTheDocument()
+    expect(screen.getByText('1001')).toBeInTheDocument()
     expect(screen.getByText('未命名片段')).toBeInTheDocument()
     expect(screen.getByText('02:47 · 1,670 帧')).toBeInTheDocument()
     expect(screen.getByText('2.4 GB')).toBeInTheDocument()

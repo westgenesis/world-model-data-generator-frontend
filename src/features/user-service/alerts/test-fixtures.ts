@@ -1,4 +1,12 @@
-import type { AlertStrategyItem, AlertStrategySummary, AlertTypeInfo } from '@/api/alerts'
+import type {
+  AlertNotificationItem,
+  AlertRecordItem,
+  AlertRecordListItem,
+  AlertStrategyItem,
+  AlertStrategySummary,
+  AlertTypeInfo,
+} from '@/api/alerts'
+import type { PagedResult } from '@/api/common'
 
 /** `/api/v1/alerts/types` 标准测试样例数据 */
 export const MOCK_ALERT_TYPES: AlertTypeInfo[] = [
@@ -173,3 +181,116 @@ export const MOCK_ALERT_STRATEGY_DETAIL: AlertStrategyItem = {
     },
   ],
 }
+
+/** `/api/v1/alerts/records` 测试分页样例 */
+export const MOCK_ALERT_RECORDS_PAGE: PagedResult<AlertRecordListItem> = {
+  items: [
+    {
+      record_id: 3001,
+      strategy_name: '平台安全基线策略',
+      type_code: 'system.storage_high',
+      category: 'operation_alert',
+      category_label: '运行告警',
+      level: 'urgent',
+      level_label: '紧急',
+      object_type: 'storage',
+      object_id: 1,
+      object_name: '对象存储集群 A',
+      title: '存储空间使用率超过 90%',
+      status: 'firing',
+      status_label: '告警中',
+      handling: 'open',
+      handling_label: '待处置',
+      triggered_at: '2026-12-14T01:30:00Z',
+      handler_name: '',
+    },
+    {
+      record_id: 3002,
+      strategy_name: '自动驾驶项目告警策略',
+      type_code: 'task.state_changed',
+      category: 'task_notice',
+      category_label: '任务通知',
+      level: 'important',
+      level_label: '重要',
+      object_type: 'task',
+      object_id: 88,
+      object_name: '雨雾场景合成批次 #88',
+      title: '任务执行已终止',
+      status: 'resolved',
+      status_label: '已恢复',
+      handling: 'closed',
+      handling_label: '已关闭',
+      triggered_at: '2026-12-13T18:20:00Z',
+      handler_name: '值班员',
+    },
+  ],
+  total: 2,
+  page: 1,
+  size: 20,
+}
+
+/** `/api/v1/alerts/records/3001` 测试详情样例 */
+export const MOCK_ALERT_RECORD_DETAIL: AlertRecordItem = {
+  ...MOCK_ALERT_RECORDS_PAGE.items[0],
+  strategy_id: 101,
+  strategy_version: 3,
+  rule_id: 501,
+  project_id: 12,
+  fingerprint: 'fp:system.storage_high:storage:1',
+  object_code: 'STORAGE-A',
+  content: '对象存储集群 A 当前已用容量 92.4%，已持续超过阈值 90%，请尽快扩容或清理历史归档。',
+  resolved_at: null,
+  event_id: 90012,
+  snapshot: {
+    usage_percent: 92.4,
+    threshold: 90,
+    operator: '>=',
+  },
+  handled_by: null,
+  handling_note: null,
+  handled_at: null,
+  created_at: '2026-12-14T01:30:00Z',
+  updated_at: '2026-12-14T01:30:00Z',
+}
+
+/** `/api/v1/alerts/records/3001/notifications` 测试投递明细样例 */
+export const MOCK_ALERT_RECORD_NOTIFICATIONS: AlertNotificationItem[] = [
+  {
+    notification_id: 7001,
+    record_id: 3001,
+    receiver_id: 1,
+    receiver_name: '管理员',
+    receiver_account: 'admin',
+    receiver_email: 'admin@example.com',
+    receiver_phone: null,
+    channel: 'inapp',
+    channel_label: '站内信',
+    status: 'sent',
+    status_label: '已发送',
+    attempts: 1,
+    last_error: null,
+    message_id: 5501,
+    scheduled_at: '2026-12-14T01:30:01Z',
+    sent_at: '2026-12-14T01:30:02Z',
+    created_at: '2026-12-14T01:30:01Z',
+  },
+  {
+    notification_id: 7002,
+    record_id: 3001,
+    receiver_id: 2,
+    receiver_name: '值班员',
+    receiver_account: 'ops',
+    receiver_email: 'ops@example.com',
+    receiver_phone: '13800001111',
+    channel: 'email',
+    channel_label: '邮件',
+    status: 'failed',
+    status_label: '发送失败',
+    attempts: 3,
+    last_error: 'SMTP connection timeout',
+    message_id: null,
+    scheduled_at: '2026-12-14T01:30:01Z',
+    sent_at: null,
+    created_at: '2026-12-14T01:30:01Z',
+  },
+]

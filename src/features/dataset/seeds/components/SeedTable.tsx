@@ -113,7 +113,7 @@ export const SeedTable = ({
                 {displayName}
               </span>
             </Tooltip>
-            <span className="font-mono text-xs text-fg-3 tabular-nums">#{seed.id}</span>
+            <span className="font-mono text-xs text-fg-3 tabular-nums">{seed.id}</span>
           </div>
         )
       },

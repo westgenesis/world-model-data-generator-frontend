@@ -74,8 +74,8 @@ export const RoadItemInspector = ({
       label:
         o.object.name ||
         (o.object.semantic === 'crosswalk'
-          ? `斑马线 #${o.object.id}`
-          : `${TURN_ARROW_LABELS[o.object.arrowType ?? 'straight']}箭头 #${o.object.id}`),
+          ? `斑马线 ${o.object.id}`
+          : `${TURN_ARROW_LABELS[o.object.arrowType ?? 'straight']}箭头 ${o.object.id}`),
       subLabel:
         o.object.semantic === 'crosswalk'
           ? `道路 ${o.roadId}`
@@ -87,7 +87,7 @@ export const RoadItemInspector = ({
       key: `signal:${tl.roadId}:${tl.signal.id}`,
       selection: { kind: 'signal', roadId: tl.roadId, id: tl.signal.id },
       category: 'signal',
-      label: tl.signal.name || `红绿灯 #${tl.signal.id}`,
+      label: tl.signal.name || `红绿灯 ${tl.signal.id}`,
       subLabel: `ID ${tl.signal.id} · 道路 ${tl.roadId}`,
       x: tl.headX,
       y: tl.headY,
@@ -209,14 +209,14 @@ const CrosswalkProps = ({
         <div className="col-span-full flex items-center justify-between">
           <h3 className="text-xs font-medium text-fg-3">斑马线属性</h3>
           <Tag variant="filled" className="me-0!">
-            道路 {roadId} · #{obj.id}
+            道路 {roadId} · {obj.id}
           </Tag>
         </div>
 
         <Field label="名称" wide>
           <TextField
             value={obj.name}
-            placeholder={`斑马线 #${obj.id}`}
+            placeholder={`斑马线 ${obj.id}`}
             onCommit={(name) =>
               run(() => patchRoadObject(roadId, obj.id, { name }, '修改斑马线名称'))
             }
@@ -328,7 +328,7 @@ const CrosswalkProps = ({
         kind="object"
         roadId={roadId}
         id={obj.id}
-        name={obj.name || `斑马线 #${obj.id}`}
+        name={obj.name || `斑马线 ${obj.id}`}
         run={run}
         onLocateXodr={() =>
           setUi({
@@ -353,14 +353,14 @@ const ArrowProps = ({ item, run }: { item: ResolvedRoadObject; run: (fn: () => v
         <div className="col-span-full flex items-center justify-between">
           <h3 className="text-xs font-medium text-fg-3">转弯箭头属性</h3>
           <Tag variant="filled" className="me-0!">
-            道路 {roadId} · #{obj.id}
+            道路 {roadId} · {obj.id}
           </Tag>
         </div>
 
         <Field label="名称" wide>
           <TextField
             value={obj.name}
-            placeholder={`箭头 #${obj.id}`}
+            placeholder={`箭头 ${obj.id}`}
             onCommit={(name) =>
               run(() => patchRoadObject(roadId, obj.id, { name }, '修改箭头名称'))
             }
@@ -453,7 +453,7 @@ const ArrowProps = ({ item, run }: { item: ResolvedRoadObject; run: (fn: () => v
         kind="object"
         roadId={roadId}
         id={obj.id}
-        name={obj.name || `箭头 #${obj.id}`}
+        name={obj.name || `箭头 ${obj.id}`}
         run={run}
         onLocateXodr={() =>
           setUi({
