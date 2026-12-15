@@ -123,27 +123,44 @@ export type TagScope = EnumValue<typeof TagScope>
 /** 种子处理状态（对应后端 SeedStatus） */
 export const SeedStatus = defineEnum([
   { value: 'processing', label: '处理中', tone: 'info' },
-  { value: 'registered', label: '已注册', tone: 'success' },
+  { value: 'registered', label: '处理完成', tone: 'success' },
 ])
 export type SeedStatus = EnumValue<typeof SeedStatus>
 
-/** 种子数据类型（对应后端 SeedRead.data_type） */
+/** 种子数据形态（对应后端 M4 判别字段 data_type：scene / control） */
 export const SeedDataType = defineEnum([
-  { value: 'real_vehicle', label: '实车采集', tone: 'info' },
-  { value: 'control', label: '世界模型生成', tone: 'purple' },
+  { value: 'scene', label: 'scene 数据', tone: 'info' },
+  { value: 'control', label: 'control 数据', tone: 'purple' },
 ])
 export type SeedDataType = EnumValue<typeof SeedDataType>
 
-/** 种子模态筛选标识（对应 GET /v1/seeds 的 modality 查询参数） */
+/** 种子模态筛选标识（对应 GET /v1/seeds 的 modality 查询参数，逗号分隔 AND） */
 export const SeedModality = defineEnum([
-  { value: 'video', label: '视频', tone: 'info' },
-  { value: 'video6', label: '6 路视频', tone: 'info' },
+  { value: 'video', label: '图像帧', tone: 'info' },
+  { value: 'video6', label: '6 路图像', tone: 'info' },
   { value: 'lidar', label: '点云', tone: 'purple' },
   { value: 'gnssimu', label: 'GNSS/IMU', tone: 'warning' },
   { value: 'gt', label: '真值标注', tone: 'success' },
   { value: 'roadline', label: '道路线', tone: 'default' },
 ])
 export type SeedModality = EnumValue<typeof SeedModality>
+
+/** 种子天气筛选标识（对应 GET /v1/seeds 的 weather 查询参数） */
+export const SeedWeather = defineEnum([
+  { value: 'sunny', label: '晴天', tone: 'warning' },
+  { value: 'rainy', label: '雨天', tone: 'info' },
+  { value: 'snowy', label: '雪天', tone: 'default' },
+  { value: 'foggy', label: '雾天', tone: 'default' },
+  { value: 'night', label: '夜间', tone: 'purple' },
+])
+export type SeedWeather = EnumValue<typeof SeedWeather>
+
+/** 种子切片状态筛选（对应 GET /v1/seeds 的 has_slice 布尔参数） */
+export const SeedSliceFilter = defineEnum([
+  { value: 'true', label: '有子切片', tone: 'info' },
+  { value: 'false', label: '无子切片', tone: 'default' },
+])
+export type SeedSliceFilter = EnumValue<typeof SeedSliceFilter>
 
 /* -------------------------------- 告警与通知 -------------------------------- */
 

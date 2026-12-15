@@ -6,7 +6,7 @@ import type { ReactNode } from 'react'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Dataset } from '@/api/datasets'
 import type { ProjectOption } from '@/api/projects'
-import type { Seed, SeedOverview } from '@/api/seeds'
+import type { SeedOverview, SeedScene } from '@/api/seeds'
 import * as httpLib from '@/lib/http'
 import { useAppStore } from '@/stores/app-store'
 import { TaskCreatePage } from './TaskCreatePage'
@@ -60,47 +60,59 @@ const MOCK_SEED_DATASETS: Dataset[] = [
   },
 ]
 
-const MOCK_SEEDS: Seed[] = [
+const MOCK_SEEDS: SeedScene[] = [
   {
+    data_type: 'scene',
     id: 809,
     name: '高速晴天段-v1',
-    project_id: 1,
-    source_ref: '{"entry_scene":"minio://seeds/809/entry.json"}',
-    size_bytes: 800 * 1024 * 1024,
+    project_name: '城市道路数据项目',
+    modality: { 图像: 6, 点云: true, fps: 30 },
     duration_sec: 18,
     frames: 540,
-    tags: ['高速', '晴天'],
-    lineage: null,
-    pose_ts_check: null,
-    task_id: null,
     status: 'registered',
-    data_type: 'real_vehicle',
-    created_at: '2026-09-10T10:00:00Z',
+    tags: ['高速', '晴天'],
+    slice_count: 0,
+    reference_count: 4,
     updated_at: '2026-09-10T10:00:00Z',
   },
 ]
 
-const MOCK_OVERVIEW_RISKY: SeedOverview = {
+const MOCK_OVERVIEW: SeedOverview = {
   seed_id: 809,
-  entry: 'scene',
+  name: '高速晴天段-v1',
+  data_type: 'scene',
   status: 'registered',
-  dataset: { id: 101, name: '城市道路种子集' },
-  tags: ['高速', '晴天'],
-  modality: { camera: 6, lidar: true, fps: 30 },
-  fps: 30,
-  frames: 540,
-  duration_s: 18,
-  ego_pose_count: 540,
-  track_count: 24,
-  cameras: [{ key: 'front_wide_120fov', view: '正前 120°', id: 0, intrinsics: 'intrinsics[6]' }],
-  has_lidar_to_vehicle: true,
-  map_layers: null,
-  pose_ts_check: null,
-  eligible: false,
-  precheck: [
-    { key: 'registered', ok: true, detail: '已注册' },
-    { key: 'pose_ts', ok: false, detail: '存在 3 帧时间戳偏差超 50ms' },
-  ],
+  project_name: '城市道路数据项目',
+  created_by: '李工',
+  created_at: '2026-09-10T09:00:00Z',
+  basic: {
+    dataset: { id: 101, name: '城市道路种子集' },
+    ingest_task: { job_id: 'ING-001', status: 'succeeded', source_ref: 'minio://raw/809.zip' },
+    sensor_config: '6 路相机 + 激光雷达 + GNSS/IMU',
+    calibration: { camera_intrinsics: 6, camera_to_vehicle: 6, total: 12 },
+  },
+  composition: {
+    modality: { 图像: 6, 点云: true, fps: 30 },
+    duration_sec: 18,
+    frames: 540,
+    fps: 30,
+    resolution: '1920×1080',
+    point_scale_per_frame: '约 18.4 万点/帧',
+    size_bytes: 800 * 1024 * 1024,
+  },
+  scene_tags: ['高速', '晴天'],
+  preview: [],
+  lidar_preview: null,
+  call_stats: {
+    reference_count: 4,
+    gen_task_count: 3,
+    gen_scene_count: 1,
+    last_called_at: '2026-09-11T10:00:00Z',
+  },
+  lineage: {
+    upstream: ['raw/809.zip'],
+    downstream: ['3 个生成任务'],
+  },
 }
 
 beforeAll(() => {
@@ -145,7 +157,7 @@ const mockApis = () => {
         return { items: MOCK_SEEDS, total: MOCK_SEEDS.length, page: 1, size: 10 }
       }
       if (url === 'v1/seeds/809/overview') {
-        return MOCK_OVERVIEW_RISKY
+        return MOCK_OVERVIEW
       }
       throw new Error(`Unexpected GET url: ${url}`)
     })
@@ -174,7 +186,7 @@ const renderPage = () => {
 }
 
 describe('TaskCreatePage', () => {
-  it('完成 4 步引导式增强泛化任务创建：选类型 → 基础信息 → 种子预检与配置行 → 确认提交并跳转详情页', async () => {
+  it('完成 4 步引导式增强泛化任务创建：选类型 → 基础信息 → 种子概览与配置行 → 确认提交并跳转详情页', async () => {
     const { getJsonSpy, sendJsonSpy } = mockApis()
     const user = userEvent.setup()
 
@@ -221,17 +233,20 @@ describe('TaskCreatePage', () => {
     // Step 3：增强泛化配置 —— 未选种子时拦截并提示
     expect(await screen.findByRole('heading', { name: '增强泛化配置' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /下一步：确认与提交/ }))
-    expect(await screen.findByText('请先选择 1 个已注册的种子片段作为泛化输入')).toBeInTheDocument()
+    expect(
+      await screen.findByText('请先选择 1 个已处理完成的种子片段作为泛化输入'),
+    ).toBeInTheDocument()
 
-    // 通过 SeedPicker 选择已注册种子
+    // 通过 SeedPicker 选择已处理完成种子
     await user.click(screen.getByRole('button', { name: '选择种子' }))
     expect(await screen.findByText('高速晴天段-v1')).toBeInTheDocument()
     await user.click(screen.getByText('高速晴天段-v1'))
     await user.click(screen.getByRole('button', { name: /确定选择/ }))
 
-    // 自动拉取种子概览并在 eligible === false 时给出风险提示（不阻塞提交）
-    expect(await screen.findByText(/预检风险提示/)).toBeInTheDocument()
-    expect(screen.getByText(/存在 3 帧时间戳偏差超 50ms/)).toBeInTheDocument()
+    // 自动拉取精简种子概览卡（展示归属数据集、分辨率与传感器配置）
+    expect(await screen.findByText('城市道路种子集')).toBeInTheDocument()
+    expect(screen.getByText('6 路相机 + 激光雷达 + GNSS/IMU')).toBeInTheDocument()
+    expect(screen.getByText('1920×1080 · 800 MB')).toBeInTheDocument()
 
     // 调整第 1 行外观参数（全部分辨率开放、默认 720；切换为 1080、夜间、雨天、欧洲）
     await user.click(screen.getByText('1080p (1920×1080)'))

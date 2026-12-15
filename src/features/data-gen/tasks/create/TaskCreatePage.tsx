@@ -120,7 +120,7 @@ export const TaskCreatePage = () => {
   const validateStep3 = (): boolean => {
     setShowStep3Validation(true)
     if (draft.seed_id === null) {
-      setStep3Error('请先选择 1 个已注册的种子片段作为泛化输入')
+      setStep3Error('请先选择 1 个已处理完成的种子片段作为泛化输入')
       return false
     }
     if (draft.config_rows.length === 0) {

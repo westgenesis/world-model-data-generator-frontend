@@ -5,7 +5,7 @@ import { App } from 'antd'
 import { useState } from 'react'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Dataset } from '@/api/datasets'
-import type { Seed } from '@/api/seeds'
+import type { SeedControl, SeedScene } from '@/api/seeds'
 import * as httpLib from '@/lib/http'
 import { SeedPicker } from './SeedPicker'
 
@@ -25,40 +25,48 @@ const MOCK_DATASETS: Dataset[] = [
   },
 ]
 
-const MOCK_SEEDS: Seed[] = [
+const MOCK_SCENE_SEEDS: SeedScene[] = [
   {
+    data_type: 'scene',
     id: 801,
     name: '高速晴天段-01',
-    project_id: 1,
-    source_ref: '{"entry_scene":"minio://seeds/801/entry.json"}',
-    size_bytes: 512 * 1024 * 1024,
+    project_name: '城市道路项目',
+    modality: { 图像: 6, 点云: true },
     duration_sec: 15,
     frames: 450,
-    tags: ['高速', '晴天'],
-    lineage: null,
-    pose_ts_check: null,
-    task_id: null,
     status: 'registered',
-    data_type: 'real_vehicle',
-    created_at: '2026-09-10T10:00:00Z',
+    tags: ['高速', '晴天'],
+    slice_count: 0,
+    reference_count: 2,
     updated_at: '2026-09-10T10:00:00Z',
   },
   {
+    data_type: 'scene',
     id: 802,
     name: '城市路口-傍晚-02',
-    project_id: 1,
-    source_ref: '{"entry_scene":"minio://seeds/802/entry.json"}',
-    size_bytes: 640 * 1024 * 1024,
+    project_name: '城市道路项目',
+    modality: { 图像: 6 },
     duration_sec: 20,
     frames: 600,
-    tags: ['路口', '傍晚'],
-    lineage: null,
-    pose_ts_check: null,
-    task_id: null,
     status: 'registered',
-    data_type: 'real_vehicle',
-    created_at: '2026-09-11T10:00:00Z',
+    tags: ['路口', '傍晚'],
+    slice_count: 1,
+    reference_count: 5,
     updated_at: '2026-09-11T10:00:00Z',
+  },
+]
+
+const MOCK_CONTROL_SEEDS: SeedControl[] = [
+  {
+    data_type: 'control',
+    id: 901,
+    name: '高速晴天段-01-control',
+    source_seed_id: 801,
+    source_seed_name: '高速晴天段-01',
+    status: 'registered',
+    tags: ['高速'],
+    reference_count: 3,
+    updated_at: '2026-09-12T10:00:00Z',
   },
 ]
 
@@ -99,9 +107,10 @@ const mockSeedApis = () =>
       }
     }
     if (url === 'v1/seeds') {
+      const items = searchParams?.data_type === 'control' ? MOCK_CONTROL_SEEDS : MOCK_SCENE_SEEDS
       return {
-        items: MOCK_SEEDS,
-        total: MOCK_SEEDS.length,
+        items,
+        total: items.length,
         page: Number(searchParams?.page ?? 1),
         size: Number(searchParams?.size ?? 10),
       }
@@ -121,7 +130,7 @@ const renderWithProviders = (ui: React.ReactNode) => {
 }
 
 describe('SeedPicker', () => {
-  it('单选模式支持按项目与已注册状态筛选种子，选中确认后回显并可清除', async () => {
+  it('单选模式支持锁定状态与 scene/control 双 Tab 切换，选中确认后回显并可清除', async () => {
     const getJsonSpy = mockSeedApis()
     const onChangeSpy = vi.fn()
     const user = userEvent.setup()
@@ -132,6 +141,7 @@ describe('SeedPicker', () => {
         <SeedPicker
           mode="single"
           projectId={1}
+          dataTypeFilter="scene"
           statusFilter="registered"
           lockStatusFilter
           value={val}
@@ -147,32 +157,39 @@ describe('SeedPicker', () => {
 
     await user.click(screen.getByRole('button', { name: /选择种子/ }))
 
-    // 确认弹窗请求了当前项目且锁定 status = registered
+    // 确认弹窗请求了当前项目、data_type=scene 且锁定 status=registered
     expect(await screen.findByText('高速晴天段-01')).toBeInTheDocument()
-    expect(screen.getByText('仅显示已注册种子')).toBeInTheDocument()
+    expect(screen.getByText('仅显示处理完成种子')).toBeInTheDocument()
     expect(getJsonSpy).toHaveBeenCalledWith(
       'v1/seeds',
       expect.anything(),
       expect.objectContaining({
         project_id: 1,
+        data_type: 'scene',
         status: 'registered',
       }),
     )
 
-    // 单选第一条并确认
-    await user.click(screen.getByText('高速晴天段-01'))
+    // 切换至 control Tab 并选择 control 种子
+    await user.click(screen.getByRole('tab', { name: /control 数据/ }))
+    expect(await screen.findByText('高速晴天段-01-control')).toBeInTheDocument()
+    await user.click(screen.getByText('高速晴天段-01-control'))
     await user.click(screen.getByRole('button', { name: /确定选择/ }))
 
-    expect(onChangeSpy).toHaveBeenCalledWith(801, expect.objectContaining({ id: 801 }))
-    expect(await screen.findByText('高速晴天段-01')).toBeInTheDocument()
-    expect(screen.getByText('801')).toBeInTheDocument()
+    expect(onChangeSpy).toHaveBeenCalledWith(
+      901,
+      expect.objectContaining({ id: 901, data_type: 'control' }),
+    )
+    expect(await screen.findByText('高速晴天段-01-control')).toBeInTheDocument()
+    expect(screen.getByText('901')).toBeInTheDocument()
+    expect(screen.getByText(/来源 scene：高速晴天段-01/)).toBeInTheDocument()
 
     // 点击清除
     await user.click(screen.getByRole('button', { name: /清\s*除/ }))
     expect(onChangeSpy).toHaveBeenLastCalledWith(null, null)
   })
 
-  it('多选模式支持勾选多条种子、按数据集筛选并逐条移除', async () => {
+  it('多选模式支持锁定数据形态、按数据集筛选、勾选多条并逐条移除', async () => {
     const getJsonSpy = mockSeedApis()
     const onChangeSpy = vi.fn()
     const user = userEvent.setup()
@@ -183,6 +200,8 @@ describe('SeedPicker', () => {
         <SeedPicker
           mode="multiple"
           projectId={1}
+          dataTypeFilter="scene"
+          lockDataTypeFilter
           value={vals}
           onChange={(nextIds, nextSeeds) => {
             setVals(nextIds)
@@ -194,8 +213,11 @@ describe('SeedPicker', () => {
 
     renderWithProviders(<ControlledMultiple />)
 
+    expect(screen.getByText(/仅限 scene 数据/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /选择种子/ }))
     expect(await screen.findByText('高速晴天段-01')).toBeInTheDocument()
+    // 锁定形态后不展示 control Tab
+    expect(screen.queryByRole('tab', { name: /control 数据/ })).not.toBeInTheDocument()
 
     // 点击左侧数据集筛选
     await user.click(screen.getByRole('button', { name: /城市道路种子集/ }))
@@ -203,7 +225,7 @@ describe('SeedPicker', () => {
       expect(getJsonSpy).toHaveBeenCalledWith(
         'v1/seeds',
         expect.anything(),
-        expect.objectContaining({ dataset_id: 101 }),
+        expect.objectContaining({ dataset_id: 101, data_type: 'scene' }),
       )
     })
 

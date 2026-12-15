@@ -1,6 +1,14 @@
-import type { Seed } from '@/api/seeds'
+import type { Seed, SeedControl, SeedDetail, SeedScene } from '@/api/seeds'
 import { SeedDataType } from '@/constants/enums'
-import { EMPTY_TEXT, formatDuration, formatNumber } from '@/lib/format'
+import {
+  extractSeedTagLabels,
+  formatModalityBadges,
+  formatSeedDurationAndFrames,
+  getSeedDisplayName as getDisplayNameFromRaw,
+} from '@/features/dataset/seeds/seed-helpers'
+import { EMPTY_TEXT, formatBytes, formatNumber } from '@/lib/format'
+
+export { extractSeedTagLabels, formatModalityBadges, formatSeedDurationAndFrames }
 
 /**
  * 判断数据类型是否为已定义枚举值
@@ -14,41 +22,56 @@ export const isKnownSeedDataType = (value: string): value is SeedDataType =>
  * @param seed - 种子记录
  */
 export const getSeedDisplayName = (seed: Pick<Seed, 'name'>): string =>
-  seed.name?.trim() || '未命名片段'
+  getDisplayNameFromRaw(seed.name)
 
 /**
- * 从标签项中提取可展示文案（兼容字符串及对象格式）
- * @param tag - 后端 tags 数组元素
+ * 判断种子对象是否为 scene 列表项
+ * @param seed - 种子对象
  */
-export const extractSeedTagLabel = (tag: unknown): string | null => {
-  if (typeof tag === 'string') return tag.trim() || null
-  if (typeof tag === 'number') return String(tag)
-  if (tag && typeof tag === 'object') {
-    const record = tag as Record<string, unknown>
-    const value = record.value ?? record.label ?? record.name
-    if (typeof value === 'string' && value.trim()) return value.trim()
+export const isSeedScene = (seed: Seed): seed is SeedScene =>
+  seed.data_type === 'scene' && 'slice_count' in seed
+
+/**
+ * 判断种子对象是否为 control 列表项
+ * @param seed - 种子对象
+ */
+export const isSeedControl = (seed: Seed): seed is SeedControl =>
+  seed.data_type === 'control' && 'source_seed_name' in seed
+
+/**
+ * 判断种子对象是否为行详情接口返回（SeedDetail）
+ * @param seed - 种子对象
+ */
+export const isSeedDetail = (seed: Seed): seed is SeedDetail => 'size_bytes' in seed
+
+/**
+ * 生成种子单选卡片的辅助元信息列表（适配 scene 列表项、control 列表项与详情回显）
+ * @param seed - 种子对象
+ * @returns 键值对形式的展示摘要
+ */
+export const getSeedMetaSummaries = (seed: Seed): string[] => {
+  if (isSeedControl(seed)) {
+    const sourceText =
+      seed.source_seed_name?.trim() ||
+      (seed.source_seed_id !== null ? `种子 ${seed.source_seed_id}` : EMPTY_TEXT)
+    return [`来源 scene：${sourceText}`, `被引用：${formatNumber(seed.reference_count)} 次`]
   }
-  return null
-}
 
-/**
- * 提取种子全部有效标签文本
- * @param tags - 种子标签数组
- */
-export const extractSeedTagLabels = (tags: unknown[] | null | undefined): string[] =>
-  (tags ?? []).map(extractSeedTagLabel).filter((item): item is string => item !== null)
+  if (isSeedScene(seed)) {
+    const items: string[] = [
+      `时长 / 帧数：${formatSeedDurationAndFrames(seed.duration_sec, seed.frames)}`,
+    ]
+    if (seed.project_name) items.push(`所属项目：${seed.project_name}`)
+    items.push(`被引用：${formatNumber(seed.reference_count)} 次`)
+    return items
+  }
 
-/**
- * 格式化时长与帧数复合信息（如 `02:47 · 1,670 帧`）
- * @param durationSec - 时长（秒）
- * @param frames - 帧数
- */
-export const formatSeedDurationAndFrames = (
-  durationSec: number | null,
-  frames: number | null,
-): string => {
-  const parts: string[] = []
-  if (durationSec !== null) parts.push(formatDuration(durationSec))
-  if (frames !== null) parts.push(`${formatNumber(frames)} 帧`)
-  return parts.length > 0 ? parts.join(' · ') : EMPTY_TEXT
+  if (isSeedDetail(seed)) {
+    return [
+      `时长 / 帧数：${formatSeedDurationAndFrames(seed.duration_sec, seed.frames)}`,
+      `体积：${formatBytes(seed.size_bytes)}`,
+    ]
+  }
+
+  return []
 }

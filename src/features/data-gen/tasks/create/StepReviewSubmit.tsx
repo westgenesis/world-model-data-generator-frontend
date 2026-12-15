@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import type { TableProps } from 'antd'
 import { Alert, Button, Descriptions, Table, Tag } from 'antd'
-import { AlertTriangle, CheckCircle2, Pencil } from 'lucide-react'
+import { Pencil } from 'lucide-react'
 import type { RefObject } from 'react'
 import type { Dataset } from '@/api/datasets'
 import { seedOverviewQueryOptions } from '@/api/seeds'
@@ -9,8 +9,11 @@ import { EnumTag } from '@/components/EnumTag'
 import {
   formatSeedDurationAndFrames,
   getSeedDisplayName,
+  isSeedDetail,
+  isSeedScene,
 } from '@/components/seed-picker/seed-display'
 import {
+  SeedDataType,
   TaskCameraKey,
   TaskGeographicSetting,
   TaskPriority,
@@ -148,15 +151,6 @@ export const StepReviewSubmit = ({
         title={`本次将提交 1 个增强泛化任务，共 ${formatNumber(draft.config_rows.length)} 条配置行，预计产出 ${formatNumber(draft.config_rows.length)} 个合成片段。`}
       />
 
-      {overview && !overview.eligible && (
-        <Alert
-          type="warning"
-          showIcon
-          title="所选种子未通过全部增强泛化预检项"
-          description="继续提交可能影响生成效果或导致任务失败，请确认后再提交。"
-        />
-      )}
-
       {/* 基础信息核对 */}
       <div className="rounded-xl border border-line bg-card p-4">
         <div className="mb-3 flex items-center justify-between">
@@ -235,42 +229,45 @@ export const StepReviewSubmit = ({
               EMPTY_TEXT
             )}
           </Descriptions.Item>
-          <Descriptions.Item label="预检结论">
+          <Descriptions.Item label="数据形态">
             {overview ? (
-              overview.eligible ? (
-                <Tag
-                  color="success"
-                  icon={<CheckCircle2 size={12} strokeWidth={1.75} className="me-1 inline" />}
-                  className="me-0"
-                >
-                  预检可用
-                </Tag>
-              ) : (
-                <Tag
-                  color="warning"
-                  icon={<AlertTriangle size={12} strokeWidth={1.75} className="me-1 inline" />}
-                  className="me-0"
-                >
-                  预检未通过（存在风险）
-                </Tag>
-              )
+              <EnumTag enumDef={SeedDataType} value={overview.data_type} />
+            ) : draft.selectedSeed ? (
+              <EnumTag enumDef={SeedDataType} value={draft.selectedSeed.data_type} />
             ) : (
               <span className="text-fg-3">{EMPTY_TEXT}</span>
             )}
           </Descriptions.Item>
           <Descriptions.Item label="时长 / 帧数">
             <span className="tabular-nums">
-              {draft.selectedSeed
+              {overview
                 ? formatSeedDurationAndFrames(
-                    draft.selectedSeed.duration_sec,
-                    draft.selectedSeed.frames,
+                    overview.composition.duration_sec,
+                    overview.composition.frames,
                   )
-                : EMPTY_TEXT}
+                : draft.selectedSeed &&
+                    (isSeedScene(draft.selectedSeed) || isSeedDetail(draft.selectedSeed))
+                  ? formatSeedDurationAndFrames(
+                      draft.selectedSeed.duration_sec,
+                      draft.selectedSeed.frames,
+                    )
+                  : EMPTY_TEXT}
             </span>
           </Descriptions.Item>
-          <Descriptions.Item label="数据体积">
+          <Descriptions.Item label="分辨率 / 体积">
             <span className="tabular-nums">
-              {draft.selectedSeed ? formatBytes(draft.selectedSeed.size_bytes) : EMPTY_TEXT}
+              {overview
+                ? [
+                    overview.composition.resolution,
+                    overview.composition.size_bytes !== null
+                      ? formatBytes(overview.composition.size_bytes)
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ') || EMPTY_TEXT
+                : draft.selectedSeed && isSeedDetail(draft.selectedSeed)
+                  ? formatBytes(draft.selectedSeed.size_bytes)
+                  : EMPTY_TEXT}
             </span>
           </Descriptions.Item>
         </Descriptions>

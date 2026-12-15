@@ -62,6 +62,34 @@ export const labelDeleteResultSchema = z.object({
 /** 删除标签返回结果 */
 export type LabelDeleteResult = z.infer<typeof labelDeleteResultSchema>
 
+/** 批量打标签返回结果 schema（对应后端 TagBatchResult） */
+export const tagBatchResultSchema = z.object({
+  tag_set_id: z.number().int(),
+  /** 实际写入/变更的片段数（同值重打不计数） */
+  clipped: z.number().int(),
+  /** 写入/变更的标签行数 */
+  updated: z.number().int(),
+})
+
+/** 批量打标签返回结果 */
+export type TagBatchResult = z.infer<typeof tagBatchResultSchema>
+
+/** 批量打标签表单 schema */
+export const tagBatchFormSchema = z.object({
+  tag_set_id: z.number('请选择标签集').int().min(1, '请选择标签集'),
+  label_id: z.number('请选择标签').int().min(1, '请选择标签'),
+})
+
+/** 批量打标签表单值 */
+export type TagBatchFormValues = z.infer<typeof tagBatchFormSchema>
+
+/** 批量打标签请求体（对应后端 TagBatchCreate） */
+export interface TagBatchCreateInput {
+  tag_set_id: number
+  seed_ids: number[]
+  label_id: number
+}
+
 /* --------------------------------- 表单 / 请求 --------------------------------- */
 
 /** 新建 / 编辑标签集表单 schema */
@@ -282,3 +310,11 @@ export const deleteTagLabel = (tagSetId: number, labelId: number): Promise<Label
     undefined,
     envelope(labelDeleteResultSchema),
   )
+
+/**
+ * 为指定种子片段批量打标签（同步 upsert，source=manual）
+ * @param input - 标签集 ID、目标标签 ID 与种子 ID 列表
+ * @returns 实际写入/变更的片段数与标签行数
+ */
+export const batchTagSeeds = (input: TagBatchCreateInput): Promise<TagBatchResult> =>
+  sendJson('post', 'v1/cls/tags/batch', input, envelope(tagBatchResultSchema))

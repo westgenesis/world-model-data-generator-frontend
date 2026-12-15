@@ -30,7 +30,6 @@ import { Route as AppDatasetFeedbackRouteImport } from './routes/_app/dataset/fe
 import { Route as AppDatasetIngestionRouteImport } from './routes/_app/dataset/ingestion'
 import { Route as AppDatasetProcessingRouteImport } from './routes/_app/dataset/processing'
 import { Route as AppDatasetSceneTagsRouteImport } from './routes/_app/dataset/scene-tags'
-import { Route as AppDatasetSeedRouteImport } from './routes/_app/dataset/seed'
 import { Route as AppDatasetSyntheticRouteImport } from './routes/_app/dataset/synthetic'
 import { Route as AppUserServiceIndexRouteImport } from './routes/_app/user-service/index'
 import { Route as AppUserServiceAlertsRouteImport } from './routes/_app/user-service/alerts'
@@ -43,8 +42,11 @@ import { Route as AppUserServiceUsersRouteImport } from './routes/_app/user-serv
 import { Route as AppDataGenTasksIndexRouteImport } from './routes/_app/data-gen/tasks/index'
 import { Route as AppDataGenTasksTaskIdRouteImport } from './routes/_app/data-gen/tasks/$taskId'
 import { Route as AppDataGenTasksNewRouteImport } from './routes/_app/data-gen/tasks/new'
+import { Route as AppDatasetSeedIndexRouteImport } from './routes/_app/dataset/seed/index'
 import { Route as AppUserServiceProjectsIndexRouteImport } from './routes/_app/user-service/projects/index'
 import { Route as AppUserServiceProjectsProjectIdRouteImport } from './routes/_app/user-service/projects/$projectId'
+import { Route as AppDatasetSeedSeedIdIndexRouteImport } from './routes/_app/dataset/seed/$seedId/index'
+import { Route as AppDatasetSeedSeedIdFramesRouteImport } from './routes/_app/dataset/seed/$seedId/frames'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -151,11 +153,6 @@ const AppDatasetSceneTagsRoute = AppDatasetSceneTagsRouteImport.update({
   path: '/dataset/scene-tags',
   getParentRoute: () => AppRoute,
 } as any)
-const AppDatasetSeedRoute = AppDatasetSeedRouteImport.update({
-  id: '/dataset/seed',
-  path: '/dataset/seed',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppDatasetSyntheticRoute = AppDatasetSyntheticRouteImport.update({
   id: '/dataset/synthetic',
   path: '/dataset/synthetic',
@@ -218,6 +215,11 @@ const AppDataGenTasksNewRoute = AppDataGenTasksNewRouteImport.update({
   path: '/data-gen/tasks/new',
   getParentRoute: () => AppRoute,
 } as any)
+const AppDatasetSeedIndexRoute = AppDatasetSeedIndexRouteImport.update({
+  id: '/dataset/seed/',
+  path: '/dataset/seed/',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppUserServiceProjectsIndexRoute =
   AppUserServiceProjectsIndexRouteImport.update({
     id: '/user-service/projects/',
@@ -228,6 +230,18 @@ const AppUserServiceProjectsProjectIdRoute =
   AppUserServiceProjectsProjectIdRouteImport.update({
     id: '/user-service/projects/$projectId',
     path: '/user-service/projects/$projectId',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppDatasetSeedSeedIdIndexRoute =
+  AppDatasetSeedSeedIdIndexRouteImport.update({
+    id: '/dataset/seed/$seedId/',
+    path: '/dataset/seed/$seedId/',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppDatasetSeedSeedIdFramesRoute =
+  AppDatasetSeedSeedIdFramesRouteImport.update({
+    id: '/dataset/seed/$seedId/frames',
+    path: '/dataset/seed/$seedId/frames',
     getParentRoute: () => AppRoute,
   } as any)
 
@@ -250,7 +264,6 @@ export interface FileRoutesByFullPath {
   '/dataset/ingestion': typeof AppDatasetIngestionRoute
   '/dataset/processing': typeof AppDatasetProcessingRoute
   '/dataset/scene-tags': typeof AppDatasetSceneTagsRoute
-  '/dataset/seed': typeof AppDatasetSeedRoute
   '/dataset/synthetic': typeof AppDatasetSyntheticRoute
   '/user-service/alerts': typeof AppUserServiceAlertsRoute
   '/user-service/config': typeof AppUserServiceConfigRoute
@@ -266,7 +279,10 @@ export interface FileRoutesByFullPath {
   '/data-gen/tasks/new': typeof AppDataGenTasksNewRoute
   '/user-service/projects/$projectId': typeof AppUserServiceProjectsProjectIdRoute
   '/data-gen/tasks/': typeof AppDataGenTasksIndexRoute
+  '/dataset/seed/': typeof AppDatasetSeedIndexRoute
   '/user-service/projects/': typeof AppUserServiceProjectsIndexRoute
+  '/dataset/seed/$seedId/frames': typeof AppDatasetSeedSeedIdFramesRoute
+  '/dataset/seed/$seedId/': typeof AppDatasetSeedSeedIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -287,7 +303,6 @@ export interface FileRoutesByTo {
   '/dataset/ingestion': typeof AppDatasetIngestionRoute
   '/dataset/processing': typeof AppDatasetProcessingRoute
   '/dataset/scene-tags': typeof AppDatasetSceneTagsRoute
-  '/dataset/seed': typeof AppDatasetSeedRoute
   '/dataset/synthetic': typeof AppDatasetSyntheticRoute
   '/user-service/alerts': typeof AppUserServiceAlertsRoute
   '/user-service/config': typeof AppUserServiceConfigRoute
@@ -303,7 +318,10 @@ export interface FileRoutesByTo {
   '/data-gen/tasks/new': typeof AppDataGenTasksNewRoute
   '/user-service/projects/$projectId': typeof AppUserServiceProjectsProjectIdRoute
   '/data-gen/tasks': typeof AppDataGenTasksIndexRoute
+  '/dataset/seed': typeof AppDatasetSeedIndexRoute
   '/user-service/projects': typeof AppUserServiceProjectsIndexRoute
+  '/dataset/seed/$seedId/frames': typeof AppDatasetSeedSeedIdFramesRoute
+  '/dataset/seed/$seedId': typeof AppDatasetSeedSeedIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -326,7 +344,6 @@ export interface FileRoutesById {
   '/_app/dataset/ingestion': typeof AppDatasetIngestionRoute
   '/_app/dataset/processing': typeof AppDatasetProcessingRoute
   '/_app/dataset/scene-tags': typeof AppDatasetSceneTagsRoute
-  '/_app/dataset/seed': typeof AppDatasetSeedRoute
   '/_app/dataset/synthetic': typeof AppDatasetSyntheticRoute
   '/_app/user-service/alerts': typeof AppUserServiceAlertsRoute
   '/_app/user-service/config': typeof AppUserServiceConfigRoute
@@ -342,7 +359,10 @@ export interface FileRoutesById {
   '/_app/data-gen/tasks/new': typeof AppDataGenTasksNewRoute
   '/_app/user-service/projects/$projectId': typeof AppUserServiceProjectsProjectIdRoute
   '/_app/data-gen/tasks/': typeof AppDataGenTasksIndexRoute
+  '/_app/dataset/seed/': typeof AppDatasetSeedIndexRoute
   '/_app/user-service/projects/': typeof AppUserServiceProjectsIndexRoute
+  '/_app/dataset/seed/$seedId/frames': typeof AppDatasetSeedSeedIdFramesRoute
+  '/_app/dataset/seed/$seedId/': typeof AppDatasetSeedSeedIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -365,7 +385,6 @@ export interface FileRouteTypes {
     | '/dataset/ingestion'
     | '/dataset/processing'
     | '/dataset/scene-tags'
-    | '/dataset/seed'
     | '/dataset/synthetic'
     | '/user-service/alerts'
     | '/user-service/config'
@@ -381,7 +400,10 @@ export interface FileRouteTypes {
     | '/data-gen/tasks/new'
     | '/user-service/projects/$projectId'
     | '/data-gen/tasks/'
+    | '/dataset/seed/'
     | '/user-service/projects/'
+    | '/dataset/seed/$seedId/frames'
+    | '/dataset/seed/$seedId/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -402,7 +424,6 @@ export interface FileRouteTypes {
     | '/dataset/ingestion'
     | '/dataset/processing'
     | '/dataset/scene-tags'
-    | '/dataset/seed'
     | '/dataset/synthetic'
     | '/user-service/alerts'
     | '/user-service/config'
@@ -418,7 +439,10 @@ export interface FileRouteTypes {
     | '/data-gen/tasks/new'
     | '/user-service/projects/$projectId'
     | '/data-gen/tasks'
+    | '/dataset/seed'
     | '/user-service/projects'
+    | '/dataset/seed/$seedId/frames'
+    | '/dataset/seed/$seedId'
   id:
     | '__root__'
     | '/'
@@ -440,7 +464,6 @@ export interface FileRouteTypes {
     | '/_app/dataset/ingestion'
     | '/_app/dataset/processing'
     | '/_app/dataset/scene-tags'
-    | '/_app/dataset/seed'
     | '/_app/dataset/synthetic'
     | '/_app/user-service/alerts'
     | '/_app/user-service/config'
@@ -456,7 +479,10 @@ export interface FileRouteTypes {
     | '/_app/data-gen/tasks/new'
     | '/_app/user-service/projects/$projectId'
     | '/_app/data-gen/tasks/'
+    | '/_app/dataset/seed/'
     | '/_app/user-service/projects/'
+    | '/_app/dataset/seed/$seedId/frames'
+    | '/_app/dataset/seed/$seedId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -616,13 +642,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDatasetSceneTagsRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/dataset/seed': {
-      id: '/_app/dataset/seed'
-      path: '/dataset/seed'
-      fullPath: '/dataset/seed'
-      preLoaderRoute: typeof AppDatasetSeedRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/dataset/synthetic': {
       id: '/_app/dataset/synthetic'
       path: '/dataset/synthetic'
@@ -707,6 +726,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDataGenTasksNewRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/dataset/seed/': {
+      id: '/_app/dataset/seed/'
+      path: '/dataset/seed'
+      fullPath: '/dataset/seed/'
+      preLoaderRoute: typeof AppDatasetSeedIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/user-service/projects/': {
       id: '/_app/user-service/projects/'
       path: '/user-service/projects'
@@ -719,6 +745,20 @@ declare module '@tanstack/react-router' {
       path: '/user-service/projects/$projectId'
       fullPath: '/user-service/projects/$projectId'
       preLoaderRoute: typeof AppUserServiceProjectsProjectIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/dataset/seed/$seedId/': {
+      id: '/_app/dataset/seed/$seedId/'
+      path: '/dataset/seed/$seedId'
+      fullPath: '/dataset/seed/$seedId/'
+      preLoaderRoute: typeof AppDatasetSeedSeedIdIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/dataset/seed/$seedId/frames': {
+      id: '/_app/dataset/seed/$seedId/frames'
+      path: '/dataset/seed/$seedId/frames'
+      fullPath: '/dataset/seed/$seedId/frames'
+      preLoaderRoute: typeof AppDatasetSeedSeedIdFramesRouteImport
       parentRoute: typeof AppRoute
     }
   }
@@ -739,7 +779,6 @@ interface AppRouteChildren {
   AppDatasetIngestionRoute: typeof AppDatasetIngestionRoute
   AppDatasetProcessingRoute: typeof AppDatasetProcessingRoute
   AppDatasetSceneTagsRoute: typeof AppDatasetSceneTagsRoute
-  AppDatasetSeedRoute: typeof AppDatasetSeedRoute
   AppDatasetSyntheticRoute: typeof AppDatasetSyntheticRoute
   AppUserServiceAlertsRoute: typeof AppUserServiceAlertsRoute
   AppUserServiceConfigRoute: typeof AppUserServiceConfigRoute
@@ -755,7 +794,10 @@ interface AppRouteChildren {
   AppDataGenTasksNewRoute: typeof AppDataGenTasksNewRoute
   AppUserServiceProjectsProjectIdRoute: typeof AppUserServiceProjectsProjectIdRoute
   AppDataGenTasksIndexRoute: typeof AppDataGenTasksIndexRoute
+  AppDatasetSeedIndexRoute: typeof AppDatasetSeedIndexRoute
   AppUserServiceProjectsIndexRoute: typeof AppUserServiceProjectsIndexRoute
+  AppDatasetSeedSeedIdFramesRoute: typeof AppDatasetSeedSeedIdFramesRoute
+  AppDatasetSeedSeedIdIndexRoute: typeof AppDatasetSeedSeedIdIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -773,7 +815,6 @@ const AppRouteChildren: AppRouteChildren = {
   AppDatasetIngestionRoute: AppDatasetIngestionRoute,
   AppDatasetProcessingRoute: AppDatasetProcessingRoute,
   AppDatasetSceneTagsRoute: AppDatasetSceneTagsRoute,
-  AppDatasetSeedRoute: AppDatasetSeedRoute,
   AppDatasetSyntheticRoute: AppDatasetSyntheticRoute,
   AppUserServiceAlertsRoute: AppUserServiceAlertsRoute,
   AppUserServiceConfigRoute: AppUserServiceConfigRoute,
@@ -789,7 +830,10 @@ const AppRouteChildren: AppRouteChildren = {
   AppDataGenTasksNewRoute: AppDataGenTasksNewRoute,
   AppUserServiceProjectsProjectIdRoute: AppUserServiceProjectsProjectIdRoute,
   AppDataGenTasksIndexRoute: AppDataGenTasksIndexRoute,
+  AppDatasetSeedIndexRoute: AppDatasetSeedIndexRoute,
   AppUserServiceProjectsIndexRoute: AppUserServiceProjectsIndexRoute,
+  AppDatasetSeedSeedIdFramesRoute: AppDatasetSeedSeedIdFramesRoute,
+  AppDatasetSeedSeedIdIndexRoute: AppDatasetSeedSeedIdIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

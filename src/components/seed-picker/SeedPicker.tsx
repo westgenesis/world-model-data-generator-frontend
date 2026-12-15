@@ -5,20 +5,20 @@ import { useMemo, useState } from 'react'
 import type { Seed } from '@/api/seeds'
 import { seedDetailQueryOptions } from '@/api/seeds'
 import { EnumTag } from '@/components/EnumTag'
-import type { SeedStatus } from '@/constants/enums'
-import { SeedDataType, SeedStatus as SeedStatusEnum } from '@/constants/enums'
-import { EMPTY_TEXT, formatBytes } from '@/lib/format'
+import type { SeedDataType, SeedStatus } from '@/constants/enums'
+import { SeedDataType as SeedDataTypeEnum, SeedStatus as SeedStatusEnum } from '@/constants/enums'
+import { EMPTY_TEXT } from '@/lib/format'
 import { SeedPickerModal } from './SeedPickerModal'
-import {
-  formatSeedDurationAndFrames,
-  getSeedDisplayName,
-  isKnownSeedDataType,
-} from './seed-display'
+import { getSeedDisplayName, getSeedMetaSummaries, isKnownSeedDataType } from './seed-display'
 
 export interface SeedPickerCommonProps {
   /** 限定所属项目 ID */
   projectId?: number
-  /** 默认 / 限定的种子状态（如仅允许已注册 'registered'） */
+  /** 默认 / 限定的种子数据形态（scene / control，默认 scene） */
+  dataTypeFilter?: SeedDataType
+  /** 是否锁定数据形态（锁定后弹窗内不可切换 Tab） */
+  lockDataTypeFilter?: boolean
+  /** 默认 / 限定的种子状态（如仅允许处理完成 'registered'） */
   statusFilter?: SeedStatus
   /** 是否锁定状态筛选（锁定后弹窗内不可切换状态） */
   lockStatusFilter?: boolean
@@ -58,13 +58,15 @@ export type SeedPickerProps = SingleSeedPickerProps | MultipleSeedPickerProps
 
 /**
  * 通用种子数据选择组件：支持单选（mode="single"）与多选（mode="multiple"），
- * 表单内展示已选种子摘要卡片，点击打开带数据集与多维筛选的宽弹窗选择器
- * @param props - 选择模式、受控值、项目与状态筛选约束及变更回调
+ * 弹窗支持左侧数据集筛选、scene/control 双 Tab（可按需锁定）及多维条件查询
+ * @param props - 选择模式、受控值、项目/形态/状态筛选约束及变更回调
  */
 export const SeedPicker = (props: SeedPickerProps) => {
   const {
     mode,
     projectId,
+    dataTypeFilter = 'scene',
+    lockDataTypeFilter = false,
     statusFilter,
     lockStatusFilter = false,
     disabled = false,
@@ -157,6 +159,17 @@ export const SeedPicker = (props: SeedPickerProps) => {
   const singleSeed =
     mode === 'single' && selectedIds[0] !== undefined ? knownSeeds.get(selectedIds[0]) : undefined
 
+  const constraintHints = useMemo(() => {
+    const hints: string[] = []
+    if (lockDataTypeFilter) {
+      hints.push(`仅限 ${SeedDataTypeEnum.getLabel(dataTypeFilter)}`)
+    }
+    if (statusFilter && lockStatusFilter) {
+      hints.push(`仅支持「${SeedStatusEnum.getLabel(statusFilter)}」状态`)
+    }
+    return hints
+  }, [lockDataTypeFilter, dataTypeFilter, statusFilter, lockStatusFilter])
+
   return (
     <div className="space-y-2">
       {selectedIds.length === 0 ? (
@@ -167,10 +180,8 @@ export const SeedPicker = (props: SeedPickerProps) => {
             </span>
             <div className="min-w-0">
               <div className="text-sm font-medium text-fg-2">{defaultPlaceholder}</div>
-              {statusFilter && lockStatusFilter && (
-                <div className="mt-0.5 text-xs text-fg-3">
-                  仅支持选择「{SeedStatusEnum.getLabel(statusFilter)}」状态的种子片段
-                </div>
+              {constraintHints.length > 0 && (
+                <div className="mt-0.5 text-xs text-fg-3">{constraintHints.join(' · ')}</div>
               )}
             </div>
           </div>
@@ -199,18 +210,16 @@ export const SeedPicker = (props: SeedPickerProps) => {
                 {singleSeed && <EnumTag enumDef={SeedStatusEnum} value={singleSeed.status} />}
                 {singleSeed &&
                   (isKnownSeedDataType(singleSeed.data_type) ? (
-                    <EnumTag enumDef={SeedDataType} value={singleSeed.data_type} />
+                    <EnumTag enumDef={SeedDataTypeEnum} value={singleSeed.data_type} />
                   ) : (
                     <Tag className="me-0">{singleSeed.data_type || EMPTY_TEXT}</Tag>
                   ))}
               </div>
               {singleSeed && (
                 <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-2 tabular-nums">
-                  <span>
-                    时长 / 帧数：
-                    {formatSeedDurationAndFrames(singleSeed.duration_sec, singleSeed.frames)}
-                  </span>
-                  <span>体积：{formatBytes(singleSeed.size_bytes)}</span>
+                  {getSeedMetaSummaries(singleSeed).map((item) => (
+                    <span key={item}>{item}</span>
+                  ))}
                 </div>
               )}
             </div>
@@ -277,6 +286,11 @@ export const SeedPicker = (props: SeedPickerProps) => {
                     {seed ? getSeedDisplayName(seed) : `种子 ${id}`}
                   </span>
                   <span className="font-mono text-fg-3 tabular-nums">{id}</span>
+                  {seed && (
+                    <span className="rounded bg-card px-1 text-[10px] text-fg-3">
+                      {seed.data_type}
+                    </span>
+                  )}
                   {!disabled && (
                     <button
                       type="button"
@@ -299,6 +313,8 @@ export const SeedPicker = (props: SeedPickerProps) => {
           title={modalTitle}
           mode={mode}
           projectId={projectId}
+          dataTypeFilter={dataTypeFilter}
+          lockDataTypeFilter={lockDataTypeFilter}
           statusFilter={statusFilter}
           lockStatusFilter={lockStatusFilter}
           maxCount={mode === 'multiple' ? props.maxCount : undefined}

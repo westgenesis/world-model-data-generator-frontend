@@ -1,39 +1,40 @@
 import { useQuery } from '@tanstack/react-query'
-import type { TableProps } from 'antd'
-import { Alert, Button, Empty, Input, Modal, Select, Table, Tag, Tooltip } from 'antd'
-import { RotateCcw, Search } from 'lucide-react'
+import { Alert, Button, Empty, Input, Modal, Select, Table, Tabs, Tag } from 'antd'
+import { Film, RotateCcw, Search, SlidersHorizontal } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { datasetListQueryOptions } from '@/api/datasets'
-import type { Seed } from '@/api/seeds'
+import type { Seed, SeedListItem } from '@/api/seeds'
 import { seedListQueryOptions } from '@/api/seeds'
 import { EnumTag } from '@/components/EnumTag'
-import type { SeedModality, SeedStatus } from '@/constants/enums'
-import {
+import type {
   SeedDataType,
+  SeedModality,
+  SeedSliceFilter,
+  SeedStatus,
+  SeedWeather,
+} from '@/constants/enums'
+import {
+  SeedDataType as SeedDataTypeEnum,
   SeedModality as SeedModalityEnum,
+  SeedSliceFilter as SeedSliceFilterEnum,
   SeedStatus as SeedStatusEnum,
+  SeedWeather as SeedWeatherEnum,
 } from '@/constants/enums'
 import { useListParams } from '@/hooks/use-list-params'
-import { EMPTY_TEXT, formatBytes } from '@/lib/format'
 import { SeedPickerDatasetSidebar } from './SeedPickerDatasetSidebar'
-import {
-  extractSeedTagLabels,
-  formatSeedDurationAndFrames,
-  getSeedDisplayName,
-  isKnownSeedDataType,
-} from './seed-display'
+import { SEED_PICKER_CONTROL_COLUMNS, SEED_PICKER_SCENE_COLUMNS } from './seed-picker-columns'
 
 /** 弹窗内左侧数据集筛选拉取条数上限 */
 const DATASET_FETCH_SIZE = 200
 /** 弹窗表格每页默认条数 */
 const MODAL_PAGE_SIZE = 10
-/** 单元格内最多直接展示的标签数 */
-const MAX_VISIBLE_TAGS = 2
 
 /** 弹窗内种子筛选表单条件 */
 interface PickerFilters {
   status?: SeedStatus
   modalities: SeedModality[]
+  weather?: SeedWeather
+  hasSlice?: SeedSliceFilter
   keyword: string
 }
 
@@ -44,6 +45,10 @@ export interface SeedPickerModalProps {
   mode: 'single' | 'multiple'
   /** 限定项目 ID */
   projectId?: number
+  /** 默认 / 限定的种子形态（scene / control） */
+  dataTypeFilter?: SeedDataType
+  /** 是否锁定数据形态（锁定后不可切换 Tab） */
+  lockDataTypeFilter?: boolean
   /** 默认 / 限定的种子状态 */
   statusFilter?: SeedStatus
   /** 是否锁定状态筛选（锁定后展示只读提示，不可切换） */
@@ -61,14 +66,16 @@ export interface SeedPickerModalProps {
 }
 
 /**
- * 种子数据选择弹窗：左侧按种子数据集筛选，右侧支持状态 / 模态 / 关键词查询及单选 / 多选
- * （由父组件条件挂载，每次打开自动初始化草稿选择态，取消不污染外部值）
+ * 种子数据选择弹窗：左侧按种子数据集筛选，右侧支持 scene/control 双 Tab（可按需锁定）、
+ * 状态 / 模态 / 天气 / 切片 / 关键词查询及单选 / 多选
  * @param props - 弹窗模式、筛选约束、已选状态与回调
  */
 export const SeedPickerModal = ({
   title,
   mode,
   projectId,
+  dataTypeFilter = 'scene',
+  lockDataTypeFilter = false,
   statusFilter,
   lockStatusFilter = false,
   maxCount,
@@ -77,10 +84,13 @@ export const SeedPickerModal = ({
   onConfirm,
   onCancel,
 }: SeedPickerModalProps) => {
+  const [activeTab, setActiveTab] = useState<SeedDataType>(dataTypeFilter)
   const [draftIds, setDraftIds] = useState<number[]>(() => selectedIds)
   const [seedCache, setSeedCache] = useState<Map<number, Seed>>(() => new Map(knownSeeds))
   const [selectedDatasetId, setSelectedDatasetId] = useState<number | null>(null)
   const [datasetKeyword, setDatasetKeyword] = useState('')
+
+  const effectiveDataType: SeedDataType = lockDataTypeFilter ? dataTypeFilter : activeTab
 
   const { filters, setFilter, submit, reset, resetPage, params, getPagination } =
     useListParams<PickerFilters>(
@@ -122,13 +132,22 @@ export const SeedPickerModal = ({
     () => ({
       project_id: projectId,
       dataset_id: selectedDatasetId ?? undefined,
+      data_type: effectiveDataType,
       status: effectiveStatus,
-      modality: params.modalities.length > 0 ? params.modalities.join(',') : undefined,
+      modality:
+        effectiveDataType === 'scene' && params.modalities.length > 0
+          ? params.modalities.join(',')
+          : undefined,
+      weather: params.weather,
+      has_slice:
+        effectiveDataType === 'scene' && params.hasSlice !== undefined
+          ? params.hasSlice === 'true'
+          : undefined,
       keyword: params.keyword.trim() || undefined,
       page: params.page,
       pageSize: params.pageSize,
     }),
-    [projectId, selectedDatasetId, effectiveStatus, params],
+    [projectId, selectedDatasetId, effectiveDataType, effectiveStatus, params],
   )
 
   const {
@@ -138,7 +157,10 @@ export const SeedPickerModal = ({
     refetch,
   } = useQuery(seedListQueryOptions(queryParams))
 
-  const rows = useMemo(() => seedPage?.items ?? [], [seedPage])
+  const rows = useMemo<SeedListItem[]>(
+    () => (seedPage?.items ?? []).filter((item) => item.data_type === effectiveDataType),
+    [seedPage, effectiveDataType],
+  )
 
   /** 合并当前页与已有缓存的种子映射 */
   const mergedSeedMap = useMemo(() => {
@@ -164,7 +186,7 @@ export const SeedPickerModal = ({
   }
 
   /** 切换单条记录的选中状态（供点击整行便捷操作） */
-  const handleToggleRow = (record: Seed) => {
+  const handleToggleRow = (record: SeedListItem) => {
     if (mode === 'single') {
       updateDraftSelection([record.id], [record])
       return
@@ -184,6 +206,18 @@ export const SeedPickerModal = ({
     resetPage()
   }
 
+  /** 切换 scene / control Tab */
+  const handleTabChange = (nextKey: string) => {
+    if (lockDataTypeFilter) return
+    const nextTab = nextKey as SeedDataType
+    if (nextTab === activeTab) return
+    setActiveTab(nextTab)
+    reset()
+    if (lockStatusFilter && statusFilter) {
+      setFilter('status', statusFilter)
+    }
+  }
+
   /** 确认提交当前草稿选择 */
   const handleConfirm = () => {
     const selectedSeeds = draftIds
@@ -192,90 +226,6 @@ export const SeedPickerModal = ({
     onConfirm(draftIds, selectedSeeds)
   }
 
-  const columns: TableProps<Seed>['columns'] = [
-    {
-      title: '片段名称 / ID',
-      dataIndex: 'name',
-      width: 220,
-      render: (_, seed) => {
-        const displayName = getSeedDisplayName(seed)
-        return (
-          <div className="flex min-w-0 flex-col">
-            <Tooltip title={displayName}>
-              <span
-                className={`truncate font-medium ${seed.name?.trim() ? 'text-fg' : 'text-fg-3'}`}
-              >
-                {displayName}
-              </span>
-            </Tooltip>
-            <span className="font-mono text-xs text-fg-3 tabular-nums">{seed.id}</span>
-          </div>
-        )
-      },
-    },
-    {
-      title: '数据类型',
-      dataIndex: 'data_type',
-      width: 116,
-      render: (dataType: string) =>
-        isKnownSeedDataType(dataType) ? (
-          <EnumTag enumDef={SeedDataType} value={dataType} />
-        ) : (
-          <Tag className="me-0">{dataType || EMPTY_TEXT}</Tag>
-        ),
-    },
-    {
-      title: '时长 / 帧数',
-      key: 'duration_frames',
-      width: 148,
-      render: (_, seed) => (
-        <span className="whitespace-nowrap text-fg-2 tabular-nums">
-          {formatSeedDurationAndFrames(seed.duration_sec, seed.frames)}
-        </span>
-      ),
-    },
-    {
-      title: '数据体积',
-      dataIndex: 'size_bytes',
-      width: 96,
-      align: 'end',
-      render: (sizeBytes: number | null) => (
-        <span className="whitespace-nowrap text-fg-2 tabular-nums">{formatBytes(sizeBytes)}</span>
-      ),
-    },
-    {
-      title: '状态',
-      dataIndex: 'status',
-      width: 88,
-      render: (status: Seed['status']) => <EnumTag enumDef={SeedStatusEnum} value={status} />,
-    },
-    {
-      title: '标签',
-      dataIndex: 'tags',
-      width: 170,
-      render: (tags: unknown[] | null) => {
-        const labels = extractSeedTagLabels(tags)
-        if (labels.length === 0) return <span className="text-fg-3">{EMPTY_TEXT}</span>
-        const visible = labels.slice(0, MAX_VISIBLE_TAGS)
-        const rest = labels.length - visible.length
-        return (
-          <div className="flex flex-wrap gap-1">
-            {visible.map((label, index) => (
-              <Tag key={`${label}-${index}`} className="me-0 max-w-28 truncate text-xs">
-                {label}
-              </Tag>
-            ))}
-            {rest > 0 && (
-              <Tooltip title={labels.join('、')}>
-                <Tag className="me-0 text-xs">+{rest}</Tag>
-              </Tooltip>
-            )}
-          </div>
-        )
-      },
-    },
-  ]
-
   const isMaxReached = mode === 'multiple' && maxCount !== undefined && draftIds.length >= maxCount
   const resolvedTitle = title ?? (mode === 'single' ? '选择种子数据' : '选择种子数据（可多选）')
 
@@ -283,7 +233,7 @@ export const SeedPickerModal = ({
     <Modal
       open
       title={resolvedTitle}
-      width={1080}
+      width={1120}
       destroyOnHidden
       onCancel={onCancel}
       footer={
@@ -319,8 +269,46 @@ export const SeedPickerModal = ({
           onSelect={handleSelectDataset}
         />
 
-        {/* 右侧：筛选栏与种子表格 */}
+        {/* 右侧：scene/control Tab + 筛选栏 + 种子表格 */}
         <div className="flex min-w-0 flex-col gap-3">
+          {lockDataTypeFilter ? (
+            <div className="flex items-center justify-between border-b border-line pb-2">
+              <div className="flex items-center gap-2">
+                <EnumTag enumDef={SeedDataTypeEnum} value={effectiveDataType} />
+                <span className="text-xs text-fg-3">
+                  当前业务场景已限定仅选择 {SeedDataTypeEnum.getLabel(effectiveDataType)}
+                </span>
+              </div>
+            </div>
+          ) : (
+            <Tabs
+              size="small"
+              activeKey={effectiveDataType}
+              onChange={handleTabChange}
+              className="[&_.ant-tabs-nav]:!mb-0"
+              items={[
+                {
+                  key: 'scene',
+                  label: (
+                    <span className="inline-flex items-center gap-1.5">
+                      <Film size={14} strokeWidth={1.75} aria-hidden />
+                      scene 数据
+                    </span>
+                  ),
+                },
+                {
+                  key: 'control',
+                  label: (
+                    <span className="inline-flex items-center gap-1.5">
+                      <SlidersHorizontal size={14} strokeWidth={1.75} aria-hidden />
+                      control 数据
+                    </span>
+                  ),
+                },
+              ]}
+            />
+          )}
+
           <div className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-sunken/40 p-2.5">
             {lockStatusFilter && statusFilter ? (
               <Tag color="success" className="me-0">
@@ -339,24 +327,54 @@ export const SeedPickerModal = ({
               />
             )}
 
+            {effectiveDataType === 'scene' && (
+              <Select
+                aria-label="模态筛选"
+                size="small"
+                mode="multiple"
+                maxTagCount="responsive"
+                className="min-w-36"
+                placeholder="按模态筛选"
+                allowClear
+                value={filters.modalities}
+                onChange={(value) => setFilter('modalities', value)}
+                options={SeedModalityEnum.options}
+              />
+            )}
+
             <Select
-              aria-label="模态筛选"
+              aria-label="天气筛选"
               size="small"
-              mode="multiple"
-              maxTagCount="responsive"
-              className="min-w-40"
-              placeholder="按模态筛选"
+              className="w-24"
+              placeholder="天气"
               allowClear
-              value={filters.modalities}
-              onChange={(value) => setFilter('modalities', value)}
-              options={SeedModalityEnum.options}
+              value={filters.weather}
+              onChange={(value) => setFilter('weather', value)}
+              options={SeedWeatherEnum.options}
             />
+
+            {effectiveDataType === 'scene' && (
+              <Select
+                aria-label="切片筛选"
+                size="small"
+                className="w-28"
+                placeholder="切片"
+                allowClear
+                value={filters.hasSlice}
+                onChange={(value) => setFilter('hasSlice', value)}
+                options={SeedSliceFilterEnum.options}
+              />
+            )}
 
             <Input
               aria-label="关键词搜索"
               size="small"
-              className="min-w-44 flex-1"
-              placeholder="搜索种子 ID / 路径 / 标签"
+              className="min-w-40 flex-1"
+              placeholder={
+                effectiveDataType === 'scene'
+                  ? '搜索种子 ID / 路径 / 标签'
+                  : '搜索种子 ID / 来源片段 / 标签'
+              }
               allowClear
               maxLength={64}
               value={filters.keyword}
@@ -401,10 +419,14 @@ export const SeedPickerModal = ({
             />
           )}
 
-          <Table<Seed>
+          <Table<SeedListItem>
             rowKey="id"
             size="small"
-            columns={columns}
+            columns={
+              effectiveDataType === 'scene'
+                ? SEED_PICKER_SCENE_COLUMNS
+                : SEED_PICKER_CONTROL_COLUMNS
+            }
             dataSource={rows}
             loading={isFetching}
             pagination={{
@@ -412,7 +434,7 @@ export const SeedPickerModal = ({
               size: 'small',
               pageSizeOptions: [10, 20, 50],
             }}
-            scroll={{ x: 820, y: 360 }}
+            scroll={{ x: 820, y: 340 }}
             locale={{ emptyText: <Empty description="暂无符合条件的种子数据" /> }}
             rowSelection={{
               type: mode === 'single' ? 'radio' : 'checkbox',
@@ -424,7 +446,7 @@ export const SeedPickerModal = ({
               onChange: (keys, selectedRows) => {
                 updateDraftSelection(
                   keys.map((key) => Number(key)),
-                  selectedRows.filter((row): row is Seed => Boolean(row)),
+                  selectedRows.filter((row): row is SeedListItem => Boolean(row)),
                 )
               },
             }}
