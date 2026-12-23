@@ -46,8 +46,8 @@ export interface RoadSpan {
   width: number
 }
 
-/** 可通行（适合放置车辆）的车道类型 */
-const DRIVABLE = new Set([
+/** 可通行（适合放置车辆 / 红绿灯默认关联）的车道类型 */
+export const DRIVABLE_LANE_TYPES = new Set([
   'driving',
   'entry',
   'exit',
@@ -56,6 +56,7 @@ const DRIVABLE = new Set([
   'connectingRamp',
   'bidirectional',
 ])
+const DRIVABLE = DRIVABLE_LANE_TYPES
 
 /**
  * 计算道路在 s 处所有可通行车道的横向范围（若无可通行车道则回退到所有非中心车道）

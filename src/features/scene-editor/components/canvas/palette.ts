@@ -47,6 +47,10 @@ export const CANVAS_PALETTE = {
     signalYellow: '#f59e0b',
     signalGreen: '#22c55e',
     signalOff: 'rgba(148,163,184,0.32)',
+    signalLaneFill: 'rgba(14,165,233,0.26)',
+    signalLaneStroke: '#0284c7',
+    signalLaneRefFill: 'rgba(139,92,246,0.22)',
+    signalLaneRefStroke: '#7c3aed',
   },
   dark: {
     bg: '#0b0f17',
@@ -93,6 +97,10 @@ export const CANVAS_PALETTE = {
     signalYellow: '#fbbf24',
     signalGreen: '#4ade80',
     signalOff: 'rgba(148,163,184,0.24)',
+    signalLaneFill: 'rgba(56,189,248,0.24)',
+    signalLaneStroke: '#38bdf8',
+    signalLaneRefFill: 'rgba(192,132,252,0.22)',
+    signalLaneRefStroke: '#c084fc',
   },
 } as const
 

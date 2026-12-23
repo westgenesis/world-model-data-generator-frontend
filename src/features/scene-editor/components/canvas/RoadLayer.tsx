@@ -1,23 +1,33 @@
 import { memo } from 'react'
-import { Line } from 'react-konva'
+import { Group, Layer, Line } from 'react-konva'
 import type { LaneMesh, NetworkMesh } from '../../core/opendrive/lanes'
+import type { OscEntity } from '../../core/openscenario/types'
+import type { ResolvedTrafficLight, RoadModel, SceneModel } from '../../hooks/use-scene-model'
+import type { CanvasTool, Layers, RoadItemSelection } from '../../stores/scene-editor-store'
+import type { CanvasView } from './DynamicLayers'
 import type { CanvasColors } from './palette'
 import { laneFill } from './palette'
+import { RoadObjectsLayer } from './RoadObjectsLayer'
+import { SignalLanesOverlay } from './SignalLanesOverlay'
+import { TrajectoryLines } from './TrajectoryLayer'
 
 /**
  * 车道面。大地图有上千条车道，用 memo 避免播放、拖动等高频重渲染时重建节点
  * @param props.mesh - 路网网格
  * @param props.colors - 画布配色
  * @param props.onHover - 鼠标进入 / 离开车道（需为稳定引用）
+ * @param props.onLaneClick - 车道点选模式下的点击回调
  */
 export const LaneShapes = memo(function LaneShapes({
   mesh,
   colors,
   onHover,
+  onLaneClick,
 }: {
   mesh: NetworkMesh
   colors: CanvasColors
   onHover: (lane: LaneMesh | undefined) => void
+  onLaneClick?: (lane: LaneMesh) => void
 }) {
   return (
     <>
@@ -41,6 +51,15 @@ export const LaneShapes = memo(function LaneShapes({
           shadowForStrokeEnabled={false}
           onMouseEnter={() => onHover(lane)}
           onMouseLeave={() => onHover(undefined)}
+          onClick={
+            onLaneClick
+              ? (e) => {
+                  if (e.evt.button !== 0) return
+                  e.cancelBubble = true
+                  onLaneClick(lane)
+                }
+              : undefined
+          }
         />
       ))}
     </>
@@ -71,3 +90,88 @@ export const LaneMarks = memo(function LaneMarks({
     />
   ))
 })
+
+interface StaticRoadLayerProps {
+  road: RoadModel | undefined
+  scene: SceneModel | undefined
+  entities: readonly OscEntity[]
+  view: CanvasView
+  px: number
+  layers: Layers
+  tool: CanvasTool
+  selected?: string
+  selectedRoadItem?: RoadItemSelection
+  selectedLight?: ResolvedTrafficLight
+  hovered?: LaneMesh
+  lanePickMode: boolean
+  colors: CanvasColors
+  onHover: (lane: LaneMesh | undefined) => void
+  onPickLane?: (lane: LaneMesh) => void
+  onSelectRoadItem: (item: RoadItemSelection | undefined) => void
+  onOpenRoadTab: () => void
+}
+
+/** 层 1：静态路网、标线、红绿灯关联车道高亮、道路标记与轨迹（播放期间零重绘） */
+export const StaticRoadLayer = ({
+  road,
+  scene,
+  entities,
+  view,
+  px,
+  layers,
+  tool,
+  selected,
+  selectedRoadItem,
+  selectedLight,
+  hovered,
+  lanePickMode,
+  colors,
+  onHover,
+  onPickLane,
+  onSelectRoadItem,
+  onOpenRoadTab,
+}: StaticRoadLayerProps) => (
+  <Layer>
+    <Group x={view.x} y={view.y} scaleX={view.scale} scaleY={-view.scale}>
+      {layers.lanes && road && (
+        <LaneShapes mesh={road.mesh} colors={colors} onHover={onHover} onLaneClick={onPickLane} />
+      )}
+      {layers.lanes && hovered && (
+        <Line
+          points={hovered.polygon}
+          closed
+          stroke={colors.hover}
+          strokeWidth={1.5}
+          strokeScaleEnabled={false}
+          listening={false}
+        />
+      )}
+      {layers.marks && road && <LaneMarks mesh={road.mesh} colors={colors} />}
+      {layers.lanes && road && selectedLight && (
+        <SignalLanesOverlay road={road} selectedLight={selectedLight} colors={colors} px={px} />
+      )}
+      {layers.marks && road && road.roadObjects.length > 0 && (
+        <Group listening={!lanePickMode}>
+          <RoadObjectsLayer
+            items={road.roadObjects}
+            selected={selectedRoadItem}
+            tool={tool}
+            colors={colors}
+            px={px}
+            onSelect={onSelectRoadItem}
+            onOpenRoadTab={onOpenRoadTab}
+          />
+        </Group>
+      )}
+      {layers.trajectories && (
+        <TrajectoryLines
+          entities={entities}
+          motions={scene?.motions}
+          selected={selected}
+          colors={colors}
+          px={px}
+        />
+      )}
+    </Group>
+  </Layer>
+)

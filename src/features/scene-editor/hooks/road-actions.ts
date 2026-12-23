@@ -181,7 +181,7 @@ export const addTrafficLightAt = (
     lightKind,
     mount: 'cantilever',
     armLength,
-    validity: { fromLane: proj.laneId, toLane: proj.laneId },
+    validities: [{ fromLane: proj.laneId, toLane: proj.laneId }],
   })
 
   // 写入默认配时方案到 .xosc（若尚未创建场景则先构建空场景）
@@ -259,7 +259,21 @@ export const moveRoadSignalByWorld = (fromRoadId: string, id: string, x: number,
   const proj = projectToRoad(road.mesh, road.network, x, y)
   if (!proj) return
 
-  const next = moveRoadSignal(xodr.doc, fromRoadId, id, proj.roadId, proj.s, proj.t)
+  // 跨道路拖动时若原信号带显式车道关联，重映射到新道路落点所在车道以避免残留旧道路车道 ID
+  const nextValidities =
+    fromRoadId !== proj.roadId && item.signal.validities.length > 0
+      ? [{ fromLane: proj.laneId, toLane: proj.laneId }]
+      : undefined
+  const next = moveRoadSignal(
+    xodr.doc,
+    fromRoadId,
+    id,
+    proj.roadId,
+    proj.s,
+    proj.t,
+    undefined,
+    nextValidities,
+  )
   store().commit('xodr', next, `移动 ${item.signal.name || '红绿灯'}`)
   if (fromRoadId !== proj.roadId) {
     store().selectRoadItem({ kind: 'signal', roadId: proj.roadId, id })
@@ -365,23 +379,26 @@ export const duplicateRoadItem = (item: RoadItemSelection): RoadItemSelection | 
     const src = targetRoad.objects.find((o) => o.id === item.id)
     if (!src || !src.semantic) return undefined
     const id = nextRoadElementId(xodr.doc, src.semantic === 'crosswalk' ? 100 : 200)
-    const base = (src.name || (src.semantic === 'crosswalk' ? '斑马线' : '箭头')).replace(
-      /\d+$/,
-      '',
-    )
+    const fallbackBase =
+      src.semantic === 'crosswalk' ? '斑马线' : src.semantic === 'arrow' ? '箭头' : '标线'
+    const base = (src.name || fallbackBase).replace(/\d+$/, '')
     const name = uniqueRoadItemName(existingRoadNames(), base || '标线')
     const nextS = Math.min(targetRoad.length, src.s + 6)
+    const defaultL = src.semantic === 'crosswalk' ? 3.5 : src.semantic === 'roadMark' ? 3 : 6
+    const defaultW = src.semantic === 'crosswalk' ? 7 : src.semantic === 'roadMark' ? 1.5 : 1.8
     const nextDoc = addRoadObject(xodr.doc, item.roadId, {
       id,
       name,
       semantic: src.semantic,
+      subtype: src.subtype,
+      markingColor: src.markingColor,
       arrowType: src.arrowType,
       crosswalkStyle: src.crosswalkStyle,
       s: nextS,
       t: src.t,
       hdg: src.hdg,
-      length: src.length > 0 ? src.length : src.semantic === 'crosswalk' ? 3.5 : 6,
-      width: src.width > 0 ? src.width : src.semantic === 'crosswalk' ? 7 : 1.8,
+      length: src.length > 0 ? src.length : defaultL,
+      width: src.width > 0 ? src.width : defaultW,
       height: src.height > 0 ? src.height : 0.01,
     })
     store().commit('xodr', nextDoc, `复制 ${src.name || '道路标记'} → ${name}`)
@@ -407,7 +424,7 @@ export const duplicateRoadItem = (item: RoadItemSelection): RoadItemSelection | 
     lightKind: sig.lightKind,
     mount: sig.mount,
     armLength: sig.armLength,
-    validity: sig.validities[0],
+    validities: sig.validities,
   })
 
   const s = store()

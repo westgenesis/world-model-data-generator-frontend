@@ -5,18 +5,24 @@
  */
 import type { ElSpec } from '../dom'
 import { build, cloneDoc, ensureChild, fmt, insertPretty, removePretty } from '../dom'
-import { child, children, strAttr } from '../xml'
-import type { CrosswalkStyle, TrafficLightKind, TrafficLightMount, TurnArrowType } from './types'
-
-/** 查找指定 id 的 <road> 元素 */
-const findRoadEl = (doc: XMLDocument, roadId: string): Element | undefined =>
-  children(doc.documentElement, 'road').find((r) => r.getAttribute('id') === roadId)
-
-/** 按 XSD 顺序查找第一个已存在的后续同级元素 */
-const firstFollowing = (parent: Element, tags: readonly string[]): Element | null => {
-  const set = new Set(tags)
-  return Array.from(parent.children).find((c) => set.has(c.tagName)) ?? null
-}
+import { child, children, numAttr, strAttr } from '../xml'
+import {
+  ensureSignalsEl,
+  findRoadEl,
+  findSignalEl,
+  firstFollowing,
+  removeAllSignalRefsInPlace,
+  removeSignalRefsOnRoadInPlace,
+  replaceValiditiesInPlace,
+} from './edit-signal-lanes'
+import type {
+  CrosswalkStyle,
+  RoadObjectSemantic,
+  SignalValidity,
+  TrafficLightKind,
+  TrafficLightMount,
+  TurnArrowType,
+} from './types'
 
 /** 获取或按 XSD 顺序创建 <road>/<objects> */
 const ensureObjectsEl = (roadEl: Element): Element =>
@@ -26,20 +32,10 @@ const ensureObjectsEl = (roadEl: Element): Element =>
     firstFollowing(roadEl, ['signals', 'surface', 'railroad', 'userData']),
   )
 
-/** 获取或按 XSD 顺序创建 <road>/<signals> */
-const ensureSignalsEl = (roadEl: Element): Element =>
-  ensureChild(roadEl, 'signals', firstFollowing(roadEl, ['surface', 'railroad', 'userData']))
-
 /** 查找道路内指定 id 的 <object> */
 const findObjectEl = (doc: XMLDocument, roadId: string, id: string): Element | undefined =>
   children(child(findRoadEl(doc, roadId), 'objects'), 'object').find(
     (o) => o.getAttribute('id') === id,
-  )
-
-/** 查找道路内指定 id 的 <signal> */
-const findSignalEl = (doc: XMLDocument, roadId: string, id: string): Element | undefined =>
-  children(child(findRoadEl(doc, roadId), 'signals'), 'signal').find(
-    (s) => s.getAttribute('id') === id,
   )
 
 /** 读取或创建指定 code 的 <userData> */
@@ -89,11 +85,13 @@ export const uniqueRoadItemName = (existing: Iterable<string>, prefix: string): 
   for (let i = 1; ; i++) if (!set.has(`${prefix}${i}`)) return `${prefix}${i}`
 }
 
-/** 新增斑马线或转弯箭头的草稿 */
+/** 新增斑马线、转弯箭头或通用路面标线的草稿 */
 export interface RoadObjectDraft {
   id: string
   name: string
-  semantic: 'crosswalk' | 'arrow'
+  semantic: RoadObjectSemantic
+  subtype?: string
+  markingColor?: string
   s: number
   t: number
   hdg: number
@@ -107,11 +105,16 @@ export interface RoadObjectDraft {
 /** 构造 <object> 的 ElSpec */
 const roadObjectSpec = (d: RoadObjectDraft): ElSpec => {
   const isCrosswalk = d.semantic === 'crosswalk'
+  const subtype = isCrosswalk
+    ? undefined
+    : d.semantic === 'arrow'
+      ? (d.arrowType ?? 'straight')
+      : d.subtype
   const attrs: Record<string, string | number> = {
     id: d.id,
     name: d.name,
     type: isCrosswalk ? 'crosswalk' : 'roadMark',
-    ...(isCrosswalk ? {} : { subtype: d.arrowType ?? 'straight' }),
+    ...(subtype ? { subtype } : {}),
     s: d.s,
     t: d.t,
     zOffset: 0,
@@ -125,15 +128,10 @@ const roadObjectSpec = (d: RoadObjectDraft): ElSpec => {
   }
   const kids: ElSpec[] = []
   if (isCrosswalk && d.crosswalkStyle) {
-    kids.push([
-      'userData',
-      {
-        code: 'wmdg:crosswalk',
-        stripeWidth: d.crosswalkStyle.stripeWidth,
-        stripeGap: d.crosswalkStyle.stripeGap,
-      },
-    ])
+    const { stripeWidth, stripeGap } = d.crosswalkStyle
+    kids.push(['userData', { code: 'wmdg:crosswalk', stripeWidth, stripeGap }])
   }
+  if (d.markingColor) kids.push(['material', { roadMarkColor: d.markingColor }])
   return ['object', attrs, kids]
 }
 
@@ -169,8 +167,15 @@ export interface RoadObjectPatch {
   crosswalkStyle?: Partial<CrosswalkStyle>
 }
 
+/** 清理物体上的 <outline> / <outlines>（修改尺寸或切换模板箭头时调用） */
+const clearOutlines = (el: Element) => {
+  for (const tag of ['outline', 'outlines']) {
+    for (const node of children(el, tag)) removePretty(node)
+  }
+}
+
 /**
- * 更新道路物体属性；当修改 length/width 时清理旧 outline 以便新尺寸生效
+ * 更新道路物体属性；当修改 length/width 或切换箭头类型时清理旧 outline 以便新几何生效
  * @param doc - 原文档
  * @param roadId - 道路 id
  * @param id - 物体 id
@@ -194,13 +199,13 @@ export const updateRoadObject = (
   if (patch.length !== undefined || patch.width !== undefined) {
     if (patch.length !== undefined) el.setAttribute('length', fmt(patch.length))
     if (patch.width !== undefined) el.setAttribute('width', fmt(patch.width))
-    const oldOutline = child(el, 'outline')
-    if (oldOutline) removePretty(oldOutline)
-    const oldOutlines = child(el, 'outlines')
-    if (oldOutlines) removePretty(oldOutlines)
+    clearOutlines(el)
   }
   if (patch.arrowType !== undefined) {
     el.setAttribute('subtype', patch.arrowType)
+    clearOutlines(el)
+    if (numAttr(el, 'length') <= 0) el.setAttribute('length', '6')
+    if (numAttr(el, 'width') <= 0) el.setAttribute('width', '1.8')
     const ud = children(el, 'userData').find((u) => strAttr(u, 'code') === 'wmdg:arrow')
     if (ud) ud.setAttribute('arrowType', patch.arrowType)
   }
@@ -217,7 +222,7 @@ export const updateRoadObject = (
 }
 
 /**
- * 移动道路物体（支持跨道路迁移）
+ * 移动道路物体（支持跨道路迁移；若含 <cornerRoad> 则同步平移其道路坐标）
  * @param doc - 原文档
  * @param fromRoadId - 原道路 id
  * @param id - 物体 id
@@ -239,9 +244,17 @@ export const moveRoadObject = (
   const next = cloneDoc(doc)
   const el = findObjectEl(next, fromRoadId, id)
   if (!el) return doc
+  const ds = s - numAttr(el, 's')
+  const dt = t - numAttr(el, 't')
   el.setAttribute('s', fmt(s))
   el.setAttribute('t', fmt(t))
   if (hdg !== undefined) el.setAttribute('hdg', fmt(hdg))
+  if (ds !== 0 || dt !== 0) {
+    for (const cr of Array.from(el.getElementsByTagName('cornerRoad'))) {
+      cr.setAttribute('s', fmt(numAttr(cr, 's') + ds))
+      cr.setAttribute('t', fmt(numAttr(cr, 't') + dt))
+    }
+  }
 
   if (fromRoadId !== toRoadId) {
     const toRoad = findRoadEl(next, toRoadId)
@@ -297,7 +310,10 @@ export interface RoadSignalDraft {
   lightKind: TrafficLightKind
   mount: TrafficLightMount
   armLength: number
-  validity?: { fromLane: number; toLane: number }
+  /** 兼容单区间简写；优先使用 validities */
+  validity?: SignalValidity
+  /** 适用车道区间列表（空或省略表示按 orientation 全方向生效） */
+  validities?: SignalValidity[]
 }
 
 /**
@@ -319,8 +335,12 @@ export const addRoadSignal = (
   const { type, subtype } = trafficLightCode(draft.lightKind)
   const zOffset = draft.zOffset ?? (draft.mount === 'cantilever' ? 5.2 : 3.0)
   const kids: ElSpec[] = []
-  if (draft.validity) {
-    kids.push(['validity', { fromLane: draft.validity.fromLane, toLane: draft.validity.toLane }])
+  const validities = draft.validities ?? (draft.validity ? [draft.validity] : [])
+  for (const v of validities) {
+    kids.push([
+      'validity',
+      { fromLane: Math.min(v.fromLane, v.toLane), toLane: Math.max(v.fromLane, v.toLane) },
+    ])
   }
   kids.push([
     'userData',
@@ -350,7 +370,12 @@ export const addRoadSignal = (
     },
     kids,
   ]
-  insertPretty(signalsEl, build(next, spec))
+  // OpenDRIVE XSD: <signal> 位于 <signalReference> 与 <userData> 之前
+  insertPretty(
+    signalsEl,
+    build(next, spec),
+    firstFollowing(signalsEl, ['signalReference', 'userData']),
+  )
   return next
 }
 
@@ -365,6 +390,8 @@ export interface RoadSignalPatch {
   lightKind?: TrafficLightKind
   mount?: TrafficLightMount
   armLength?: number
+  /** 替换 <validity> 列表（传空数组清除，恢复按方向全车道生效） */
+  validities?: SignalValidity[]
 }
 
 /**
@@ -396,6 +423,9 @@ export const updateRoadSignal = (
     el.setAttribute('type', type)
     el.setAttribute('subtype', subtype)
   }
+  if (patch.validities !== undefined) {
+    replaceValiditiesInPlace(next, el, patch.validities)
+  }
   if (patch.lightKind !== undefined || patch.mount !== undefined || patch.armLength !== undefined) {
     const existing = children(el, 'userData').find(
       (u) => strAttr(u, 'code') === 'wmdg:trafficLight',
@@ -413,7 +443,7 @@ export const updateRoadSignal = (
 }
 
 /**
- * 移动红绿灯（支持跨道路迁移）
+ * 移动红绿灯（支持跨道路迁移，并自动清理目标道路上重复的同 id <signalReference>）
  * @param doc - 原文档
  * @param fromRoadId - 原道路 id
  * @param id - 信号 id
@@ -421,6 +451,7 @@ export const updateRoadSignal = (
  * @param s - 新 s 坐标
  * @param t - 新 t 坐标
  * @param orientation - 可选更新生效方向
+ * @param validities - 可选替换 <validity> 列表
  * @returns 新文档
  */
 export const moveRoadSignal = (
@@ -431,6 +462,7 @@ export const moveRoadSignal = (
   s: number,
   t: number,
   orientation?: '+' | '-' | 'none',
+  validities?: readonly SignalValidity[],
 ): XMLDocument => {
   const next = cloneDoc(doc)
   const el = findSignalEl(next, fromRoadId, id)
@@ -438,6 +470,7 @@ export const moveRoadSignal = (
   el.setAttribute('s', fmt(s))
   el.setAttribute('t', fmt(t))
   if (orientation !== undefined) el.setAttribute('orientation', orientation)
+  if (validities !== undefined) replaceValiditiesInPlace(next, el, validities)
 
   if (fromRoadId !== toRoadId) {
     const toRoad = findRoadEl(next, toRoadId)
@@ -445,13 +478,15 @@ export const moveRoadSignal = (
     const oldParent = el.parentElement
     removePretty(el)
     if (oldParent && !oldParent.firstElementChild) removePretty(oldParent)
-    insertPretty(ensureSignalsEl(toRoad), el)
+    removeSignalRefsOnRoadInPlace(toRoad, id)
+    const targetSignals = ensureSignalsEl(toRoad)
+    insertPretty(targetSignals, el, firstFollowing(targetSignals, ['signalReference', 'userData']))
   }
   return next
 }
 
 /**
- * 删除道路信号
+ * 删除道路信号（同步清理其他道路指向该信号的 <signalReference>）
  * @param doc - 原文档
  * @param roadId - 道路 id
  * @param id - 信号 id
@@ -464,5 +499,6 @@ export const removeRoadSignal = (doc: XMLDocument, roadId: string, id: string): 
   const parent = el.parentElement
   removePretty(el)
   if (parent && !parent.firstElementChild) removePretty(parent)
+  removeAllSignalRefsInPlace(next, id)
   return next
 }

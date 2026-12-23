@@ -2,7 +2,7 @@ import { App } from 'antd'
 import type Konva from 'konva'
 import type { DragEvent } from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Group, Layer, Line, Stage } from 'react-konva'
+import { Group, Layer, Stage } from 'react-konva'
 import { useIsDark } from '@/hooks/use-is-dark'
 import { ELEMENT_DRAG_TYPE, UPGRADE_NOTICE } from '../../constants/elements'
 import type { LaneMesh } from '../../core/opendrive/lanes'
@@ -15,6 +15,7 @@ import {
   commitKeyframes,
   snapPoint,
 } from '../../hooks/scene-actions'
+import { toggleTrafficLightLane } from '../../hooks/signal-lane-actions'
 import { computeEntityPoses, entityPoseAt } from '../../hooks/use-entity-poses'
 import { useSceneModel } from '../../hooks/use-scene-model'
 import { useSceneEditorStore } from '../../stores/scene-editor-store'
@@ -23,11 +24,11 @@ import type { CanvasView } from './DynamicLayers'
 import { DynamicEntitiesLayer, DynamicEntityLabelsLayer } from './DynamicLayers'
 import { isGroundEntity } from './entity-variant'
 import { CANVAS_PALETTE } from './palette'
-import { LaneMarks, LaneShapes } from './RoadLayer'
-import { RoadObjectsLayer } from './RoadObjectsLayer'
-import { SelectedTelemetry, SelectionRotateOverlay } from './RotationHandle'
+import { StaticRoadLayer } from './RoadLayer'
+import { SelectionRotateOverlay } from './RotationHandle'
+import { CanvasStatusBar, LanePickBanner } from './SignalLanesOverlay'
 import { TrafficLightsLayer } from './TrafficLightsLayer'
-import { KeyframeHandles, KeyframeTimeLabels, TrajectoryLines } from './TrajectoryLayer'
+import { KeyframeHandles, KeyframeTimeLabels } from './TrajectoryLayer'
 
 const EMPTY_CONTROLLERS: readonly TrafficSignalController[] = []
 
@@ -69,6 +70,7 @@ export const SceneCanvas = ({ onDropFiles }: SceneCanvasProps) => {
   const selected = useSceneEditorStore((s) => s.selected)
   const selectedKey = useSceneEditorStore((s) => s.selectedKey)
   const selectedRoadItem = useSceneEditorStore((s) => s.selectedRoadItem)
+  const lanePickMode = useSceneEditorStore((s) => s.lanePickMode)
   const xodrLoadId = useSceneEditorStore((s) => s.xodrLoadId)
   const select = useSceneEditorStore((s) => s.select)
   const selectRoadItem = useSceneEditorStore((s) => s.selectRoadItem)
@@ -214,6 +216,7 @@ export const SceneCanvas = ({ onDropFiles }: SceneCanvasProps) => {
       appendKeyframe(selected, w.x, w.y, useSceneEditorStore.getState().drawSpeed)
       return
     }
+    if (lanePickMode) return
     // 点击空白处取消选中（点到车道也视为空白）
     const onEntity = e.target.findAncestor?.('.entity', true)
     const onRoadItem = e.target.findAncestor?.('.road-item', true)
@@ -267,6 +270,25 @@ export const SceneCanvas = ({ onDropFiles }: SceneCanvasProps) => {
           (o) => o.roadId === selectedRoadItem.roadId && o.object.id === selectedRoadItem.id,
         )
       : undefined
+  const selectedLight =
+    selectedRoadItem?.kind === 'signal'
+      ? road?.trafficLights.find(
+          (t) => t.roadId === selectedRoadItem.roadId && t.signal.id === selectedRoadItem.id,
+        )
+      : undefined
+  const handlePickLane = useMemo(
+    () =>
+      lanePickMode && selectedLight
+        ? (lane: LaneMesh) =>
+            toggleTrafficLightLane(
+              selectedLight.roadId,
+              selectedLight.signal.id,
+              lane.roadId,
+              lane.laneId,
+            )
+        : undefined,
+    [lanePickMode, selectedLight],
+  )
   // 唯一自车名称（多辆车标记为自车时不显示传感器覆盖范围，由校验面板提示）
   const egoName = useMemo(() => {
     const egos = entities.filter((e) => e.ego)
@@ -312,7 +334,11 @@ export const SceneCanvas = ({ onDropFiles }: SceneCanvasProps) => {
       ref={containerRef}
       data-tour="canvas"
       className={`relative size-full overflow-hidden bg-[#eef1f5] dark:bg-[#0b0f17] ${
-        tool === 'draw' ? 'cursor-crosshair' : tool === 'pan' ? 'cursor-grab' : ''
+        tool === 'draw' || (lanePickMode && selectedLight)
+          ? 'cursor-crosshair'
+          : tool === 'pan'
+            ? 'cursor-grab'
+            : ''
       }`}
       onDragOver={handleDragOver}
       onDrop={handleDrop}
@@ -336,45 +362,25 @@ export const SceneCanvas = ({ onDropFiles }: SceneCanvasProps) => {
             setView((v) => ({ ...v, x: v.x + dx, y: v.y + dy }))
           }}
         >
-          {/* 层 1：静态路网、标线与轨迹（播放期间零重绘） */}
-          <Layer>
-            <Group x={view.x} y={view.y} scaleX={view.scale} scaleY={-view.scale}>
-              {layers.lanes && road && (
-                <LaneShapes mesh={road.mesh} colors={colors} onHover={setHovered} />
-              )}
-              {layers.lanes && hovered && (
-                <Line
-                  points={hovered.polygon}
-                  closed
-                  stroke={colors.hover}
-                  strokeWidth={1.5}
-                  strokeScaleEnabled={false}
-                  listening={false}
-                />
-              )}
-              {layers.marks && road && <LaneMarks mesh={road.mesh} colors={colors} />}
-              {layers.marks && road && road.roadObjects.length > 0 && (
-                <RoadObjectsLayer
-                  items={road.roadObjects}
-                  selected={selectedRoadItem}
-                  tool={tool}
-                  colors={colors}
-                  px={px}
-                  onSelect={selectRoadItem}
-                  onOpenRoadTab={handleOpenRoadTab}
-                />
-              )}
-              {layers.trajectories && (
-                <TrajectoryLines
-                  entities={entities}
-                  motions={scene?.motions}
-                  selected={selected}
-                  colors={colors}
-                  px={px}
-                />
-              )}
-            </Group>
-          </Layer>
+          <StaticRoadLayer
+            road={road}
+            scene={scene}
+            entities={entities}
+            view={view}
+            px={px}
+            layers={layers}
+            tool={tool}
+            selected={selected}
+            selectedRoadItem={selectedRoadItem}
+            selectedLight={selectedLight}
+            hovered={hovered}
+            lanePickMode={lanePickMode}
+            colors={colors}
+            onHover={setHovered}
+            onPickLane={handlePickLane}
+            onSelectRoadItem={selectRoadItem}
+            onOpenRoadTab={handleOpenRoadTab}
+          />
 
           {/* 层 2：动态目标物与自车传感器范围（仅此层与标签层、信号灯层随播放头重绘） */}
           <DynamicEntitiesLayer
@@ -389,6 +395,7 @@ export const SceneCanvas = ({ onDropFiles }: SceneCanvasProps) => {
             sensorConfig={sensorConfig}
             selected={selected}
             selectedSensor={selectedSensor}
+            listening={!lanePickMode}
             colors={colors}
             select={select}
             onOpenEntityTab={handleOpenEntityTab}
@@ -467,16 +474,21 @@ export const SceneCanvas = ({ onDropFiles }: SceneCanvasProps) => {
         <CanvasToolbar onZoom={(f) => zoomAt(f, size.width / 2, size.height / 2)} onFit={fit} />
       </div>
 
-      <div className="pointer-events-none absolute bottom-2 left-3 flex items-center gap-3 rounded-md bg-card/85 px-2 py-1 font-mono text-[11px] text-fg-2 shadow-card backdrop-blur">
-        <span ref={statusRef}>x — y —</span>
-        <SelectedTelemetry scene={scene} selected={selected} />
-        {hovered && (
-          <span>
-            道路 {hovered.roadId} · 车道 {hovered.laneId} · {hovered.type}
-          </span>
-        )}
-        {tool === 'draw' && <span className="text-primary">单击逐点追加关键帧</span>}
-      </div>
+      {lanePickMode && selectedLight && (
+        <LanePickBanner
+          lightName={selectedLight.signal.name || `红绿灯 ${selectedLight.signal.id}`}
+          onExit={() => setUi({ lanePickMode: false })}
+        />
+      )}
+
+      <CanvasStatusBar
+        statusRef={statusRef}
+        scene={scene}
+        selected={selected}
+        hovered={hovered}
+        tool={tool}
+        lanePickActive={Boolean(lanePickMode && selectedLight)}
+      />
     </div>
   )
 }

@@ -16,9 +16,10 @@ import {
   patchRoadSignal,
   updateTrafficLightTiming,
 } from '../../hooks/road-actions'
-import type { ResolvedTrafficLight, SceneModel } from '../../hooks/use-scene-model'
+import type { ResolvedTrafficLight, RoadModel, SceneModel } from '../../hooks/use-scene-model'
 import { useSceneEditorStore } from '../../stores/scene-editor-store'
 import { Field, Hint, NumberField, TextField } from './fields'
+import { TrafficLightLanes } from './TrafficLightLanes'
 
 const deg = (r: number) => (r * 180) / Math.PI
 const rad = (d: number) => (d * Math.PI) / 180
@@ -97,13 +98,15 @@ export const RoadItemFooter = ({
   </div>
 )
 
-/** 红绿灯实时状态与配时属性表单 */
+/** 红绿灯实时状态、车道关联与配时属性表单 */
 export const TrafficLightForm = ({
   item,
+  road,
   scene,
   run,
 }: {
   item: ResolvedTrafficLight
+  road: RoadModel
   scene: SceneModel | undefined
   run: (fn: () => void) => void
 }) => {
@@ -244,6 +247,8 @@ export const TrafficLightForm = ({
           />
         </Field>
       </section>
+
+      <TrafficLightLanes item={item} road={road} run={run} />
 
       <section className="flex flex-col gap-2 border-t border-line pt-3">
         <div className="flex items-center justify-between">

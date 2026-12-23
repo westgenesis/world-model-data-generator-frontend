@@ -9,6 +9,7 @@ import type { Scenario } from './openscenario/types'
 import type { SensorConfig } from './sensors/types'
 import { validateCollisions } from './validate-collision'
 import { validateEgo } from './validate-ego'
+import { validateRoadSignals } from './validate-signals'
 
 /** 校验结果 */
 export interface Issue {
@@ -22,6 +23,8 @@ export interface Issue {
   time?: number
   /** 点击时跳转到的面板标签 */
   tab?: 'entity' | 'road' | 'ego'
+  /** 关联的路网元素（点击时选中并定位） */
+  roadItem?: { kind: 'object' | 'signal'; roadId: string; id: string }
 }
 
 /** 速度上限（m/s，约 216 km/h） */
@@ -57,10 +60,12 @@ export const validateScene = ({
   sensors,
 }: ValidateInput): Issue[] => {
   const issues: Issue[] = []
+  const order = { error: 0, warning: 1, info: 2 }
+  issues.push(...validateRoadSignals(network))
   if (!mesh) issues.push({ level: 'warning', message: '未加载路网（.xodr），无法校验车道位置' })
   if (!scenario || !doc) {
     issues.push({ level: 'info', message: '未加载场景（.xosc）' })
-    return issues
+    return issues.sort((a, b) => order[a.level] - order[b.level])
   }
   if (!scenario.logicFile) issues.push({ level: 'error', message: '缺少 RoadNetwork/LogicFile' })
 
@@ -208,7 +213,6 @@ export const validateScene = ({
     })
   }
 
-  const order = { error: 0, warning: 1, info: 2 }
   issues.push(...validateCollisions(scenario, poses, motions))
   issues.push(...validateEgo(scenario, sensors))
   return issues.sort((a, b) => order[a.level] - order[b.level])

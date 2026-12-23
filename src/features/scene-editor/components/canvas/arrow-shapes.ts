@@ -92,6 +92,40 @@ const LEFT_RIGHT: ArrowUV[][] = [
   ],
 ]
 
+/** 直行 + 左转 + 右转三向组合箭头 */
+const STRAIGHT_LEFT_RIGHT: ArrowUV[][] = [
+  // 直行主干
+  [
+    [-0.5, -0.09],
+    [0.16, -0.09],
+    [0.16, -0.32],
+    [0.5, 0],
+    [0.16, 0.32],
+    [0.16, 0.09],
+    [-0.5, 0.09],
+  ],
+  // 左转分支
+  [
+    [-0.22, 0.06],
+    [-0.04, 0.06],
+    [0.02, 0.16],
+    [0.2, 0.16],
+    [-0.06, 0.5],
+    [-0.32, 0.16],
+    [-0.14, 0.16],
+  ],
+  // 右转分支
+  [
+    [-0.22, -0.06],
+    [-0.04, -0.06],
+    [0.02, -0.16],
+    [0.2, -0.16],
+    [-0.06, -0.5],
+    [-0.32, -0.16],
+    [-0.14, -0.16],
+  ],
+]
+
 /** 掉头箭头（沿右侧前行后向左掉头指向 -u） */
 const U_TURN: ArrowUV[][] = [
   [
@@ -122,6 +156,7 @@ const ARROW_POLYGONS: Record<TurnArrowType, ArrowUV[][]> = {
   'straight-left': STRAIGHT_LEFT,
   'straight-right': mirrorV(STRAIGHT_LEFT),
   'left-right': LEFT_RIGHT,
+  'straight-left-right': STRAIGHT_LEFT_RIGHT,
   'u-turn': U_TURN,
 }
 
@@ -141,6 +176,7 @@ export const TURN_ARROW_LABELS: Record<TurnArrowType, string> = {
   'straight-left': '直行+左转',
   'straight-right': '直行+右转',
   'left-right': '左转+右转',
+  'straight-left-right': '直行+左转+右转',
   'u-turn': '掉头',
 }
 

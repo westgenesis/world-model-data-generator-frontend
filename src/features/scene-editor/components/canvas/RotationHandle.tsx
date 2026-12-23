@@ -212,11 +212,17 @@ export const SelectionRotateOverlay = ({
           pivotX={selectedRoadObj.x}
           pivotY={selectedRoadObj.y}
           hdg={selectedRoadObj.hdg}
-          radius={selectedRoadObj.length / 2 + 20 * px}
+          radius={
+            Math.max(
+              selectedRoadObj.centerU + selectedRoadObj.length / 2,
+              selectedRoadObj.length / 2,
+            ) +
+            20 * px
+          }
           px={px}
           colors={colors}
           onCommit={(worldHdg) => {
-            const refHdg = selectedRoadObj.hdg - selectedRoadObj.object.hdg
+            const refHdg = selectedRoadObj.refHdg
             let localHdg =
               ((((worldHdg - refHdg + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) -
               Math.PI

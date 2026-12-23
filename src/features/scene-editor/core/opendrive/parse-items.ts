@@ -5,9 +5,12 @@
 import { child, children, numAttr, strAttr } from '../xml'
 import type {
   CrosswalkStyle,
+  ObjectOutline,
   ObjectOutlineCorner,
   RoadObject,
+  RoadObjectSemantic,
   RoadSignal,
+  SignalReference,
   SignalValidity,
   TrafficLightKind,
   TrafficLightMount,
@@ -45,9 +48,13 @@ const ARROW_ALIASES: Record<string, TurnArrowType> = {
   leftright: 'left-right',
   'left-right': 'left-right',
   left_right: 'left-right',
+  straightleftright: 'straight-left-right',
+  'straight-left-right': 'straight-left-right',
+  straight_left_right: 'straight-left-right',
   uturn: 'u-turn',
   'u-turn': 'u-turn',
   u_turn: 'u-turn',
+  turnaround: 'u-turn',
 }
 
 /**
@@ -66,10 +73,13 @@ export const parseTurnArrowType = (raw: string | undefined): TurnArrowType | und
     key.includes('uturn') ||
     key.includes('u-turn') ||
     key.includes('u_turn') ||
-    key.includes('掉头')
+    key.includes('turnaround') ||
+    key.includes('掉头') ||
+    key.includes('调头')
   ) {
     return 'u-turn'
   }
+  if (hasStraight && hasLeft && hasRight) return 'straight-left-right'
   if (hasStraight && hasLeft) return 'straight-left'
   if (hasStraight && hasRight) return 'straight-right'
   if (hasLeft && hasRight) return 'left-right'
@@ -90,22 +100,52 @@ const readOrientation = (el: Element): '+' | '-' | 'none' => {
 }
 
 /**
- * 读取 object 的 outline 顶点（支持 OpenDRIVE 1.4 的 <outline> 与 1.6+ 的 <outlines><outline>）
+ * 读取 object 的全部 outline 轮廓（支持 OpenDRIVE 1.4 的 <outline> 与 1.6+ 的 <outlines><outline>）
  * @param el - object 元素
- * @returns 顶点列表；无轮廓时返回 undefined
+ * @returns 轮廓列表；无有效轮廓时返回 undefined
  */
-const readOutline = (el: Element): ObjectOutlineCorner[] | undefined => {
-  const outlineEl = child(el, 'outline') ?? child(child(el, 'outlines'), 'outline')
-  if (!outlineEl) return undefined
-  const corners: ObjectOutlineCorner[] = []
-  for (const c of children(outlineEl)) {
-    if (c.tagName === 'cornerLocal') {
-      corners.push({ kind: 'local', u: numAttr(c, 'u'), v: numAttr(c, 'v') })
-    } else if (c.tagName === 'cornerRoad') {
-      corners.push({ kind: 'road', s: numAttr(c, 's'), t: numAttr(c, 't') })
+const readOutlines = (el: Element): ObjectOutline[] | undefined => {
+  const outlineEls = [
+    ...children(el, 'outline'),
+    ...children(el, 'outlines').flatMap((container) => children(container, 'outline')),
+  ]
+  if (!outlineEls.length) return undefined
+  const outlines: ObjectOutline[] = []
+  for (const outlineEl of outlineEls) {
+    const closed = strAttr(outlineEl, 'closed').toLowerCase() !== 'false'
+    const outer = strAttr(outlineEl, 'outer').toLowerCase() !== 'false'
+    const corners: ObjectOutlineCorner[] = []
+    for (const c of children(outlineEl)) {
+      if (c.tagName === 'cornerLocal') {
+        corners.push({ kind: 'local', u: numAttr(c, 'u'), v: numAttr(c, 'v') })
+      } else if (c.tagName === 'cornerRoad') {
+        corners.push({ kind: 'road', s: numAttr(c, 's'), t: numAttr(c, 't') })
+      }
+    }
+    if (corners.length >= (closed ? 3 : 2)) {
+      outlines.push({
+        id: strAttr(outlineEl, 'id') || undefined,
+        fillType: strAttr(outlineEl, 'fillType') || undefined,
+        closed,
+        outer,
+        corners,
+      })
     }
   }
-  return corners.length >= 3 ? corners : undefined
+  return outlines.length > 0 ? outlines : undefined
+}
+
+/** 读取物体标线颜色（支持 <markings><marking color="..."/> 与 <material roadMarkColor="..."/>） */
+const readMarkingColor = (el: Element): string | undefined => {
+  for (const m of children(child(el, 'markings'), 'marking')) {
+    const color = strAttr(m, 'color').trim().toLowerCase()
+    if (color) return color
+  }
+  for (const mat of children(el, 'material')) {
+    const color = strAttr(mat, 'roadMarkColor').trim().toLowerCase()
+    if (color) return color
+  }
+  return undefined
 }
 
 /**
@@ -119,12 +159,16 @@ export const readRoadObject = (el: Element): RoadObject => {
   const type = strAttr(el, 'type')
   const subtype = strAttr(el, 'subtype') || undefined
   const typeLower = type.toLowerCase()
+  const subtypeLower = (subtype ?? '').toLowerCase()
   const nameLower = name.toLowerCase()
+  const subtypeArrow = parseTurnArrowType(subtype)
 
   const cwData = findUserData(el, 'wmdg:crosswalk')
   const arrowData = findUserData(el, 'wmdg:arrow')
+  const resolvedArrowType =
+    parseTurnArrowType(strAttr(arrowData, 'arrowType')) ?? subtypeArrow ?? parseTurnArrowType(name)
 
-  let semantic: 'crosswalk' | 'arrow' | undefined
+  let semantic: RoadObjectSemantic | undefined
   let arrowType: TurnArrowType | undefined
   let crosswalkStyle: CrosswalkStyle | undefined
 
@@ -145,20 +189,26 @@ export const readRoadObject = (el: Element): RoadObject => {
       stripeGap: Math.max(0.1, numAttr(cwData, 'stripeGap', DEFAULT_CROSSWALK_STYLE.stripeGap)),
     }
   } else if (
-    typeLower === 'roadmark' ||
     typeLower === 'arrow' ||
-    typeLower === 'marking' ||
     arrowData ||
+    resolvedArrowType !== undefined ||
+    subtypeLower.includes('arrow') ||
     nameLower.includes('arrow') ||
-    name.includes('箭头')
+    name.includes('箭头') ||
+    name.includes('导向')
   ) {
     semantic = 'arrow'
-    arrowType =
-      parseTurnArrowType(strAttr(arrowData, 'arrowType')) ??
-      parseTurnArrowType(subtype) ??
-      parseTurnArrowType(name) ??
-      'straight'
+    arrowType = resolvedArrowType ?? 'straight'
+  } else if (
+    typeLower === 'roadmark' ||
+    typeLower === 'marking' ||
+    typeLower === 'roadmarking' ||
+    typeLower === 'pavementmarking'
+  ) {
+    semantic = 'roadMark'
   }
+
+  const outlines = readOutlines(el)
 
   return {
     id,
@@ -173,7 +223,9 @@ export const readRoadObject = (el: Element): RoadObject => {
     width: numAttr(el, 'width'),
     height: numAttr(el, 'height'),
     orientation: readOrientation(el),
-    outline: readOutline(el),
+    outline: outlines?.[0]?.corners,
+    outlines,
+    markingColor: readMarkingColor(el),
     semantic,
     arrowType,
     crosswalkStyle,
@@ -218,6 +270,13 @@ const inferTrafficLightKind = (
   return 'standard'
 }
 
+/** 读取元素下的全部 <validity> 子节点 */
+const readValidities = (el: Element): SignalValidity[] =>
+  children(el, 'validity').map((v) => ({
+    fromLane: numAttr(v, 'fromLane'),
+    toLane: numAttr(v, 'toLane'),
+  }))
+
 /**
  * 读取道路信号 <signal>
  * @param el - signal 元素
@@ -254,10 +313,7 @@ export const readRoadSignal = (el: Element): RoadSignal => {
     ? numAttr(tlData, 'armLength', defaultArm)
     : defaultArm
 
-  const validities: SignalValidity[] = children(el, 'validity').map((v) => ({
-    fromLane: numAttr(v, 'fromLane'),
-    toLane: numAttr(v, 'toLane'),
-  }))
+  const validities = readValidities(el)
 
   const isStopLine =
     !isTrafficLight &&
@@ -290,3 +346,16 @@ export const readRoadSignal = (el: Element): RoadSignal => {
     armLength,
   }
 }
+
+/**
+ * 读取道路信号引用 <signalReference>
+ * @param el - signalReference 元素
+ * @returns 道路信号引用
+ */
+export const readSignalReference = (el: Element): SignalReference => ({
+  id: strAttr(el, 'id'),
+  s: numAttr(el, 's'),
+  t: numAttr(el, 't'),
+  orientation: readOrientation(el),
+  validities: readValidities(el),
+})

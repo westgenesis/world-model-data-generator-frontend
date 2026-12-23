@@ -29,6 +29,8 @@ interface DynamicEntitiesLayerProps {
   sensorConfig?: SensorConfig
   selected?: string
   selectedSensor?: string
+  /** 是否响应指针事件（车道点选模式下置 false，避免实体遮挡下方车道点击） */
+  listening?: boolean
   colors: CanvasColors
   select: (name: string | undefined, key?: number) => void
   onOpenEntityTab: () => void
@@ -50,6 +52,7 @@ export const DynamicEntitiesLayer = memo(function DynamicEntitiesLayer({
   sensorConfig,
   selected,
   selectedSensor,
+  listening = true,
   colors,
   select,
   onOpenEntityTab,
@@ -59,7 +62,7 @@ export const DynamicEntitiesLayer = memo(function DynamicEntitiesLayer({
   const coverage = sensorConfig?.sensors.find((s) => s.id === selectedSensor)
 
   return (
-    <Layer>
+    <Layer listening={listening}>
       <Group x={view.x} y={view.y} scaleX={view.scale} scaleY={-view.scale}>
         {showSensors && egoPose && coverage && (
           <Group

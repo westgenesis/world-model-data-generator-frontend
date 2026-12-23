@@ -80,6 +80,8 @@ interface SceneEditorState {
   layers: Layers
   snapToLane: boolean
   autoKey: boolean
+  /** 画布点选车道以关联当前选中红绿灯的模式 */
+  lanePickMode: boolean
   xmlOpen: boolean
   xmlTab: PaneKind
   /** 选中的传感器 id（画布显示其 FOV） */
@@ -136,6 +138,7 @@ type UiState = Pick<
   | 'tool'
   | 'snapToLane'
   | 'autoKey'
+  | 'lanePickMode'
   | 'xmlOpen'
   | 'xmlTab'
   | 'selectedKey'
@@ -178,6 +181,7 @@ const INITIAL = {
   },
   snapToLane: true,
   autoKey: true,
+  lanePickMode: false,
   xmlOpen: false,
   xmlTab: 'xosc' as PaneKind,
   selectedSensor: undefined,
@@ -225,7 +229,7 @@ export const useSceneEditorStore = create<SceneEditorState>()((set, get) => {
     }
     if (selectedRoadItem) {
       if (!xodr) {
-        set({ selectedRoadItem: undefined })
+        set({ selectedRoadItem: undefined, lanePickMode: false })
       } else {
         const net = parseOpenDrive(xodr.doc)
         const road = net.roads.find((r) => r.id === selectedRoadItem.roadId)
@@ -233,7 +237,7 @@ export const useSceneEditorStore = create<SceneEditorState>()((set, get) => {
           selectedRoadItem.kind === 'object'
             ? road?.objects.some((o) => o.id === selectedRoadItem.id)
             : road?.signals.some((s) => s.id === selectedRoadItem.id)
-        if (!exists) set({ selectedRoadItem: undefined })
+        if (!exists) set({ selectedRoadItem: undefined, lanePickMode: false })
       }
     }
     if (!selected) return
@@ -250,7 +254,12 @@ export const useSceneEditorStore = create<SceneEditorState>()((set, get) => {
       push(kind === 'xodr' ? { xodr: source } : { xosc: source }, `导入 ${fileName}`)
       set(
         kind === 'xodr'
-          ? { xodrName: fileName, selectedRoadItem: undefined, xodrLoadId: get().xodrLoadId + 1 }
+          ? {
+              xodrName: fileName,
+              selectedRoadItem: undefined,
+              lanePickMode: false,
+              xodrLoadId: get().xodrLoadId + 1,
+            }
           : { xoscName: fileName, selected: undefined },
       )
     },
@@ -333,10 +342,27 @@ export const useSceneEditorStore = create<SceneEditorState>()((set, get) => {
 
     markSaved: () => set({ dirty: false }),
     reset: () => set({ ...INITIAL, revision: get().revision + 1, xodrLoadId: get().xodrLoadId }),
-    setUi: (patch) => set(patch),
-    select: (name, key) => set({ selected: name, selectedKey: key, selectedRoadItem: undefined }),
+    setUi: (patch) =>
+      set((s) => ({
+        ...patch,
+        ...(patch.tool && patch.tool !== 'select' && s.lanePickMode ? { lanePickMode: false } : {}),
+      })),
+    select: (name, key) =>
+      set({ selected: name, selectedKey: key, selectedRoadItem: undefined, lanePickMode: false }),
     selectRoadItem: (item) =>
-      set({ selectedRoadItem: item, selected: undefined, selectedKey: undefined }),
+      set((s) => {
+        const sameSignal =
+          item?.kind === 'signal' &&
+          s.selectedRoadItem?.kind === 'signal' &&
+          item.roadId === s.selectedRoadItem.roadId &&
+          item.id === s.selectedRoadItem.id
+        return {
+          selectedRoadItem: item,
+          selected: undefined,
+          selectedKey: undefined,
+          lanePickMode: sameSignal ? s.lanePickMode : false,
+        }
+      }),
     toggleLayer: (layer) => set((s) => ({ layers: { ...s.layers, [layer]: !s.layers[layer] } })),
   }
 })

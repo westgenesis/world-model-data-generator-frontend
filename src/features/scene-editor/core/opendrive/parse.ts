@@ -1,5 +1,5 @@
 import { child, children, numAttr, strAttr } from '../xml'
-import { readRoadObject, readRoadSignal } from './parse-items'
+import { readRoadObject, readRoadSignal, readSignalReference } from './parse-items'
 import type {
   Geometry,
   Junction,
@@ -203,6 +203,7 @@ const readRoad = (el: Element, warnings: OdrWarning[]): Road => {
     laneSections,
     objects: children(child(el, 'objects'), 'object').map(readRoadObject),
     signals: children(child(el, 'signals'), 'signal').map(readRoadSignal),
+    signalReferences: children(child(el, 'signals'), 'signalReference').map(readSignalReference),
   }
 }
 

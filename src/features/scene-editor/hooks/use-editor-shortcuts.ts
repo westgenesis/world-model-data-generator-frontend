@@ -132,7 +132,8 @@ export const useEditorShortcuts = (onSave: () => void) => {
           break
         }
         case 'Escape':
-          if (s.tool !== 'select') s.setUi({ tool: 'select' })
+          if (s.lanePickMode) s.setUi({ lanePickMode: false })
+          else if (s.tool !== 'select') s.setUi({ tool: 'select' })
           else s.select(undefined)
           break
         case 'v':

@@ -1,5 +1,6 @@
 import { CircleAlert, CircleCheck, Info, TriangleAlert } from 'lucide-react'
 import type { Issue } from '../../core/validate'
+import { getSceneModel } from '../../hooks/use-scene-model'
 import { useSceneEditorStore } from '../../stores/scene-editor-store'
 import { Hint } from './fields'
 
@@ -10,11 +11,12 @@ const ICONS = {
 }
 
 /**
- * 校验面板：点击条目定位到对应目标物与关键帧
+ * 校验面板：点击条目定位到对应目标物、路网设施与关键帧
  * @param props.issues - 校验结果
  */
 export const ValidationPanel = ({ issues }: { issues: Issue[] }) => {
   const select = useSceneEditorStore((s) => s.select)
+  const selectRoadItem = useSceneEditorStore((s) => s.selectRoadItem)
   const setUi = useSceneEditorStore((s) => s.setUi)
   const blocking = issues.filter((i) => i.level !== 'info').length
 
@@ -37,14 +39,32 @@ export const ValidationPanel = ({ issues }: { issues: Issue[] }) => {
       </div>
       <ul className="space-y-0.5">
         {issues.map((issue, i) => {
-          const clickable = Boolean(issue.entity || issue.tab || issue.time !== undefined)
+          const clickable = Boolean(
+            issue.entity || issue.roadItem || issue.tab || issue.time !== undefined,
+          )
           return (
             <li key={i}>
               <button
                 type="button"
                 disabled={!clickable}
                 onClick={() => {
-                  if (issue.entity) {
+                  if (issue.roadItem) {
+                    const target = issue.roadItem
+                    selectRoadItem(target)
+                    const { road } = getSceneModel()
+                    const light =
+                      target.kind === 'signal'
+                        ? road?.trafficLights.find(
+                            (t) => t.roadId === target.roadId && t.signal.id === target.id,
+                          )
+                        : undefined
+                    setUi({
+                      inspectorTab: issue.tab ?? 'road',
+                      ...(light
+                        ? { canvasFocus: { x: light.headX, y: light.headY, nonce: Date.now() } }
+                        : {}),
+                    })
+                  } else if (issue.entity) {
                     select(issue.entity, issue.keyIndex)
                     setUi({
                       inspectorTab: issue.tab ?? 'entity',

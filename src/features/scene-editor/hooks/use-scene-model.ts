@@ -1,6 +1,8 @@
 import { useMemo } from 'react'
 import type { NetworkMesh } from '../core/opendrive/lanes'
 import { buildNetworkMesh, roadToWorld } from '../core/opendrive/lanes'
+import type { ResolvedObjectOutline } from '../core/opendrive/object-geometry'
+import { resolveRoadObjectGeometry } from '../core/opendrive/object-geometry'
 import { parseOpenDrive } from '../core/opendrive/parse'
 import type { Road, RoadNetwork, RoadObject, RoadSignal } from '../core/opendrive/types'
 import type { EntityMotion } from '../core/openscenario/motion'
@@ -18,7 +20,9 @@ export interface ResolvedRoadObject {
   object: RoadObject
   x: number
   y: number
-  /** 世界坐标系航向（弧度） */
+  /** 道路参考线在 s 处的切线方向（弧度） */
+  refHdg: number
+  /** 世界坐标系航向 = refHdg + object.hdg（弧度） */
   hdg: number
   /** 有效局部尺寸（outline 物体会自动由轮廓算出） */
   length: number
@@ -26,7 +30,12 @@ export interface ResolvedRoadObject {
   /** 有效局部中心偏移（无 outline 时为 0） */
   centerU: number
   centerV: number
-  /** 若原始对象带 outline，提供局部坐标系闭合多边形 [u0, v0, …] */
+  /** 包围盒中心的世界坐标 */
+  centerX: number
+  centerY: number
+  /** 若原始对象带 <outline>/<outlines>，提供全部局部与世界轮廓 */
+  localOutlines?: ResolvedObjectOutline[]
+  /** 首个轮廓的局部坐标系顶点 [u0, v0, …]（兼容字段） */
   localPolygon?: number[]
 }
 
@@ -64,64 +73,12 @@ const resolveRoadItems = (
 ) => {
   for (const obj of road.objects) {
     if (!obj.semantic) continue
-    const pose = roadToWorld(road, obj.s, obj.t)
-    if (!pose) continue
-    const worldHdg = pose.hdg + obj.hdg
-    const cos = Math.cos(worldHdg)
-    const sin = Math.sin(worldHdg)
-
-    let length = obj.length > 0 ? obj.length : obj.semantic === 'crosswalk' ? 3.5 : 6
-    let width = obj.width > 0 ? obj.width : obj.semantic === 'crosswalk' ? 7 : 1.8
-    let centerU = 0
-    let centerV = 0
-    let localPolygon: number[] | undefined
-
-    if (obj.outline && obj.outline.length >= 3) {
-      const pts: number[] = []
-      let minU = Infinity
-      let maxU = -Infinity
-      let minV = Infinity
-      let maxV = -Infinity
-      for (const c of obj.outline) {
-        let u: number
-        let v: number
-        if (c.kind === 'local') {
-          u = c.u
-          v = c.v
-        } else {
-          const wp = roadToWorld(road, c.s, c.t)
-          if (!wp) continue
-          const dx = wp.x - pose.x
-          const dy = wp.y - pose.y
-          u = dx * cos + dy * sin
-          v = -dx * sin + dy * cos
-        }
-        pts.push(u, v)
-        minU = Math.min(minU, u)
-        maxU = Math.max(maxU, u)
-        minV = Math.min(minV, v)
-        maxV = Math.max(maxV, v)
-      }
-      if (pts.length >= 6 && Number.isFinite(minU)) {
-        localPolygon = pts
-        length = Math.max(0.2, maxU - minU)
-        width = Math.max(0.2, maxV - minV)
-        centerU = (minU + maxU) / 2
-        centerV = (minV + maxV) / 2
-      }
-    }
-
+    const geom = resolveRoadObjectGeometry(road, obj)
+    if (!geom) continue
     roadObjects.push({
       roadId: road.id,
       object: obj,
-      x: pose.x,
-      y: pose.y,
-      hdg: worldHdg,
-      length,
-      width,
-      centerU,
-      centerV,
-      localPolygon,
+      ...geom,
     })
   }
 

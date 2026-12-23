@@ -10,11 +10,19 @@ import {
   duplicateRoadItem,
   flipArrowDirection,
   moveRoadObjectByWorld,
+  moveRoadSignalByWorld,
   refitCrosswalkWidth,
   rotateRoadItemBy,
   updateTrafficLightTiming,
 } from './road-actions'
 import { addElementById, duplicateEntity, rotateEntityBy } from './scene-actions'
+import {
+  addTrafficLightRoadReference,
+  matchTrafficLightLanesToOrientation,
+  removeTrafficLightRoadReference,
+  setTrafficLightLaneMode,
+  toggleTrafficLightLane,
+} from './signal-lane-actions'
 import { getSceneModel } from './use-scene-model'
 
 const TWO_LANE_XODR = `<?xml version="1.0" encoding="UTF-8"?>
@@ -157,5 +165,97 @@ describe('road-actions 集成流程', () => {
     const beforeHdg = getSceneModel().scene?.poses.get(carCopy!)?.hdg ?? 0
     rotateEntityBy(carCopy!, Math.PI / 12)
     expect(getSceneModel().scene?.poses.get(carCopy!)?.hdg).toBeCloseTo(beforeHdg + Math.PI / 12, 4)
+  })
+
+  it('支持红绿灯本道路多车道关联、全车道模式切换、跨道路 signalReference 与复制/跨路拖动', () => {
+    const multiRoadXodr = `<?xml version="1.0" encoding="UTF-8"?>
+<OpenDRIVE>
+  <header revMajor="1" revMinor="6"/>
+  <road id="1" length="100" junction="-1" rule="RHT">
+    <planView><geometry s="0" x="0" y="0" hdg="0" length="100"><line/></geometry></planView>
+    <lanes>
+      <laneSection s="0">
+        <left><lane id="1" type="driving"><width sOffset="0" a="3.5" b="0" c="0" d="0"/></lane></left>
+        <center><lane id="0" type="none"/></center>
+        <right>
+          <lane id="-1" type="driving"><width sOffset="0" a="3.5" b="0" c="0" d="0"/></lane>
+          <lane id="-2" type="driving"><width sOffset="0" a="3.5" b="0" c="0" d="0"/></lane>
+          <lane id="-3" type="driving"><width sOffset="0" a="3.5" b="0" c="0" d="0"/></lane>
+        </right>
+      </laneSection>
+    </lanes>
+  </road>
+  <road id="2" length="80" junction="-1" rule="RHT">
+    <planView><geometry s="0" x="0" y="40" hdg="0" length="80"><line/></geometry></planView>
+    <lanes>
+      <laneSection s="0">
+        <center><lane id="0" type="none"/></center>
+        <right>
+          <lane id="-1" type="driving"><width sOffset="0" a="3.5" b="0" c="0" d="0"/></lane>
+        </right>
+      </laneSection>
+    </lanes>
+  </road>
+</OpenDRIVE>`
+    useSceneEditorStore.getState().load('xodr', parseXml(multiRoadXodr), 'multi.xodr')
+
+    // 落在道路 1 车道 -1 附近
+    const tl = addTrafficLightAt('standard', '红绿灯', 50, -1.75)
+    expect(getSceneModel().road?.trafficLights[0].signal.validities).toEqual([
+      { fromLane: -1, toLane: -1 },
+    ])
+
+    // 追加不连续车道 -3 → 写入两段 <validity>
+    toggleTrafficLightLane('1', tl.id, '1', -3)
+    expect(getSceneModel().road?.trafficLights[0].signal.validities).toEqual([
+      { fromLane: -3, toLane: -3 },
+      { fromLane: -1, toLane: -1 },
+    ])
+
+    // 复制应完整保留多段 <validity>
+    const copy = duplicateRoadItem({ kind: 'signal', roadId: '1', id: tl.id })
+    const copiedSig = getSceneModel().road?.trafficLights.find((x) => x.signal.id === copy?.id)
+    expect(copiedSig?.signal.validities).toEqual([
+      { fromLane: -3, toLane: -3 },
+      { fromLane: -1, toLane: -1 },
+    ])
+
+    // 切换为按方向全车道（清空 <validity>），再一键匹配同向车道（合并为 -3..-1）
+    setTrafficLightLaneMode('1', tl.id, 'all')
+    expect(
+      getSceneModel().road?.trafficLights.find((x) => x.signal.id === tl.id)?.signal.validities,
+    ).toEqual([])
+    matchTrafficLightLanesToOrientation('1', tl.id)
+    expect(
+      getSceneModel().road?.trafficLights.find((x) => x.signal.id === tl.id)?.signal.validities,
+    ).toEqual([{ fromLane: -3, toLane: -1 }])
+
+    // 跨道路点选道路 2 车道 -1 → 自动在道路 2 写入 <signalReference>
+    toggleTrafficLightLane('1', tl.id, '2', -1)
+    expect(getSceneModel().road?.network.roads[1].signalReferences).toMatchObject([
+      { id: tl.id, orientation: '+', validities: [{ fromLane: -1, toLane: -1 }] },
+    ])
+
+    // 再次点击取消最后一个车道 → 自动移除 <signalReference>
+    toggleTrafficLightLane('1', tl.id, '2', -1)
+    expect(getSceneModel().road?.network.roads[1].signalReferences).toHaveLength(0)
+
+    // 通过面板添加并移除跨道路引用
+    addTrafficLightRoadReference('1', tl.id, '2')
+    expect(getSceneModel().road?.network.roads[1].signalReferences).toHaveLength(1)
+    removeTrafficLightRoadReference(tl.id, '2')
+    expect(getSceneModel().road?.network.roads[1].signalReferences).toHaveLength(0)
+
+    // 跨道路拖动到道路 2 → 重映射 <validity> 到道路 2 车道 -1
+    moveRoadSignalByWorld('1', tl.id, 30, 38.25)
+    const moved = getSceneModel().road?.trafficLights.find((x) => x.signal.id === tl.id)
+    expect(moved?.roadId).toBe('2')
+    expect(moved?.signal.validities).toEqual([{ fromLane: -1, toLane: -1 }])
+
+    // lanePickMode 在切换选中项或切换工具时自动退出
+    useSceneEditorStore.getState().setUi({ lanePickMode: true })
+    expect(useSceneEditorStore.getState().lanePickMode).toBe(true)
+    useSceneEditorStore.getState().setUi({ tool: 'pan' })
+    expect(useSceneEditorStore.getState().lanePickMode).toBe(false)
   })
 })

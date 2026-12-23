@@ -85,7 +85,14 @@ export interface LaneSection {
 
 /** 地面导向箭头类型 */
 export type TurnArrowType =
-  'straight' | 'left' | 'right' | 'straight-left' | 'straight-right' | 'left-right' | 'u-turn'
+  | 'straight'
+  | 'left'
+  | 'right'
+  | 'straight-left'
+  | 'straight-right'
+  | 'left-right'
+  | 'straight-left-right'
+  | 'u-turn'
 
 /** 斑马线条纹样式 */
 export interface CrosswalkStyle {
@@ -99,13 +106,27 @@ export interface CrosswalkStyle {
 export type ObjectOutlineCorner =
   { kind: 'local'; u: number; v: number } | { kind: 'road'; s: number; t: number }
 
-/** 道路物体（<objects><object>）：斑马线、地面箭头等 */
+/** 物体多边形轮廓（对应 OpenDRIVE 1.4 <outline> 或 1.6+ <outlines><outline>） */
+export interface ObjectOutline {
+  id?: string
+  fillType?: string
+  /** 是否闭合多边形（OpenDRIVE 默认 true） */
+  closed: boolean
+  /** 是否外轮廓（false 表示内孔，OpenDRIVE 默认 true） */
+  outer: boolean
+  corners: ObjectOutlineCorner[]
+}
+
+/** 道路物体语义分类：斑马线、导向箭头、通用路面标线（如 subtype="other"） */
+export type RoadObjectSemantic = 'crosswalk' | 'arrow' | 'roadMark'
+
+/** 道路物体（<objects><object>）：斑马线、地面箭头、通用路面标线等 */
 export interface RoadObject {
   id: string
   name: string
   /** OpenDRIVE object@type，如 crosswalk / roadMark */
   type: string
-  /** OpenDRIVE object@subtype，如 left / straight-left */
+  /** OpenDRIVE object@subtype，如 left / straight-left / other */
   subtype?: string
   s: number
   t: number
@@ -116,10 +137,14 @@ export interface RoadObject {
   width: number
   height: number
   orientation: '+' | '-' | 'none'
-  /** 可选多边形轮廓（外部 xodr 常用 cornerLocal / cornerRoad 描述斑马线） */
+  /** 首个多边形轮廓顶点（兼容字段，等价于 outlines?.[0]?.corners） */
   outline?: ObjectOutlineCorner[]
+  /** 全部多边形轮廓（支持 OpenDRIVE 1.6+ 多 <outline>、closed 与 outer 内孔属性） */
+  outlines?: ObjectOutline[]
+  /** 标线颜色（来自 <markings><marking color="..."/> 或 <material roadMarkColor="..."/>，缺省按白色处理） */
+  markingColor?: string
   /** 语义分类（解析后供渲染与编辑识别） */
-  semantic?: 'crosswalk' | 'arrow'
+  semantic?: RoadObjectSemantic
   /** 当 semantic === 'arrow' 时的导向箭头类型 */
   arrowType?: TurnArrowType
   /** 当 semantic === 'crosswalk' 时的条纹样式 */
@@ -136,6 +161,16 @@ export type TrafficLightMount = 'cantilever' | 'pole'
 export interface SignalValidity {
   fromLane: number
   toLane: number
+}
+
+/** 道路信号引用（<signals><signalReference>）：跨道路复用已有信号并关联本道路车道 */
+export interface SignalReference {
+  /** 被引用的物理信号 id（对应某条道路 <signal/@id>） */
+  id: string
+  s: number
+  t: number
+  orientation: '+' | '-' | 'none'
+  validities: SignalValidity[]
 }
 
 /** 道路信号（<signals><signal>）：红绿灯与交通标志 */
@@ -190,6 +225,8 @@ export interface Road {
   objects: RoadObject[]
   /** 道路信号（红绿灯、标志等） */
   signals: RoadSignal[]
+  /** 道路信号引用（跨道路关联已有红绿灯/信号） */
+  signalReferences: SignalReference[]
 }
 
 /** 路口内车道连接 */

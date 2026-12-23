@@ -75,4 +75,36 @@ describe('validateScene', () => {
   it('缺少路网与场景时给出提示', () => {
     expect(validateScene({}).map((i) => i.level)).toEqual(['warning', 'info'])
   })
+
+  it('校验红绿灯车道关联区间、方向冲突与悬空 signalReference', () => {
+    const badNet = parseOpenDrive(
+      parseXml(`<OpenDRIVE><header revMajor="1" revMinor="6"/>
+        <road id="1" length="100" junction="-1" rule="RHT">
+          <planView><geometry s="0" x="0" y="0" hdg="0" length="100"><line/></geometry></planView>
+          <lanes><laneSection s="0">
+            <left><lane id="1" type="driving"><width sOffset="0" a="3.5" b="0" c="0" d="0"/></lane></left>
+            <center><lane id="0" type="none"/></center>
+            <right><lane id="-1" type="driving"><width sOffset="0" a="3.5" b="0" c="0" d="0"/></lane></right>
+          </laneSection></lanes>
+          <signals>
+            <signal id="10" name="TL_Bad" s="50" t="-4" dynamic="yes" orientation="+" zOffset="5" type="1000001" subtype="-1">
+              <validity fromLane="1" toLane="-1"/>
+              <validity fromLane="-5" toLane="-5"/>
+            </signal>
+            <signalReference id="999" s="10" t="0" orientation="+">
+              <validity fromLane="-1" toLane="-1"/>
+            </signalReference>
+          </signals>
+        </road>
+      </OpenDRIVE>`).doc,
+    )
+    const badMesh = buildNetworkMesh(badNet, 2)
+    const issues = validateScene({ network: badNet, mesh: badMesh })
+    const msgs = issues.map((i) => i.message)
+    expect(msgs.some((m) => m.includes('fromLane 1 > toLane -1'))).toBe(true)
+    expect(msgs.some((m) => m.includes('中心参考线车道 0'))).toBe(true)
+    expect(msgs.some((m) => m.includes('不存在的车道（-5）'))).toBe(true)
+    expect(msgs.some((m) => m.includes('行驶方向相反'))).toBe(true)
+    expect(msgs.some((m) => m.includes('不存在的信号 ID「999」'))).toBe(true)
+  })
 })

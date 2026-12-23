@@ -1,6 +1,8 @@
 import { memo } from 'react'
-import { Group, Line, Rect } from 'react-konva'
+import { Group, Line, Rect, Shape } from 'react-konva'
+import type { ResolvedObjectOutline } from '../../core/opendrive/object-geometry'
 import { DEFAULT_CROSSWALK_STYLE } from '../../core/opendrive/parse'
+import type { TurnArrowType } from '../../core/opendrive/types'
 import { moveRoadObjectByWorld } from '../../hooks/road-actions'
 import type { ResolvedRoadObject } from '../../hooks/use-scene-model'
 import type { CanvasTool, RoadItemSelection } from '../../stores/scene-editor-store'
@@ -17,9 +19,28 @@ interface RoadObjectsLayerProps {
   onOpenRoadTab: () => void
 }
 
+/** 按 OpenDRIVE <markings><marking color="..."/> 取标线颜色，缺省为白色 */
+const markingFill = (markingColor: string | undefined, colors: CanvasColors): string => {
+  switch (markingColor) {
+    case 'yellow':
+      return colors.yellow
+    case 'red':
+      return colors.signalRed
+    case 'green':
+      return colors.signalGreen
+    case 'blue':
+      return colors.sirenBlue
+    case 'orange':
+      return colors.cone
+    default:
+      return colors.marking
+  }
+}
+
 /**
  * 道路物体层（OpenDRIVE <objects>）：斑马线与地面导向箭头。
  * 位于静态路网层内（车道与标线之上、车辆与轨迹之下），播放期间零重绘。
+ * 每个物体 Group 按 OpenDRIVE 规范定位在 (pose.x, pose.y) 并旋转 worldHdg = refHdg + object.hdg。
  */
 export const RoadObjectsLayer = memo(function RoadObjectsLayer({
   items,
@@ -31,12 +52,13 @@ export const RoadObjectsLayer = memo(function RoadObjectsLayer({
   onOpenRoadTab,
 }: RoadObjectsLayerProps) {
   return items.map((item) => {
-    const { roadId, object: obj, x, y, hdg, length, width, centerU, centerV, localPolygon } = item
+    const { roadId, object: obj, x, y, hdg, length, width, centerU, centerV, localOutlines } = item
     const active =
       selected?.kind === 'object' && selected.roadId === roadId && selected.id === obj.id
     const pad = Math.max(0.25, 4 * px)
     const hitL = Math.max(length, 16 * px)
     const hitW = Math.max(width, 16 * px)
+    const fill = markingFill(obj.markingColor, colors)
 
     return (
       <Group
@@ -82,25 +104,34 @@ export const RoadObjectsLayer = memo(function RoadObjectsLayer({
             width={width}
             centerU={centerU}
             centerV={centerV}
-            localPolygon={localPolygon}
+            localOutlines={localOutlines}
             stripeWidth={obj.crosswalkStyle?.stripeWidth ?? DEFAULT_CROSSWALK_STYLE.stripeWidth}
             stripeGap={obj.crosswalkStyle?.stripeGap ?? DEFAULT_CROSSWALK_STYLE.stripeGap}
-            colors={colors}
+            fill={fill}
           />
         )}
 
         {obj.semantic === 'arrow' && (
-          <Group listening={false}>
-            {turnArrowPolygons(obj.arrowType ?? 'straight').map((poly, idx) => (
-              <Line
-                key={idx}
-                closed
-                points={poly.flatMap(([u, v]) => [centerU + u * length, centerV + v * width])}
-                fill={colors.marking}
-                perfectDrawEnabled={false}
-              />
-            ))}
-          </Group>
+          <ArrowGraphic
+            arrowType={obj.arrowType ?? 'straight'}
+            length={length}
+            width={width}
+            centerU={centerU}
+            centerV={centerV}
+            localOutlines={localOutlines}
+            fill={fill}
+          />
+        )}
+
+        {obj.semantic === 'roadMark' && (
+          <RoadMarkGraphic
+            length={length}
+            width={width}
+            centerU={centerU}
+            centerV={centerV}
+            localOutlines={localOutlines}
+            fill={fill}
+          />
         )}
 
         {active && (
@@ -125,6 +156,145 @@ export const RoadObjectsLayer = memo(function RoadObjectsLayer({
 })
 
 /**
+ * 绘制 OpenDRIVE 物体轮廓多边形组（支持多 <outline>、outer="false" 内孔镂空与 closed="false" 折线）
+ */
+const OutlinePolygons = ({
+  localOutlines,
+  fill,
+}: {
+  localOutlines: readonly ResolvedObjectOutline[]
+  fill: string
+}) => {
+  const closedOutlines = localOutlines.filter((o) => o.closed)
+  const openOutlines = localOutlines.filter((o) => !o.closed)
+  const hasHole = closedOutlines.some((o) => !o.outer)
+
+  return (
+    <Group listening={false}>
+      {hasHole && closedOutlines.length > 0 ? (
+        <Shape
+          fill={fill}
+          fillRule="evenodd"
+          perfectDrawEnabled={false}
+          sceneFunc={(ctx, shape) => {
+            ctx.beginPath()
+            for (const o of closedOutlines) {
+              const pts = o.points
+              if (pts.length < 6) continue
+              ctx.moveTo(pts[0], pts[1])
+              for (let i = 2; i < pts.length; i += 2) {
+                ctx.lineTo(pts[i], pts[i + 1])
+              }
+              ctx.closePath()
+            }
+            ctx.fillShape(shape)
+          }}
+        />
+      ) : (
+        closedOutlines.map((o, idx) => (
+          <Line
+            key={`closed-${idx}`}
+            closed
+            points={o.points}
+            fill={fill}
+            perfectDrawEnabled={false}
+          />
+        ))
+      )}
+      {openOutlines.map((o, idx) => (
+        <Line
+          key={`open-${idx}`}
+          closed={false}
+          points={o.points}
+          stroke={fill}
+          strokeWidth={0.15}
+          lineCap="round"
+          lineJoin="round"
+          perfectDrawEnabled={false}
+        />
+      ))}
+    </Group>
+  )
+}
+
+/**
+ * 地面导向箭头图形：
+ * - 携带 <outline>/<outlines> 时直接按 OpenDRIVE 原始轮廓绘制；
+ * - 仅由 length / width / subtype 定义时按标准导向箭头模板缩放绘制。
+ */
+const ArrowGraphic = ({
+  arrowType,
+  length,
+  width,
+  centerU,
+  centerV,
+  localOutlines,
+  fill,
+}: {
+  arrowType: TurnArrowType
+  length: number
+  width: number
+  centerU: number
+  centerV: number
+  localOutlines?: readonly ResolvedObjectOutline[]
+  fill: string
+}) => {
+  if (localOutlines && localOutlines.length > 0) {
+    return <OutlinePolygons localOutlines={localOutlines} fill={fill} />
+  }
+
+  return (
+    <Group listening={false}>
+      {turnArrowPolygons(arrowType).map((poly, idx) => (
+        <Line
+          key={idx}
+          closed
+          points={poly.flatMap(([u, v]) => [centerU + u * length, centerV + v * width])}
+          fill={fill}
+          perfectDrawEnabled={false}
+        />
+      ))}
+    </Group>
+  )
+}
+
+/**
+ * 通用路面标线图形（如 type="roadMark" subtype="other"）：
+ * 优先按原始 <outline>/<outlines> 绘制，无轮廓时按 length × width 矩形填充。
+ */
+const RoadMarkGraphic = ({
+  length,
+  width,
+  centerU,
+  centerV,
+  localOutlines,
+  fill,
+}: {
+  length: number
+  width: number
+  centerU: number
+  centerV: number
+  localOutlines?: readonly ResolvedObjectOutline[]
+  fill: string
+}) => {
+  if (localOutlines && localOutlines.length > 0) {
+    return <OutlinePolygons localOutlines={localOutlines} fill={fill} />
+  }
+
+  return (
+    <Rect
+      x={centerU - length / 2}
+      y={centerV - width / 2}
+      width={length}
+      height={width}
+      fill={fill}
+      listening={false}
+      perfectDrawEnabled={false}
+    />
+  )
+}
+
+/**
  * 斑马线图形：按条纹宽与间距沿横跨方向（v 轴）均匀排布白色矩形条纹。
  * 当原对象带 outline 时同时绘制淡色边界提示。
  */
@@ -133,19 +303,19 @@ const CrosswalkGraphic = ({
   width,
   centerU,
   centerV,
-  localPolygon,
+  localOutlines,
   stripeWidth,
   stripeGap,
-  colors,
+  fill,
 }: {
   length: number
   width: number
   centerU: number
   centerV: number
-  localPolygon?: number[]
+  localOutlines?: readonly ResolvedObjectOutline[]
   stripeWidth: number
   stripeGap: number
-  colors: CanvasColors
+  fill: string
 }) => {
   const sw = Math.max(0.1, stripeWidth)
   const sg = Math.max(0.05, stripeGap)
@@ -156,18 +326,19 @@ const CrosswalkGraphic = ({
 
   return (
     <Group listening={false}>
-      {localPolygon && (
+      {localOutlines?.map((o, idx) => (
         <Line
-          closed
-          points={localPolygon}
-          fill={colors.marking}
+          key={idx}
+          closed={o.closed}
+          points={o.points}
+          fill={o.closed ? fill : undefined}
           opacity={0.12}
-          stroke={colors.marking}
+          stroke={fill}
           strokeWidth={1}
           strokeScaleEnabled={false}
           perfectDrawEnabled={false}
         />
-      )}
+      ))}
       {Array.from({ length: count }, (_, i) => (
         <Rect
           key={i}
@@ -175,7 +346,7 @@ const CrosswalkGraphic = ({
           y={startV + i * pitch}
           width={length}
           height={sw}
-          fill={colors.marking}
+          fill={fill}
           perfectDrawEnabled={false}
         />
       ))}
