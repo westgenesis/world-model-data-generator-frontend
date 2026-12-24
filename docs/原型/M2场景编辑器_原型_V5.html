@@ -1,0 +1,2282 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>世界模型数据生成系统 · 场景编辑器 V5</title>
+<style>
+:root{
+  --primary:#009fe3; --primary-hover:#0086c2; --primary-light:#e6f7fd;
+  --bg:#f5f7fa; --card:#ffffff; --border:#e4e8ef; --border-strong:#cbd5e1;
+  --text:#1f2937; --text-2:#6b7280; --text-3:#9ca3af;
+  --success:#10b981; --warning:#f59e0b; --danger:#ef4444;
+  --radius:6px; --radius-lg:10px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);font-size:13px;line-height:1.6;height:100vh;overflow:hidden;-webkit-font-smoothing:antialiased;}
+button{font-family:inherit;font-size:13px;cursor:pointer;border:none;background:none;color:inherit;}
+input,select{font-family:inherit;font-size:12px;}
+::-webkit-scrollbar{width:8px;height:8px;}
+::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+
+.app{display:flex;flex-direction:column;height:100vh;min-width:0;}
+.topbar{height:50px;flex:none;background:var(--card);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;padding:0 14px;}
+.crumb{display:flex;align-items:center;gap:7px;color:var(--text-2);font-size:12.5px;white-space:nowrap;}
+.crumb b{color:var(--text);font-size:14px;font-weight:600;}
+.crumb .sep{color:var(--border-strong);}
+.badge{font-size:11px;padding:2px 8px;border-radius:10px;background:var(--primary-light);color:var(--primary);white-space:nowrap;}
+.spacer{flex:1;}
+.btn{padding:5px 11px;border-radius:var(--radius);border:1px solid var(--border-strong);background:var(--card);color:var(--text);white-space:nowrap;font-size:12px;}
+.btn:hover{border-color:var(--primary);color:var(--primary);}
+.btn-primary{background:var(--primary);border-color:var(--primary);color:#fff;}
+.btn-primary:hover{background:var(--primary-hover);border-color:var(--primary-hover);color:#fff;}
+.btn-ico{width:28px;height:28px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:1px solid transparent;color:var(--text-2);font-size:14px;}
+.btn-ico:hover{background:#f1f5f9;color:var(--text);}
+.qa{position:relative;display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;background:#e2e8f0;color:var(--text-2);font-size:10px;line-height:1;cursor:help;flex:none;}
+.qa-tip{display:none;position:absolute;top:20px;right:0;width:300px;padding:9px 11px;background:#1f2937;color:#f8fafc;font-size:11.5px;line-height:1.65;border-radius:6px;z-index:400;box-shadow:0 6px 20px rgba(15,23,42,.2);font-weight:400;white-space:normal;text-align:left;}
+.qa:hover .qa-tip{display:block;}
+.qa-tip b{color:#7dd3fc;}
+
+.srcbar{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:10px 14px;background:var(--card);border-bottom:1px solid var(--border);}
+.src-card{border:1px solid var(--border);border-radius:var(--radius-lg);background:#fbfcfe;padding:8px 11px;min-height:64px;display:flex;flex-direction:column;justify-content:center;min-width:0;}
+.src-k{font-size:11px;color:var(--text-3);display:flex;align-items:center;gap:5px;white-space:nowrap;}
+.src-v{font-size:12.5px;color:var(--text);font-weight:500;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.src-s{font-size:11px;color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.dot{width:6px;height:6px;border-radius:50%;display:inline-block;flex:none;}
+
+.workspace{flex:1;min-height:0;display:grid;grid-template-columns:212px minmax(0,1fr) 300px;}
+.lib{background:var(--card);border-right:1px solid var(--border);overflow-y:auto;padding:9px 9px 24px;}
+.lib-head{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:2px 4px 8px;}
+.lib-search{width:100%;height:27px;padding:0 8px;border:1px solid var(--border-strong);border-radius:var(--radius);outline:none;background:#fff;}
+.lib-search:focus{border-color:var(--primary);}
+.lib-note{font-size:10.5px;color:var(--text-3);padding:7px 4px 3px;line-height:1.5;}
+.side-group{border-top:1px solid #f1f5f9;margin-top:6px;padding-top:5px;}
+.side-group-head{display:flex;align-items:center;gap:5px;padding:4px 3px;font-size:11.5px;font-weight:600;color:var(--text);cursor:pointer;user-select:none;}
+.side-group-head .caret{font-size:10px;color:var(--text-3);width:11px;}
+.side-group-head .gcount{margin-left:auto;font-size:10px;color:var(--text-3);font-weight:400;}
+.side-group-head .gtag{font-size:10px;color:var(--text-3);font-weight:400;margin-left:5px;}
+.side-group-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:3px 0 6px 11px;}
+.side-group-body.closed{display:none;}
+.lib-item{border:1px solid var(--border);border-radius:var(--radius);background:#fff;padding:5px 3px;text-align:center;cursor:pointer;min-height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;overflow:hidden;}
+.lib-item:hover{border-color:var(--primary);background:var(--primary-light);}
+.lib-item .li-ic{font-size:14px;line-height:1;color:var(--text-2);}
+.lib-item .li-n{font-size:10.5px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
+.lib-item .li-d{font-size:9.5px;color:var(--text-3);white-space:nowrap;}
+
+.stage{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--bg);}
+.tools{height:42px;flex:none;background:var(--card);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:5px;padding:0 10px;overflow:hidden;}
+.tool{padding:4px 9px;border-radius:var(--radius);font-size:11.5px;color:var(--text-2);white-space:nowrap;border:1px solid transparent;}
+.tool:hover{background:#f1f5f9;color:var(--text);}
+.tool.on{background:var(--primary-light);color:var(--primary);border-color:#b6e6f8;}
+.tsep{width:1px;height:18px;background:var(--border);margin:0 3px;flex:none;}
+.sw{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--text-2);white-space:nowrap;cursor:pointer;}
+.sw input{accent-color:var(--primary);}
+.coord{margin-left:auto;font-size:11px;color:var(--text-3);white-space:nowrap;font-family:ui-monospace,Menlo,Consolas,monospace;}
+.dd{position:relative;}
+.dd-menu{display:none;position:absolute;top:28px;left:0;width:190px;background:#fff;border:1px solid var(--border);border-radius:8px;box-shadow:0 8px 22px rgba(15,23,42,.13);padding:7px;z-index:120;}
+.dd-menu.show{display:block;}
+.dd-row{display:flex;align-items:center;gap:7px;padding:4px 5px;font-size:11.5px;color:var(--text-2);}
+.dd-row input{accent-color:var(--primary);}
+
+.canvas{flex:1;min-height:0;position:relative;background:#eef2f7;overflow:hidden;}
+.canvas svg{width:100%;height:100%;display:block;}
+.cv-badge{position:absolute;left:12px;top:11px;display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.94);border:1px solid var(--border);border-radius:6px;padding:4px 9px;font-size:11px;color:var(--text-2);box-shadow:0 2px 8px rgba(15,23,42,.06);}
+.cv-badge b{color:var(--text);font-weight:600;}
+.cv-legend{position:absolute;right:12px;bottom:11px;background:rgba(255,255,255,.94);border:1px solid var(--border);border-radius:6px;padding:7px 10px;font-size:11.5px;line-height:1.5;color:var(--text-2);display:flex;flex-direction:column;gap:3px;}
+.cv-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px;}
+.cv-legend i.ln{width:16px;height:3px;border-radius:2px;}
+.cv-legend i.dash{background:repeating-linear-gradient(90deg,#94a3b8 0 4px,transparent 4px 7px)!important;}
+.cv-legend i.node{border-radius:50%;border:1.4px solid #f8fafc;}
+#gDraft{pointer-events:none;}
+.draw-bar{display:none;position:absolute;left:12px;top:44px;z-index:8;align-items:center;gap:9px;background:rgba(9,15,26,.95);border:1px solid #22d3ee;border-radius:7px;padding:6px 9px;font-size:11px;color:#cbd5e1;box-shadow:0 6px 18px rgba(0,0,0,.35);max-width:calc(100% - 24px);flex-wrap:wrap;}
+body.scene-on .draw-bar{top:70px;}
+.draw-bar .db-t{color:#22d3ee;font-weight:600;}
+.draw-bar .db-i b{color:#f1f5f9;font-weight:600;}
+.draw-bar .sp{flex:1;}
+.db-b{background:#1e293b;border:1px solid #475569;color:#e2e8f0;border-radius:5px;padding:3px 8px;font-size:11px;cursor:pointer;}
+.db-b:hover{border-color:#22d3ee;}
+.db-b.pri{background:#0e7490;border-color:#22d3ee;color:#fff;}
+.draw-bar .db-i{white-space:nowrap;}
+.db-sel{background:#1e293b;border:1px solid #475569;color:#e2e8f0;border-radius:5px;padding:2px 4px;font-size:11px;cursor:pointer;}
+.cv-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--text-3);font-size:12px;}
+/* ---- scene：采集数据 BEV 查看层（只读，深色） ---- */
+.scene-layer{display:none;}
+body.scene-on .scene-layer{display:block;}
+body.scene-on .canvas{background:#080d14;}
+body.scene-on .cv-badge{top:36px;left:144px;background:rgba(15,23,32,.92);color:#cbd5e1;border-color:#334155;}
+body.scene-on .cv-badge b{color:#f1f5f9;}
+body.scene-on .cv-legend{background:rgba(15,23,32,.92);color:#cbd5e1;border-color:#334155;}
+.sc-top{position:absolute;left:0;right:0;top:0;height:26px;background:#0b1017;border-bottom:1px solid #1e293b;display:flex;align-items:center;gap:8px;padding:0 10px;font-size:10.5px;color:#94a3b8;z-index:6;white-space:nowrap;overflow:hidden;}
+.sc-fid{color:#e2e8f0;font-family:ui-monospace,Menlo,Consolas,monospace;}
+.sc-dot{width:7px;height:7px;border-radius:50%;background:#22c55e;display:inline-block;}
+.sc-sp{flex:1;}
+.sc-txt{color:#cbd5e1;}
+.sc-rail{position:absolute;left:0;top:26px;bottom:34px;width:132px;background:#0b1017;border-right:1px solid #1e293b;overflow-y:auto;padding:5px 6px;z-index:6;}
+.sc-rail::-webkit-scrollbar{width:5px;}
+.sc-rail::-webkit-scrollbar-thumb{background:#334155;border-radius:3px;}
+.sc-cam{position:relative;height:66px;margin-bottom:5px;border:1px solid #243244;border-radius:3px;overflow:hidden;cursor:pointer;background:#111a24;}
+.sc-cam:hover{border-color:#64748b;}
+.sc-cam.on{border-color:#38bdf8;box-shadow:0 0 0 1px #38bdf8 inset;}
+.sc-cam svg{width:100%;height:44px;display:block;}
+.sc-cam-n{position:absolute;left:3px;bottom:1px;font-size:8px;color:#cbd5e1;font-family:ui-monospace,Menlo,Consolas,monospace;white-space:nowrap;}
+.sc-cam-i{position:absolute;right:3px;top:1px;font-size:8px;color:#64748b;}
+.sc-viewbar{position:absolute;right:12px;top:36px;display:flex;align-items:center;background:rgba(11,16,23,.9);border:1px solid #334155;border-radius:4px;overflow:hidden;z-index:7;}
+.sc-vb{width:44px;height:24px;font-size:10.5px;color:#94a3b8;background:#111a24;border-right:1px solid #334155;letter-spacing:.5px;}
+.sc-vb:last-child{border-right:none;}
+.sc-vb.on{background:#1d4ed8;color:#fff;}
+.sc-axis{position:absolute;right:14px;bottom:48px;width:54px;height:54px;z-index:6;}
+.sc-axis svg{width:100%;height:100%;display:block;}
+.sc-framebar{position:absolute;left:0;right:0;bottom:0;height:34px;background:#0b1017;border-top:1px solid #1e293b;display:flex;align-items:center;gap:10px;padding:0 10px;font-size:10.5px;color:#94a3b8;z-index:6;}
+.sc-fno{color:#e2e8f0;font-family:ui-monospace,Menlo,Consolas,monospace;white-space:nowrap;}
+.sc-frames{display:flex;gap:2px;flex:1;height:10px;align-items:center;min-width:0;}
+.sc-fi{flex:1;height:8px;background:#1e293b;border-radius:1px;min-width:2px;}
+.sc-fi.past{background:#334155;}
+.sc-fi.cur{background:#38bdf8;}
+.sc-meta{white-space:nowrap;color:#64748b;overflow:hidden;text-overflow:ellipsis;}
+
+
+.timeline{height:158px;flex:none;background:var(--card);border-top:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;}
+.player{height:36px;flex:none;display:flex;align-items:center;gap:8px;padding:0 11px;border-bottom:1px solid var(--border);}
+.player .pt{font-size:11.5px;color:var(--text-2);font-family:ui-monospace,Menlo,Consolas,monospace;white-space:nowrap;}
+.player select{height:23px;border:1px solid var(--border-strong);border-radius:4px;padding:0 4px;background:#fff;}
+.tl-body{flex:1;display:flex;min-height:0;overflow-y:auto;}
+.tl-names{width:96px;flex:none;border-right:1px solid var(--border);padding-top:20px;}
+.tl-name{height:24px;display:flex;align-items:center;gap:5px;padding:0 8px;font-size:10.5px;color:var(--text-2);white-space:nowrap;overflow:hidden;}
+.tl-name i{width:7px;height:7px;border-radius:2px;flex:none;}
+.tl-tracks{flex:1;min-width:0;position:relative;}
+.tl-ruler{height:20px;display:flex;border-bottom:1px solid var(--border);position:relative;}
+.tl-tick{flex:1;font-size:9.5px;color:var(--text-3);text-align:left;padding-left:3px;border-left:1px solid #f1f5f9;white-space:nowrap;}
+.tl-row{height:24px;position:relative;border-bottom:1px solid #f6f8fb;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(5% - 1px),#f1f5f9 calc(5% - 1px),#f1f5f9 5%);}
+.tl-kf{position:absolute;top:7px;width:9px;height:9px;background:var(--primary);border:2px solid #fff;box-shadow:0 0 0 1px var(--primary);transform:rotate(45deg) translateX(-50%);cursor:pointer;z-index:4;}
+.tl-kf:hover{background:var(--primary-hover);}
+.tl-play{position:absolute;top:0;bottom:0;width:2px;background:var(--danger);z-index:5;pointer-events:none;}
+
+.props{background:var(--card);border-left:1px solid var(--border);display:flex;flex-direction:column;min-height:0;overflow:hidden;}
+.tabs{height:38px;flex:none;display:flex;border-bottom:1px solid var(--border);padding:0 6px;}
+.tab{padding:0 11px;font-size:12px;color:var(--text-2);position:relative;white-space:nowrap;}
+.tab:hover{color:var(--text);}
+.tab.on{color:var(--primary);font-weight:500;}
+.tab.on::after{content:'';position:absolute;left:8px;right:8px;bottom:0;height:2px;background:var(--primary);}
+.tab .cnt{font-size:10px;background:#fee2e2;color:var(--danger);border-radius:8px;padding:0 5px;margin-left:3px;}
+.pane{display:none;overflow-y:auto;padding:11px;flex:1;min-height:0;}
+.pane.on{display:block;}
+.sec-t{font-size:11.5px;font-weight:600;color:var(--text);margin:0 0 7px;display:flex;align-items:center;gap:6px;}
+.sec-t .n{font-weight:400;color:var(--text-3);}
+.filters{display:flex;gap:4px;margin-bottom:8px;}
+.fchip{font-size:10.5px;padding:2px 8px;border-radius:10px;border:1px solid var(--border);color:var(--text-2);cursor:pointer;}
+.fchip.on{background:var(--primary-light);color:var(--primary);border-color:#b6e6f8;}
+.obj-list{display:flex;flex-direction:column;gap:4px;margin-bottom:12px;}
+.obj{display:flex;align-items:center;gap:7px;padding:6px 8px;border:1px solid var(--border);border-radius:var(--radius);cursor:pointer;font-size:11.5px;}
+.obj:hover{border-color:var(--primary);}
+.obj.on{border-color:var(--primary);background:var(--primary-light);}
+.obj i{width:9px;height:9px;border-radius:2px;flex:none;}
+.obj .role{margin-left:auto;font-size:10px;color:var(--text-3);}
+.form-row{display:grid;grid-template-columns:76px minmax(0,1fr);gap:7px;align-items:center;margin-bottom:6px;}
+.form-l{font-size:11px;color:var(--text-2);white-space:nowrap;}
+.form-i{width:100%;height:26px;padding:0 7px;border:1px solid var(--border-strong);border-radius:var(--radius);outline:none;background:#fff;color:var(--text);}
+.form-i:focus{border-color:var(--primary);}
+.form-i:disabled{background:#f8fafc;color:var(--text-3);}
+.form-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;}
+.kf-list{border:1px solid var(--border);border-radius:var(--radius);padding:5px 7px;margin-bottom:7px;}
+.kf-item{display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--text-2);padding:2px 0;}
+.kf-item b{color:var(--text);font-family:ui-monospace,Menlo,Consolas,monospace;}
+.hint{font-size:10.5px;color:var(--text-3);line-height:1.55;margin-top:6px;}
+.kv{display:grid;grid-template-columns:88px minmax(0,1fr);gap:5px 8px;font-size:11.5px;padding:2px 0;}
+.kv .k{color:var(--text-3);}
+.kv .v{color:var(--text);word-break:break-all;}
+.info-card{border:1px solid var(--border);border-radius:var(--radius-lg);padding:9px 11px;background:#fbfcfe;margin-bottom:9px;}
+.info-card .t{font-size:11.5px;font-weight:600;display:flex;align-items:center;gap:6px;margin-bottom:5px;}
+.tag-ro{font-size:10px;padding:1px 6px;border-radius:8px;background:#f1f5f9;color:var(--text-2);}
+.tag-ed{font-size:10px;padding:1px 6px;border-radius:8px;background:#ecfdf5;color:#059669;}
+.chk{display:flex;gap:7px;align-items:flex-start;padding:7px 9px;border:1px solid var(--border);border-radius:var(--radius);margin-bottom:6px;font-size:11px;}
+.chk .ci{width:15px;height:15px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-size:9px;}
+.chk.ok .ci{background:var(--success);}
+.chk.warn .ci{background:var(--warning);}
+.chk .ct{color:var(--text);font-weight:500;}
+.chk .cd{color:var(--text-2);font-size:10.5px;}
+.danger-btn{width:100%;padding:6px;border:1px solid #fecaca;color:var(--danger);border-radius:var(--radius);background:#fff;font-size:11.5px;}
+.danger-btn:hover{background:#fef2f2;}
+.empty-min{text-align:center;color:var(--text-3);font-size:11px;padding:14px 0;}
+
+#dlg-mask{display:none;position:fixed;inset:0;background:rgba(15,23,42,.35);z-index:500;}
+#dlg-mask.show{display:block;}
+.dlg{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:420px;max-width:92vw;background:#fff;border-radius:10px;box-shadow:0 16px 48px rgba(15,23,42,.24);z-index:501;}
+.dlg.show{display:block;}
+.dlg-head{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 15px;border-bottom:1px solid var(--border);font-size:13.5px;font-weight:600;}
+.dlg-body{padding:14px 15px;font-size:12px;color:var(--text-2);line-height:1.7;}
+.dlg-foot{display:flex;justify-content:flex-end;gap:8px;padding:10px 15px;border-top:1px solid var(--border);}
+#toast{display:none;position:fixed;left:50%;top:64px;transform:translateX(-50%);background:#1f2937;color:#fff;font-size:12px;padding:8px 16px;border-radius:6px;z-index:600;box-shadow:0 6px 20px rgba(15,23,42,.2);}
+#toast.show{display:block;}
+#toast.ok{background:#0f766e;box-shadow:0 6px 20px rgba(15,118,110,.3);}
+#toast.warn{background:#b45309;}
+#toast.err{background:#b91c1c;}
+#dirtyFlag{display:none;background:#fff7ed;color:#c2410c;border:1px solid #fed7aa;}
+#dirtyFlag.show{display:inline-block;}
+.tl-hist{position:absolute;left:0;top:20px;bottom:0;background:repeating-linear-gradient(135deg,rgba(100,116,139,.07) 0 6px,rgba(100,116,139,.14) 6px 12px);border-right:1px dashed #94a3b8;pointer-events:none;z-index:1;}
+.tl-hist-tag{position:absolute;left:4px;top:2px;font-size:9.5px;color:#64748b;background:rgba(255,255,255,.85);padding:0 3px;border-radius:2px;white-space:nowrap;pointer-events:none;}
+.tl-kf.ro{cursor:pointer;opacity:1;background:#94a3b8;box-shadow:0 0 0 1px #64748b;}
+.sc-fi.hist{background:#64748b;}
+.sc-fi.future{background:#38bdf8;}
+.tl-kf{cursor:grab;}
+.tl-kf.on{background:#009fe3;box-shadow:0 0 0 2px #fff;}
+.tl-kf.drag{cursor:grabbing;z-index:8;}
+.tl-tracks{cursor:default;}
+.tl-ruler{cursor:ew-resize;}
+.tl-row{cursor:pointer;}
+.tl-row.act{background:#f2fbff;}
+.tl-row.ro{background:#fafbfc;}
+.obj.ro{background:#f8fafc;}
+.obj.ro.on{background:var(--primary-light);}
+.tl-row:hover{background:#f8fafc;}
+.tl-name{cursor:default;}
+.form-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;}
+/* 关键帧表格：一帧一行 + 行内直接编辑 + 段速度 + 汇总 */
+.kf-tbl{border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:7px;min-width:0;}
+.kf-head,.kf-row{display:flex;align-items:center;gap:4px;padding:3px 6px;min-width:0;}
+.kf-head{background:#f8fafc;border-bottom:1px solid var(--border);font-size:10px;color:var(--text-3);}
+.kf-row{border-bottom:1px solid #f1f5f9;font-size:11px;cursor:pointer;}
+.kf-row:last-child{border-bottom:none;}
+.kf-row:hover{background:#f8fafc;}
+.kf-row.cur{background:var(--primary-light);}
+.kf-row.sel{background:#e8f2ff;box-shadow:inset 2px 0 0 var(--primary);}
+.kf-idx{width:14px;flex-shrink:0;color:var(--text-3);font-size:10.5px;}
+.kf-h{width:36px;flex-shrink:0;}
+.kf-in{width:38px;flex-shrink:0;border:1px solid var(--border);border-radius:3px;padding:1px 3px;font-size:10.5px;font-family:ui-monospace,Menlo,Consolas,monospace;text-align:right;outline:none;color:var(--text);background:#fff;}
+.kf-in:focus{border-color:var(--primary);}
+.kf-row .kf-sp{flex:1;min-width:0;}
+.kf-spdh{width:38px;flex-shrink:0;text-align:right;}
+.kf-spd{width:38px;flex-shrink:0;text-align:right;font-size:10.5px;font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--text-2);}
+.kf-spd.jump{color:var(--danger);font-weight:600;}
+.kf-btn{border:1px solid var(--border);background:#fff;border-radius:3px;padding:1px 4px;font-size:10px;color:var(--text-2);cursor:pointer;flex-shrink:0;line-height:1.3;}
+.kf-btn:hover{border-color:var(--primary);color:var(--primary);}
+.kf-btn.del:hover{border-color:var(--danger);color:var(--danger);}
+.kf-sum{padding:6px 7px;border-top:1px solid var(--border);background:#f8fafc;font-size:10.5px;color:var(--text-3);line-height:1.7;}
+.kf-sum b{font-weight:600;color:var(--text);}
+.add-sw{display:flex;border:1px solid var(--border);border-radius:4px;overflow:hidden;margin-bottom:6px;}
+.add-sw button{flex:1;border:none;background:#fff;font-size:11px;padding:4px 6px;color:var(--text-2);cursor:pointer;font-family:inherit;}
+.add-sw button+button{border-left:1px solid var(--border);}
+.add-sw button.on{background:var(--primary);color:#fff;}
+.ed-bar{display:flex;align-items:center;gap:6px;padding:5px 7px;margin-bottom:7px;background:#eff6ff;border:1px solid #cfe0ff;border-radius:4px;font-size:10.5px;color:#1e40af;line-height:1.4;}
+.ed-bar b{color:#1d4ed8;font-weight:600;}
+.ed-bar .sp{flex:1;min-width:0;}
+.ed-bar.warn{background:#fffbeb;border-color:#fde68a;color:#92400e;}
+.modebar{flex:none;display:flex;align-items:center;gap:8px;padding:7px 14px;background:#eef6ff;border-bottom:1px solid #cfe0ff;font-size:11.5px;color:#1e40af;}
+.modebar .mb-t{font-weight:600;white-space:nowrap;}
+.modebar select,.modebar .mb-i{height:26px;border:1px solid var(--border-strong);border-radius:4px;padding:0 7px;font-size:11.5px;font-family:inherit;color:var(--text);background:#fff;}
+.modebar .mb-i{flex:1;min-width:120px;max-width:420px;}
+.modebar .mb-tag{height:24px;display:inline-flex;align-items:center;padding:0 9px;border:1px solid #b6d4ff;border-radius:4px;background:#fff;color:#1e40af;font-size:11.5px;white-space:nowrap;}
+.modebar.locked .mb-tag{border-color:#fde68a;color:#92400e;}
+.modebar .mb-n{color:#1e40af;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.modebar.locked{background:#fffbeb;border-color:#fde68a;color:#92400e;}
+.modebar.locked .mb-n{color:#92400e;}
+.predbar{flex:none;display:flex;align-items:center;gap:8px;padding:5px 11px;background:#f0fdf4;border-bottom:1px solid #bbf7d0;font-size:11px;color:#166534;}
+.predbar .pb-t{font-weight:600;white-space:nowrap;}
+.predbar .pb-info{color:#15803d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+.predbar .pb-btn,.predbar .pb-sel{height:24px;border:1px solid #86efac;border-radius:4px;padding:0 7px;font-size:11px;font-family:inherit;color:#166534;background:#fff;white-space:nowrap;}
+.predbar .pb-btn.on{background:#16a34a;color:#fff;border-color:#16a34a;}
+.predbar .pb-n{color:#166534;white-space:nowrap;margin-left:auto;}
+.tl-lock{position:absolute;left:0;top:20px;bottom:0;background:repeating-linear-gradient(135deg,rgba(15,23,42,.10) 0 5px,rgba(15,23,42,.18) 5px 10px);border-right:1px solid #475569;pointer-events:none;z-index:3;}
+.tl-lock-tag{position:absolute;left:4px;bottom:2px;font-size:9.5px;color:#334155;background:rgba(255,255,255,.9);padding:0 3px;border-radius:2px;white-space:nowrap;}
+.tl-pred{position:absolute;top:20px;bottom:0;background:rgba(34,211,238,.13);border-left:1px dashed #0891b2;border-right:1px dashed #0891b2;pointer-events:none;z-index:2;}
+.tl-pred-tag{position:absolute;left:4px;top:2px;font-size:9.5px;color:#0e7490;background:rgba(255,255,255,.9);padding:0 3px;border-radius:2px;white-space:nowrap;}
+.cv-lock{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9;background:rgba(9,15,26,.92);border:1px solid #f59e0b;border-radius:8px;padding:12px 18px;color:#fde68a;font-size:12px;line-height:1.7;text-align:center;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.35);}
+.cv-lock.view{left:auto;right:12px;top:12px;transform:none;max-width:270px;padding:7px 10px;background:rgba(9,15,26,.84);border-color:#38bdf8;color:#e0f2fe;font-size:11px;line-height:1.6;text-align:left;box-shadow:0 4px 14px rgba(0,0,0,.25);}
+.pl-view{color:#0e7490;background:#ecfeff;border:1px solid #a5f3fc;border-radius:4px;padding:1px 6px;font-size:10.5px;cursor:pointer;white-space:nowrap;}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <button class="btn-ico" onclick="backToTask()" title="返回任务配置">&#8592;</button>
+    <div class="crumb"><b>场景编辑器</b><span class="sep">/</span><span id="crumbType">生成</span></div>
+    <span class="badge" id="topBadge">生成任务 · 起点由任务配置带入</span>
+    <span class="badge" id="dirtyFlag">● 未保存</span>
+<span class="qa">?<span class="qa-tip" id="topTip">本次起点（新建种子片段或已有场景资源）在<b>任务配置</b>第 1 步选定，编辑器只接收已加载的基线，本页不可切换。<br>编辑后可选「覆盖原资源」或「另存为资源」，两者都只保存基线；行为输入在本页上方选择，输出规格在生成配置行，不写入场景资源。</span></span>
+    <div class="spacer"></div>
+    <button class="btn-ico" onclick="undoStep()" title="撤销">&#8630;</button>
+    <button class="btn-ico" onclick="redoStep()" title="重做">&#8631;</button>
+    <div class="tsep"></div>
+    <button class="btn" id="btnExport" onclick="exportScene()">导出场景文件</button>
+    <button class="btn" id="btnOverwrite" onclick="overwriteScene()">覆盖原资源</button>
+    <button class="btn" id="btnSaveAs" onclick="saveAsScene()">另存为资源</button>
+    <button class="btn btn-primary" onclick="saveScene()">保存并返回</button>
+  </header>
+
+  <div class="srcbar">
+    <div class="src-card">
+<div class="src-k"><span class="dot" style="background:var(--primary)"></span>本次起点 <span class="qa">?<span class="qa-tip">起点在任务配置第 1 步选定，本页只读、不可切换。<br>编辑后可选覆盖原场景资源或另存为副本，只保存基线。</span></span></div>
+      <div class="src-v" id="scenePick" style="margin:2px 0 1px;font-size:11.5px;font-weight:600;"></div>
+      <div class="src-v" id="srcTask" style="display:none;font-size:11px;font-weight:400;color:var(--text-2);">城市道路长尾集 · 合流区 cut-in</div>
+      <div class="src-s" id="srcLock" style="display:none;"></div>
+      <div class="src-s" id="srcTaskSub">任务类型：生成</div>
+    </div>
+    <div class="src-card">
+      <div class="src-k"><span class="dot" style="background:var(--success)"></span>输入来源</div>
+      <div class="src-v">任务配置已带入</div>
+      <div class="src-s">编辑器不单独导入文件</div>
+    </div>
+    <div class="src-card">
+      <div class="src-k"><span class="dot" style="background:#94a3b8"></span><span id="srcCard3K">OpenDRIVE 路网 · 只读</span></div>
+      <div class="src-v" id="srcXodr">e6mini.xodr</div>
+      <div class="src-s" id="srcXodrMeta">1.4 · 1 条道路 / 14 车道片</div>
+    </div>
+    <div class="src-card">
+      <div class="src-k"><span class="dot" style="background:var(--warning)"></span><span id="srcCard4K">OpenSCENARIO 动态层 · 可编辑</span></div>
+      <div class="src-v" id="srcXosc">cut-in.xosc</div>
+      <div class="src-s" id="srcXoscMeta">1.1 · 2 实体 / 10 fps / 20 s</div>
+    </div>
+  </div>
+
+  <div class="modebar" id="modeBar" style="display:none;">
+    <span class="mb-t">预测方式 <span class="qa">?<span class="qa-tip">在任务配置第 1 步与「锁定历史帧」一起选定，同一任务只能选一种、本页不可切换：<b>按自车轨迹预测</b>可在画布 / 时间轴编辑自车预测段轨迹；<b>用自然语言预测</b>则工作台只读查看，在右侧配置行逐行填写自然语言描述。选择结果随「保存并返回」带入生成配置行。</span></span></span>
+    <span class="mb-tag" id="behaviorText">按自车轨迹预测 · future.ego_poses</span>
+    <span class="mb-n" id="modeNote"></span>
+  </div>
+
+  <div class="workspace">
+    <aside class="lib">
+      <div class="lib-head">元件库 <span class="qa">?<span class="qa-tip" id="libTip">元件都是<b>动态场景对象</b>，添加后写入 OpenSCENARIO 层，可改属性与轨迹。路网几何（道路 / 车道 / 路口）没有对应组件，不出现在元件库，也不能在画布上绘制。</span></span></div>
+      <input class="lib-search" id="libSearch" placeholder="搜索元件" oninput="renderLib()">
+      <div class="lib-note">单击添加，画布上可拖拽定位。</div>
+      <div id="libBody"></div>
+    </aside>
+
+    <main class="stage">
+      <div class="tools">
+        <button class="tool on" data-tool="select" onclick="setTool('select')">选择</button>
+        <button class="tool" data-tool="pan" onclick="setTool('pan')">平移</button>
+        <button class="tool" data-tool="traj" onclick="setTool('traj')">绘制轨迹</button>
+        <div class="tsep"></div>
+        <button class="btn-ico" onclick="zoomBy(-1)" title="缩小">&#8722;</button>
+        <button class="btn-ico" onclick="zoomBy(1)" title="放大">&#43;</button>
+        <button class="tool" onclick="setView('full')" id="btnViewFull">路网全貌</button>
+        <button class="tool on" onclick="setView('edit')" id="btnViewEdit">编辑视图</button>
+        <div class="dd">
+          <button class="tool" onclick="toggleDD()">图层 &#9662;</button>
+          <div class="dd-menu" id="ddMenu">
+            <label class="dd-row"><input type="checkbox" id="lyRoad" checked onchange="renderRoad()"><span id="lyRoadTxt">只读路网底图</span></label>
+            <label class="dd-row"><input type="checkbox" id="lyLane" checked onchange="renderRoad()"><span id="lyLaneTxt">车道边界线</span></label>
+            <label class="dd-row"><input type="checkbox" id="lyActor" checked onchange="renderActors()">动态目标物</label>
+            <label class="dd-row"><input type="checkbox" id="lyTraj" checked onchange="renderActors()">运动轨迹</label>
+          </div>
+        </div>
+        <label class="sw"><input type="checkbox" id="snapChk" checked>吸附车道</label>
+        <span class="coord" id="coord">x — y —</span>
+      </div>
+      <div class="canvas" id="canvasBox" onmousemove="onCoord(event)" onmousedown="onCanvasDown(event)" onwheel="onWheel(event)" onclick="onCanvasClick(event)">
+        <svg id="cv" viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid meet">
+          <g id="gRoad"></g>
+          <g id="gTraj"></g>
+          <g id="gActor"></g>
+          <g id="gDraft"></g>
+        </svg>
+        <div class="scene-layer" id="sceneLayer">
+          <div class="sc-top">
+            <span class="sc-fid">7754703153</span><span class="sc-dot"></span>
+            <span>当前状态</span><span class="sc-txt" id="scState">已暂停</span>
+            <span class="sc-sp"></span>
+            <span class="sc-txt" id="scCamName">CAMERA_FRONT_CENTER</span>
+            <span>标注模式</span><span class="sc-txt">只读查看</span>
+          </div>
+          <div class="sc-rail" id="sceneRail"></div>
+          <div class="sc-viewbar">
+            <button class="sc-vb on" data-proj="bev" onclick="setSceneProj('bev')">BEV</button>
+            <button class="sc-vb" data-proj="ort" onclick="setSceneProj('ort')">ORT</button>
+          </div>
+          <div class="sc-axis" id="scAxis">
+            <svg viewBox="0 0 54 54">
+              <line x1="27" y1="27" x2="46" y2="35" stroke="#ef4444" stroke-width="1.4"/>
+              <line x1="27" y1="27" x2="12" y2="41" stroke="#22c55e" stroke-width="1.4"/>
+              <line x1="27" y1="27" x2="27" y2="8" stroke="#3b82f6" stroke-width="1.4"/>
+              <circle cx="27" cy="27" r="3" fill="#e2e8f0"/>
+              <circle cx="46" cy="35" r="3.4" fill="#ef4444"/>
+              <circle cx="12" cy="41" r="3.4" fill="#22c55e"/>
+              <circle cx="27" cy="8" r="3.4" fill="#3b82f6"/>
+              <text x="48" y="42" font-size="7" fill="#ef4444">X</text>
+              <text x="3" y="48" font-size="7" fill="#22c55e">Y</text>
+              <text x="30" y="9" font-size="7" fill="#3b82f6">Z</text>
+            </svg>
+          </div>
+          <div class="sc-framebar">
+            <span class="sc-fno" id="scFrameNo">帧 1 / 20</span>
+            <div class="sc-frames" id="scFrames"></div>
+            <span class="sc-meta">图片帧 / 点云帧 / 几何真值 · 1,670 帧</span>
+          </div>
+        </div>
+        <div class="cv-badge"><b id="cvBadgeTitle">OpenDRIVE 只读底图</b> · <span id="cvRoadName">e6mini.xodr</span> <span class="qa">?<span class="qa-tip" id="cvBadgeTip">路网文件在任务配置中导入后由前端加载渲染，只能查看，不能修改。<br>前端没有路网几何组件，在原始 .xodr 文件里改的内容无法渲染，因此系统不提供路网编辑入口。</span></span></div>
+        <div class="cv-legend" id="cvLegend">
+          <span><i style="background:#2563eb"></i>自车 · 蓝色（可编辑）</span>
+          <span><i style="background:#ef4444"></i>他车 · 红色（只读）</span>
+          <span><i class="ln" style="background:#22d3ee"></i>自车轨迹 · 预测段</span>
+          <span><i class="ln dash"></i>历史段轨迹 · 只读</span>
+          <span><i class="node" style="background:#2563eb"></i>关键帧节点</span>
+        </div>
+        <div class="cv-lock view" id="canvasLock">第 1 步已选「用自然语言预测」<br>画布只读查看 · 播放器 / 时间轴可播放定位选点<br>请在右侧「配置行」逐行填写自然语言描述</div>
+        <div class="draw-bar" id="drawBar"></div>
+      </div>
+      <div class="timeline">
+        <div class="predbar" id="predBar" style="display:none;">
+          <span class="pb-t">预测段 <span class="qa">?<span class="qa-tip">种子片段 100 帧 · 10 Hz = 10 s；默认锁定前 10 帧（0–1.0 s）不允许标记。锁定态需先在时间轴上方选定预测开始点与预测时长，再新增一条自车轨迹；模型返回包含历史帧与预测帧的数据包，环境 / 像素参数与历史帧一致，不在此处配置。</span></span></span>
+          <span class="pb-info" id="predInfo"></span>
+          <button class="pb-btn" id="predPickBtn" onclick="togglePredPick()">在时间轴上选开始点</button>
+          <select class="pb-sel" id="predStartSel" onchange="setPredStart(this.value)"></select>
+          <select class="pb-sel" id="predDurSel" onchange="setPredDur(this.value)"></select>
+          <span class="pb-n" id="predNote"></span>
+        </div>
+        <div class="player">
+          <button class="btn-ico" onclick="seekTo(0)" title="回到开头">&#9198;</button>
+          <button class="btn-ico" onclick="stepFrame(-1)" title="上一帧">&#9197;</button>
+          <button class="btn btn-primary" id="playBtn" onclick="togglePlay()" style="padding:4px 13px;">播放</button>
+          <button class="btn-ico" onclick="stepFrame(1)" title="下一帧">&#9193;</button>
+          <span class="pt">t = <b id="tVal">0.00</b> s</span>
+          <select id="speedSel"><option value="1">1×</option><option value="2">2×</option><option value="0.5">0.5×</option></select>
+          <span class="pt" id="durTxt">20 s</span>
+          <select id="durSel" title="生成时长（时间轴跨度）" onchange="setDur(this.value)"><option value="10">10 s</option><option value="20" selected>20 s</option><option value="30">30 s</option><option value="60">60 s</option></select>
+          <label class="sw" style="margin-left:auto" title="播放时每秒自动记一帧，默认关闭；绘制轨迹模式下不自动记帧"><input type="checkbox" id="autoKf">自动记帧</label>
+        </div>
+        <div class="tl-body">
+          <div class="tl-names" id="tlNames"></div>
+          <div class="tl-tracks" id="tlTracks" onclick="onTimelineClick(event)">
+            <div class="tl-ruler" id="tlRuler" onmousedown="rulerDragStart(event)" title="单击或拖动＝移动播放游标；加关键帧请点下方对象行"></div>
+            <div id="tlRows"></div>
+            <div class="tl-play" id="tlPlay" style="left:0"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <aside class="props">
+      <div class="tabs" id="tabs">
+        <button class="tab on" data-tab="pActor" onclick="tabTo('pActor')">目标物</button>
+        <button class="tab" data-tab="pEgo" onclick="tabTo('pEgo')">自车</button>
+        <button class="tab" data-tab="pScene" onclick="tabTo('pScene')">场景</button>
+        <button class="tab" data-tab="pCheck" onclick="tabTo('pCheck')">校验 <span class="cnt" id="chkCnt">0</span></button>
+      </div>
+      <div class="pane on" id="pActor"></div>
+      <div class="pane" id="pEgo"></div>
+      <div class="pane" id="pScene"></div>
+      <div class="pane" id="pCheck"></div>
+    </aside>
+  </div>
+</div>
+
+<div id="dlg-mask" onclick="dlgClose()"></div>
+<div class="dlg" id="dlg">
+  <div class="dlg-head"><span id="dlgTitle">提示</span><button class="btn-ico" onclick="dlgClose()">&#215;</button></div>
+  <div class="dlg-body" id="dlgBody"></div>
+  <div class="dlg-foot" id="dlgFoot"></div>
+</div>
+<div id="toast"></div>
+
+<script>
+/* e6mini.xodr 采样：17 段几何 / 总长 1464.4 m / 步长 12 m / 124 点 */
+var ROAD_LENGTH = 1464.4;
+var ROAD_CENTER = [[465.7,60.8], [465.7,66.1], [465.8,71.4], [465.8,76.6], [465.8,81.9], [465.8,87.1], [465.8,92.4], [465.9,97.6], [465.9,102.9], [465.9,108.2], [465.9,113.4], [466.0,118.7], [466.0,123.9], [466.0,129.2], [466.1,134.5], [466.1,139.7], [466.1,145.0], [466.2,150.2], [466.2,155.5], [466.3,160.8], [466.3,166.0], [466.4,171.3], [466.5,176.5], [466.5,181.8], [466.6,187.1], [466.7,192.3], [466.8,197.6], [466.9,202.8], [467.0,208.1], [467.1,213.3], [467.2,218.6], [467.3,223.9], [467.4,229.1], [467.6,234.4], [467.7,239.6], [467.9,244.9], [468.1,250.1], [468.2,255.4], [468.5,260.7], [468.7,265.9], [468.9,271.2], [469.2,276.4], [469.5,281.7], [469.8,286.9], [470.1,292.2], [470.4,297.4], [470.8,302.7], [471.2,307.9], [471.6,313.2], [472.0,318.4], [472.4,323.6], [472.9,328.9], [473.4,334.1], [473.9,339.3], [474.4,344.6], [474.9,349.8], [475.5,355.0], [476.0,360.3], [476.6,365.5], [477.2,370.7], [477.8,376.0], [478.4,381.2], [479.0,386.4], [479.7,391.6], [480.3,396.8], [481.0,402.0], [481.7,407.3], [482.4,412.5], [483.1,417.7], [483.8,422.9], [484.5,428.1], [485.3,433.3], [486.0,438.5], [486.8,443.7], [487.6,448.9], [488.4,454.1], [489.3,459.3], [490.2,464.5], [491.1,469.7], [492.0,474.8], [492.9,480.0], [493.9,485.2], [494.9,490.4], [495.9,495.5], [496.9,500.7], [497.9,505.8], [498.9,511.0], [499.9,516.2], [500.9,521.3], [501.9,526.5], [502.8,531.7], [503.8,536.8], [504.8,542.0], [505.8,547.2], [506.7,552.3], [507.7,557.5], [508.7,562.7], [509.6,567.8], [510.6,573.0], [511.6,578.2], [512.6,583.4], [513.5,588.5], [514.5,593.7], [515.5,598.9], [516.5,604.0], [517.4,609.2], [518.4,614.4], [519.4,619.5], [520.4,624.7], [521.4,629.9], [522.4,635.0], [523.4,640.2], [524.3,645.4], [525.3,650.5], [526.3,655.7], [527.3,660.8], [528.3,666.0], [529.3,671.2], [530.4,676.3], [531.4,681.5], [532.4,686.6], [533.4,691.8], [534.4,697.0], [534.5,697.2]];
+var ROAD_EDGES = ["-2.60", "-6.25", "-9.75", "-13.65", "-16.50", "-18.00", "-24.00", "0.00", "2.60", "6.25", "9.75", "13.65", "16.50", "18.00", "24.00"];
+var ROAD_PATHS = {
+  "-2.60": "466.9,60.8 466.9,66.1 466.9,71.3 466.9,76.6 466.9,81.9 467.0,87.1 467.0,92.4 467.0,97.6 467.0,102.9 467.0,108.2 467.1,113.4 467.1,118.7 467.1,123.9 467.2,129.2 467.2,134.5 467.2,139.7 467.3,145.0 467.3,150.2 467.4,155.5 467.4,160.8 467.5,166.0 467.5,171.3 467.6,176.5 467.7,181.8 467.7,187.0 467.8,192.3 467.9,197.6 468.0,202.8 468.1,208.1 468.2,213.3 468.3,218.6 468.4,223.8 468.6,229.1 468.7,234.3 468.9,239.6 469.0,244.9 469.2,250.1 469.4,255.4 469.6,260.6 469.8,265.9 470.1,271.1 470.3,276.4 470.6,281.6 470.9,286.9 471.2,292.1 471.6,297.3 471.9,302.6 472.3,307.8 472.7,313.1 473.1,318.3 473.6,323.5 474.0,328.8 474.5,334.0 475.0,339.3 475.5,344.5 476.1,349.7 476.6,354.9 477.2,360.2 477.7,365.4 478.3,370.6 478.9,375.8 479.5,381.1 480.2,386.3 480.8,391.5 481.5,396.7 482.1,401.9 482.8,407.1 483.5,412.3 484.2,417.5 484.9,422.7 485.7,428.0 486.4,433.2 487.2,438.4 488.0,443.5 488.8,448.7 489.6,453.9 490.4,459.1 491.3,464.3 492.2,469.5 493.1,474.7 494.1,479.8 495.0,485.0 496.0,490.1 497.0,495.3 498.0,500.5 499.0,505.6 500.0,510.8 501.0,516.0 502.0,521.1 503.0,526.3 504.0,531.5 504.9,536.6 505.9,541.8 506.9,547.0 507.9,552.1 508.8,557.3 509.8,562.5 510.8,567.6 511.7,572.8 512.7,578.0 513.7,583.1 514.7,588.3 515.6,593.5 516.6,598.6 517.6,603.8 518.6,609.0 519.5,614.2 520.5,619.3 521.5,624.5 522.5,629.6 523.5,634.8 524.5,640.0 525.5,645.1 526.5,650.3 527.5,655.5 528.5,660.6 529.5,665.8 530.5,671.0 531.5,676.1 532.5,681.3 533.5,686.4 534.5,691.6 535.6,696.7 535.6,696.9",
+  "-6.25": "468.5,60.8 468.5,66.1 468.5,71.3 468.5,76.6 468.5,81.9 468.6,87.1 468.6,92.4 468.6,97.6 468.6,102.9 468.6,108.2 468.7,113.4 468.7,118.7 468.7,123.9 468.8,129.2 468.8,134.4 468.8,139.7 468.9,145.0 468.9,150.2 469.0,155.5 469.0,160.7 469.1,166.0 469.1,171.3 469.2,176.5 469.3,181.8 469.3,187.0 469.4,192.3 469.5,197.5 469.6,202.8 469.7,208.0 469.8,213.3 469.9,218.6 470.0,223.8 470.2,229.1 470.3,234.3 470.5,239.6 470.6,244.8 470.8,250.1 471.0,255.3 471.2,260.6 471.4,265.8 471.7,271.1 471.9,276.3 472.2,281.6 472.5,286.8 472.8,292.0 473.2,297.3 473.5,302.5 473.9,307.7 474.3,312.9 474.7,318.2 475.2,323.4 475.6,328.7 476.1,333.9 476.6,339.1 477.1,344.4 477.7,349.6 478.2,354.8 478.8,360.0 479.3,365.2 479.9,370.4 480.5,375.7 481.1,380.9 481.8,386.1 482.4,391.3 483.1,396.6 483.7,401.8 484.4,406.9 485.1,412.1 485.8,417.3 486.5,422.5 487.3,427.7 488.0,433.0 488.8,438.2 489.5,443.3 490.3,448.5 491.2,453.7 492.0,458.9 492.9,464.0 493.8,469.2 494.7,474.4 495.6,479.5 496.6,484.7 497.6,489.9 498.6,495.0 499.6,500.2 500.6,505.3 501.6,510.5 502.6,515.7 503.6,520.8 504.5,526.0 505.5,531.2 506.5,536.3 507.5,541.5 508.5,546.7 509.4,551.8 510.4,557.0 511.4,562.2 512.3,567.3 513.3,572.5 514.3,577.7 515.3,582.8 516.2,588.0 517.2,593.2 518.2,598.4 519.2,603.5 520.1,608.7 521.1,613.9 522.1,619.0 523.1,624.2 524.1,629.4 525.1,634.5 526.0,639.7 527.0,644.8 528.0,650.0 529.0,655.2 530.0,660.3 531.0,665.5 532.0,670.7 533.0,675.8 534.1,681.0 535.1,686.1 536.1,691.3 537.1,696.4 537.2,696.6",
+  "-9.75": "470.0,60.8 470.0,66.1 470.0,71.3 470.0,76.6 470.1,81.9 470.1,87.1 470.1,92.4 470.1,97.6 470.2,102.9 470.2,108.2 470.2,113.4 470.2,118.7 470.3,123.9 470.3,129.2 470.3,134.4 470.4,139.7 470.4,145.0 470.5,150.2 470.5,155.5 470.6,160.7 470.6,166.0 470.7,171.2 470.7,176.5 470.8,181.7 470.9,187.0 471.0,192.3 471.0,197.5 471.1,202.8 471.2,208.0 471.3,213.3 471.4,218.5 471.6,223.8 471.7,229.0 471.8,234.3 472.0,239.5 472.1,244.8 472.3,250.0 472.5,255.3 472.7,260.6 473.0,265.8 473.2,271.1 473.5,276.3 473.7,281.6 474.0,286.7 474.4,291.9 474.7,297.2 475.1,302.4 475.4,307.7 475.8,312.8 476.3,318.1 476.7,323.3 477.2,328.5 477.6,333.8 478.1,339.0 478.7,344.3 479.2,349.5 479.7,354.6 480.3,359.8 480.9,365.1 481.4,370.3 482.0,375.5 482.7,380.7 483.3,386.0 483.9,391.2 484.6,396.4 485.3,401.6 485.9,406.7 486.6,411.9 487.3,417.1 488.0,422.3 488.8,427.5 489.5,432.8 490.3,438.0 491.1,443.1 491.9,448.3 492.7,453.5 493.5,458.6 494.4,463.8 495.3,469.0 496.2,474.2 497.1,479.2 498.1,484.4 499.1,489.6 500.1,494.7 501.1,499.9 502.1,505.0 503.1,510.2 504.1,515.4 505.1,520.5 506.1,525.7 507.0,530.9 508.0,536.0 509.0,541.2 510.0,546.4 510.9,551.5 511.9,556.7 512.9,561.9 513.8,567.0 514.8,572.2 515.8,577.4 516.8,582.6 517.7,587.7 518.7,592.9 519.7,598.1 520.7,603.2 521.6,608.4 522.6,613.6 523.6,618.7 524.6,623.9 525.6,629.1 526.6,634.2 527.6,639.4 528.5,644.6 529.5,649.7 530.5,654.9 531.5,660.0 532.5,665.2 533.5,670.4 534.6,675.5 535.6,680.7 536.6,685.8 537.6,691.0 538.6,696.1 538.7,696.3",
+  "-13.65": "471.7,60.8 471.7,66.1 471.7,71.3 471.8,76.6 471.8,81.9 471.8,87.1 471.8,92.4 471.8,97.6 471.9,102.9 471.9,108.1 471.9,113.4 471.9,118.7 472.0,123.9 472.0,129.2 472.0,134.4 472.1,139.7 472.1,144.9 472.2,150.2 472.2,155.5 472.3,160.7 472.3,166.0 472.4,171.2 472.4,176.5 472.5,181.7 472.6,187.0 472.7,192.2 472.7,197.5 472.8,202.7 472.9,208.0 473.0,213.3 473.2,218.5 473.3,223.8 473.4,229.0 473.5,234.2 473.7,239.5 473.9,244.7 474.0,250.0 474.2,255.3 474.4,260.5 474.7,265.8 474.9,271.0 475.2,276.3 475.4,281.5 475.7,286.6 476.1,291.8 476.4,297.1 476.8,302.3 477.1,307.6 477.5,312.7 478.0,317.9 478.4,323.2 478.9,328.4 479.4,333.7 479.9,338.9 480.4,344.1 480.9,349.4 481.4,354.4 482.0,359.7 482.6,364.9 483.1,370.1 483.7,375.3 484.4,380.6 485.0,385.8 485.6,391.0 486.3,396.2 487.0,401.4 487.6,406.5 488.3,411.7 489.0,416.9 489.7,422.1 490.5,427.3 491.2,432.5 492.0,437.7 492.7,442.8 493.5,448.0 494.4,453.2 495.2,458.3 496.1,463.5 497.0,468.7 497.9,473.9 498.8,478.9 499.8,484.1 500.8,489.3 501.8,494.4 502.8,499.5 503.8,504.7 504.8,509.9 505.8,515.0 506.7,520.2 507.7,525.4 508.7,530.5 509.7,535.7 510.7,540.9 511.6,546.1 512.6,551.2 513.6,556.4 514.6,561.6 515.5,566.7 516.5,571.9 517.5,577.1 518.4,582.3 519.4,587.4 520.4,592.6 521.4,597.8 522.3,602.9 523.3,608.1 524.3,613.3 525.3,618.4 526.3,623.6 527.3,628.8 528.2,633.9 529.2,639.1 530.2,644.3 531.2,649.4 532.2,654.5 533.2,659.7 534.2,664.9 535.2,670.0 536.2,675.2 537.2,680.3 538.3,685.5 539.3,690.7 540.3,695.8 540.3,696.0",
+  "-16.50": "473.0,60.8 473.0,66.1 473.0,71.3 473.0,76.6 473.0,81.8 473.0,87.1 473.1,92.4 473.1,97.6 473.1,102.9 473.1,108.1 473.2,113.4 473.2,118.7 473.2,123.9 473.3,129.2 473.3,134.4 473.3,139.7 473.4,144.9 473.4,150.2 473.5,155.5 473.5,160.7 473.6,166.0 473.6,171.2 473.7,176.5 473.8,181.7 473.8,187.0 473.9,192.2 474.0,197.5 474.1,202.7 474.2,208.0 474.3,213.2 474.4,218.5 474.5,223.8 474.6,228.9 474.8,234.2 474.9,239.5 475.1,244.7 475.3,250.0 475.5,255.2 475.7,260.5 475.9,265.7 476.2,271.0 476.4,276.2 476.7,281.5 477.0,286.5 477.3,291.7 477.6,297.0 478.0,302.2 478.4,307.5 478.8,312.6 479.2,317.8 479.7,323.1 480.1,328.3 480.6,333.6 481.1,338.8 481.6,344.0 482.1,349.3 482.7,354.3 483.2,359.5 483.8,364.8 484.4,370.0 485.0,375.2 485.6,380.4 486.2,385.7 486.9,390.9 487.5,396.1 488.2,401.3 488.9,406.3 489.6,411.5 490.3,416.7 491.0,422.0 491.7,427.2 492.5,432.4 493.2,437.6 494.0,442.7 494.8,447.9 495.6,453.0 496.4,458.1 497.3,463.3 498.2,468.5 499.1,473.7 500.1,478.7 501.0,483.9 502.0,489.0 503.0,494.1 504.0,499.3 505.0,504.5 506.0,509.6 507.0,514.8 508.0,520.0 509.0,525.1 509.9,530.3 510.9,535.5 511.9,540.6 512.9,545.8 513.8,551.0 514.8,556.2 515.8,561.3 516.7,566.5 517.7,571.7 518.7,576.9 519.7,582.0 520.6,587.2 521.6,592.4 522.6,597.5 523.6,602.7 524.5,607.9 525.5,613.0 526.5,618.2 527.5,623.4 528.5,628.5 529.5,633.7 530.5,638.9 531.5,644.0 532.4,649.2 533.4,654.3 534.4,659.5 535.4,664.6 536.4,669.8 537.5,675.0 538.5,680.1 539.5,685.3 540.5,690.4 541.5,695.6 541.6,695.7",
+  "-18.00": "473.6,60.8 473.6,66.1 473.6,71.3 473.7,76.6 473.7,81.8 473.7,87.1 473.7,92.4 473.7,97.6 473.8,102.9 473.8,108.1 473.8,113.4 473.8,118.7 473.9,123.9 473.9,129.2 473.9,134.4 474.0,139.7 474.0,144.9 474.1,150.2 474.1,155.4 474.2,160.7 474.2,166.0 474.3,171.2 474.4,176.5 474.4,181.7 474.5,186.9 474.6,192.2 474.7,197.5 474.7,202.7 474.8,208.0 474.9,213.2 475.1,218.5 475.2,223.8 475.3,228.9 475.4,234.2 475.6,239.4 475.8,244.7 475.9,250.0 476.1,255.2 476.3,260.5 476.6,265.7 476.8,271.0 477.1,276.2 477.4,281.5 477.6,286.5 478.0,291.7 478.3,297.0 478.7,302.2 479.1,307.4 479.4,312.5 479.9,317.8 480.3,323.0 480.8,328.3 481.3,333.5 481.8,338.7 482.3,344.0 482.8,349.2 483.3,354.2 483.9,359.5 484.5,364.7 485.0,369.9 485.6,375.1 486.3,380.4 486.9,385.6 487.5,390.8 488.2,396.0 488.9,401.2 489.5,406.2 490.2,411.4 490.9,416.7 491.6,421.9 492.4,427.1 493.1,432.3 493.9,437.5 494.6,442.6 495.4,447.8 496.2,453.0 497.1,458.0 497.9,463.2 498.8,468.4 499.8,473.6 500.7,478.6 501.7,483.8 502.7,488.9 503.7,494.0 504.6,499.2 505.6,504.3 506.6,509.5 507.6,514.7 508.6,519.9 509.6,525.0 510.6,530.2 511.6,535.4 512.5,540.5 513.5,545.7 514.5,550.9 515.5,556.0 516.4,561.2 517.4,566.4 518.4,571.5 519.3,576.7 520.3,581.9 521.3,587.1 522.3,592.2 523.2,597.4 524.2,602.6 525.2,607.7 526.2,612.9 527.2,618.1 528.1,623.2 529.1,628.4 530.1,633.6 531.1,638.7 532.1,643.9 533.1,649.1 534.1,654.2 535.1,659.3 536.1,664.5 537.1,669.7 538.1,674.8 539.1,680.0 540.1,685.1 541.2,690.3 542.2,695.4 542.2,695.6",
+  "-24.00": "476.2,60.8 476.3,66.1 476.3,71.3 476.3,76.6 476.3,81.8 476.3,87.1 476.4,92.4 476.4,97.6 476.4,102.9 476.4,108.1 476.4,113.4 476.5,118.7 476.5,123.9 476.5,129.1 476.6,134.4 476.6,139.7 476.7,144.9 476.7,150.2 476.8,155.4 476.8,160.7 476.9,165.9 476.9,171.2 477.0,176.5 477.1,181.7 477.1,186.9 477.2,192.2 477.3,197.4 477.4,202.7 477.5,207.9 477.6,213.2 477.7,218.5 477.8,223.7 477.9,228.9 478.1,234.1 478.2,239.4 478.4,244.6 478.6,249.9 478.8,255.1 479.0,260.4 479.2,265.7 479.4,270.9 479.7,276.2 480.0,281.4 480.3,286.3 480.6,291.6 480.9,296.8 481.3,302.0 481.7,307.3 482.1,312.3 482.5,317.6 482.9,322.8 483.4,328.1 483.9,333.3 484.4,338.5 484.9,343.8 485.4,349.0 485.9,354.0 486.5,359.2 487.1,364.4 487.7,369.7 488.3,374.9 488.9,380.1 489.5,385.3 490.1,390.5 490.8,395.8 491.5,401.0 492.1,405.9 492.8,411.1 493.5,416.3 494.2,421.5 495.0,426.7 495.7,431.9 496.5,437.1 497.2,442.2 498.0,447.4 498.8,452.6 499.7,457.6 500.5,462.8 501.4,468.0 502.4,473.1 503.3,478.1 504.3,483.3 505.3,488.5 506.2,493.5 507.2,498.7 508.2,503.8 509.2,509.0 510.2,514.2 511.2,519.4 512.2,524.5 513.2,529.7 514.1,534.9 515.1,540.0 516.1,545.2 517.1,550.4 518.0,555.5 519.0,560.7 520.0,565.9 520.9,571.0 521.9,576.2 522.9,581.4 523.9,586.6 524.8,591.7 525.8,596.9 526.8,602.1 527.8,607.3 528.8,612.4 529.7,617.6 530.7,622.8 531.7,627.9 532.7,633.1 533.7,638.2 534.7,643.4 535.7,648.6 536.7,653.7 537.7,658.9 538.7,664.0 539.7,669.2 540.7,674.3 541.7,679.5 542.7,684.6 543.7,689.8 544.8,694.9 544.8,695.1",
+  "0.00": "465.7,60.8 465.7,66.1 465.8,71.4 465.8,76.6 465.8,81.9 465.8,87.1 465.8,92.4 465.9,97.6 465.9,102.9 465.9,108.2 465.9,113.4 466.0,118.7 466.0,123.9 466.0,129.2 466.1,134.5 466.1,139.7 466.1,145.0 466.2,150.2 466.2,155.5 466.3,160.8 466.3,166.0 466.4,171.3 466.5,176.5 466.5,181.8 466.6,187.1 466.7,192.3 466.8,197.6 466.9,202.8 467.0,208.1 467.1,213.3 467.2,218.6 467.3,223.9 467.4,229.1 467.6,234.4 467.7,239.6 467.9,244.9 468.1,250.1 468.2,255.4 468.5,260.7 468.7,265.9 468.9,271.2 469.2,276.4 469.5,281.7 469.8,286.9 470.1,292.2 470.4,297.4 470.8,302.7 471.2,307.9 471.6,313.2 472.0,318.4 472.4,323.6 472.9,328.9 473.4,334.1 473.9,339.3 474.4,344.6 474.9,349.8 475.5,355.0 476.0,360.3 476.6,365.5 477.2,370.7 477.8,376.0 478.4,381.2 479.0,386.4 479.7,391.6 480.3,396.8 481.0,402.0 481.7,407.3 482.4,412.5 483.1,417.7 483.8,422.9 484.5,428.1 485.3,433.3 486.0,438.5 486.8,443.7 487.6,448.9 488.4,454.1 489.3,459.3 490.2,464.5 491.1,469.7 492.0,474.8 492.9,480.0 493.9,485.2 494.9,490.4 495.9,495.5 496.9,500.7 497.9,505.8 498.9,511.0 499.9,516.2 500.9,521.3 501.9,526.5 502.8,531.7 503.8,536.8 504.8,542.0 505.8,547.2 506.7,552.3 507.7,557.5 508.7,562.7 509.6,567.8 510.6,573.0 511.6,578.2 512.6,583.4 513.5,588.5 514.5,593.7 515.5,598.9 516.5,604.0 517.4,609.2 518.4,614.4 519.4,619.5 520.4,624.7 521.4,629.9 522.4,635.0 523.4,640.2 524.3,645.4 525.3,650.5 526.3,655.7 527.3,660.8 528.3,666.0 529.3,671.2 530.4,676.3 531.4,681.5 532.4,686.6 533.4,691.8 534.4,697.0 534.5,697.2",
+  "2.60": "464.6,60.8 464.6,66.1 464.6,71.4 464.6,76.6 464.7,81.9 464.7,87.1 464.7,92.4 464.7,97.7 464.7,102.9 464.8,108.2 464.8,113.4 464.8,118.7 464.9,123.9 464.9,129.2 464.9,134.5 465.0,139.7 465.0,145.0 465.0,150.2 465.1,155.5 465.1,160.8 465.2,166.0 465.3,171.3 465.3,176.5 465.4,181.8 465.5,187.1 465.5,192.3 465.6,197.6 465.7,202.8 465.8,208.1 465.9,213.4 466.0,218.6 466.2,223.9 466.3,229.1 466.4,234.4 466.6,239.7 466.7,244.9 466.9,250.2 467.1,255.4 467.3,260.7 467.5,265.9 467.8,271.2 468.0,276.4 468.3,281.7 468.6,287.0 468.9,292.2 469.3,297.5 469.7,302.7 470.0,308.0 470.4,313.2 470.9,318.5 471.3,323.7 471.8,329.0 472.3,334.2 472.7,339.4 473.3,344.7 473.8,349.9 474.3,355.2 474.9,360.4 475.5,365.6 476.1,370.8 476.7,376.1 477.3,381.3 477.9,386.5 478.5,391.7 479.2,396.9 479.9,402.2 480.6,407.4 481.3,412.6 482.0,417.8 482.7,423.0 483.4,428.3 484.2,433.5 484.9,438.7 485.7,443.9 486.5,449.1 487.3,454.3 488.2,459.5 489.0,464.7 489.9,469.9 490.9,475.0 491.8,480.2 492.8,485.4 493.8,490.6 494.8,495.7 495.8,500.9 496.8,506.1 497.8,511.2 498.8,516.4 499.8,521.6 500.7,526.7 501.7,531.9 502.7,537.1 503.7,542.2 504.6,547.4 505.6,552.6 506.6,557.7 507.6,562.9 508.5,568.1 509.5,573.2 510.5,578.4 511.4,583.6 512.4,588.7 513.4,593.9 514.4,599.1 515.3,604.2 516.3,609.4 517.3,614.6 518.3,619.7 519.3,624.9 520.3,630.1 521.2,635.2 522.2,640.4 523.2,645.6 524.2,650.7 525.2,655.9 526.2,661.1 527.2,666.2 528.2,671.4 529.2,676.5 530.3,681.7 531.3,686.9 532.3,692.0 533.3,697.2 533.4,697.4",
+  "6.25": "463.0,60.8 463.0,66.1 463.0,71.4 463.0,76.6 463.1,81.9 463.1,87.1 463.1,92.4 463.1,97.7 463.1,102.9 463.2,108.2 463.2,113.4 463.2,118.7 463.3,124.0 463.3,129.2 463.3,134.5 463.4,139.7 463.4,145.0 463.4,150.3 463.5,155.5 463.5,160.8 463.6,166.0 463.7,171.3 463.7,176.6 463.8,181.8 463.9,187.1 463.9,192.3 464.0,197.6 464.1,202.9 464.2,208.1 464.3,213.4 464.4,218.6 464.6,223.9 464.7,229.2 464.8,234.4 465.0,239.7 465.1,245.0 465.3,250.2 465.5,255.5 465.7,260.7 465.9,266.0 466.2,271.2 466.4,276.5 466.7,281.7 467.0,287.1 467.4,292.3 467.7,297.6 468.1,302.8 468.4,308.1 468.9,313.4 469.3,318.6 469.7,323.8 470.2,329.1 470.7,334.3 471.2,339.6 471.7,344.8 472.2,350.0 472.7,355.3 473.3,360.6 473.9,365.8 474.5,371.0 475.1,376.2 475.7,381.5 476.3,386.7 477.0,391.9 477.6,397.1 478.3,402.3 479.0,407.6 479.7,412.8 480.4,418.0 481.1,423.3 481.8,428.5 482.6,433.7 483.3,438.9 484.1,444.1 484.9,449.3 485.7,454.5 486.6,459.7 487.5,464.9 488.4,470.1 489.3,475.3 490.3,480.5 491.2,485.7 492.2,490.8 493.2,496.0 494.2,501.2 495.2,506.4 496.2,511.5 497.2,516.7 498.2,521.9 499.2,527.0 500.1,532.2 501.1,537.4 502.1,542.5 503.1,547.7 504.0,552.9 505.0,558.0 506.0,563.2 507.0,568.4 507.9,573.5 508.9,578.7 509.9,583.9 510.8,589.0 511.8,594.2 512.8,599.4 513.8,604.5 514.7,609.7 515.7,614.9 516.7,620.0 517.7,625.2 518.7,630.4 519.7,635.5 520.7,640.7 521.7,645.9 522.6,651.0 523.6,656.2 524.6,661.4 525.7,666.5 526.7,671.7 527.7,676.8 528.7,682.0 529.7,687.2 530.7,692.3 531.8,697.5 531.8,697.7",
+  "9.75": "461.4,60.8 461.5,66.1 461.5,71.4 461.5,76.6 461.5,81.9 461.5,87.1 461.6,92.4 461.6,97.7 461.6,102.9 461.6,108.2 461.7,113.4 461.7,118.7 461.7,124.0 461.8,129.2 461.8,134.5 461.8,139.7 461.9,145.0 461.9,150.3 462.0,155.5 462.0,160.8 462.1,166.0 462.1,171.3 462.2,176.6 462.3,181.8 462.3,187.1 462.4,192.4 462.5,197.6 462.6,202.9 462.7,208.1 462.8,213.4 462.9,218.7 463.0,223.9 463.1,229.2 463.3,234.5 463.4,239.7 463.6,245.0 463.8,250.2 464.0,255.5 464.2,260.8 464.4,266.0 464.7,271.3 464.9,276.5 465.2,281.8 465.5,287.2 465.8,292.4 466.2,297.7 466.5,302.9 466.9,308.2 467.3,313.5 467.7,318.7 468.2,324.0 468.6,329.2 469.1,334.4 469.6,339.7 470.1,344.9 470.7,350.1 471.2,355.5 471.8,360.7 472.4,365.9 472.9,371.2 473.5,376.4 474.2,381.6 474.8,386.8 475.4,392.1 476.1,397.3 476.8,402.5 477.5,407.8 478.1,413.0 478.9,418.2 479.6,423.5 480.3,428.7 481.1,433.9 481.8,439.1 482.6,444.3 483.4,449.5 484.2,454.7 485.1,460.0 485.9,465.2 486.8,470.4 487.8,475.5 488.7,480.8 489.7,486.0 490.7,491.1 491.7,496.3 492.7,501.5 493.7,506.7 494.7,511.8 495.7,517.0 496.7,522.1 497.7,527.3 498.6,532.5 499.6,537.6 500.6,542.8 501.6,548.0 502.5,553.1 503.5,558.3 504.5,563.5 505.4,568.7 506.4,573.8 507.4,579.0 508.4,584.1 509.3,589.3 510.3,594.5 511.3,599.6 512.3,604.8 513.2,610.0 514.2,615.1 515.2,620.3 516.2,625.5 517.2,630.6 518.2,635.8 519.2,641.0 520.1,646.1 521.1,651.3 522.1,656.5 523.1,661.7 524.1,666.8 525.2,672.0 526.2,677.1 527.2,682.3 528.2,687.5 529.2,692.6 530.3,697.8 530.3,698.0",
+  "13.65": "459.7,60.9 459.8,66.1 459.8,71.4 459.8,76.6 459.8,81.9 459.8,87.2 459.9,92.4 459.9,97.7 459.9,102.9 459.9,108.2 459.9,113.4 460.0,118.7 460.0,124.0 460.0,129.2 460.1,134.5 460.1,139.8 460.2,145.0 460.2,150.3 460.3,155.5 460.3,160.8 460.4,166.1 460.4,171.3 460.5,176.6 460.6,181.9 460.6,187.1 460.7,192.4 460.8,197.6 460.9,202.9 461.0,208.2 461.1,213.4 461.2,218.7 461.3,223.9 461.4,229.3 461.6,234.5 461.7,239.8 461.9,245.0 462.1,250.3 462.3,255.5 462.5,260.8 462.7,266.1 462.9,271.3 463.2,276.6 463.5,281.8 463.8,287.3 464.1,292.5 464.5,297.8 464.8,303.0 465.2,308.3 465.6,313.6 466.0,318.8 466.5,324.1 466.9,329.3 467.4,334.6 467.9,339.8 468.4,345.0 469.0,350.3 469.5,355.7 470.1,360.9 470.7,366.1 471.2,371.3 471.8,376.6 472.5,381.8 473.1,387.0 473.7,392.2 474.4,397.4 475.1,402.7 475.8,408.0 476.4,413.3 477.2,418.5 477.9,423.7 478.6,428.9 479.4,434.1 480.1,439.3 480.9,444.6 481.7,449.8 482.5,455.0 483.4,460.3 484.3,465.5 485.2,470.6 486.1,475.8 487.1,481.1 488.0,486.3 489.0,491.4 490.0,496.6 491.0,501.8 492.0,507.0 493.0,512.1 494.0,517.3 495.0,522.5 496.0,527.6 497.0,532.8 497.9,538.0 498.9,543.1 499.9,548.3 500.9,553.5 501.8,558.6 502.8,563.8 503.8,569.0 504.7,574.1 505.7,579.3 506.7,584.5 507.7,589.6 508.6,594.8 509.6,600.0 510.6,605.1 511.6,610.3 512.5,615.5 513.5,620.6 514.5,625.8 515.5,631.0 516.5,636.1 517.5,641.3 518.5,646.5 519.5,651.6 520.5,656.8 521.5,662.0 522.5,667.1 523.5,672.3 524.5,677.5 525.5,682.6 526.5,687.8 527.6,693.0 528.6,698.1 528.6,698.3",
+  "16.50": "458.5,60.9 458.5,66.1 458.5,71.4 458.5,76.6 458.6,81.9 458.6,87.2 458.6,92.4 458.6,97.7 458.6,102.9 458.7,108.2 458.7,113.5 458.7,118.7 458.8,124.0 458.8,129.3 458.8,134.5 458.9,139.8 458.9,145.0 459.0,150.3 459.0,155.5 459.1,160.8 459.1,166.1 459.2,171.3 459.2,176.6 459.3,181.9 459.4,187.1 459.5,192.4 459.5,197.7 459.6,202.9 459.7,208.2 459.8,213.4 459.9,218.7 460.1,224.0 460.2,229.3 460.3,234.5 460.5,239.8 460.6,245.1 460.8,250.3 461.0,255.6 461.2,260.8 461.5,266.1 461.7,271.3 462.0,276.6 462.2,281.8 462.5,287.3 462.9,292.6 463.2,297.8 463.6,303.1 464.0,308.3 464.4,313.7 464.8,318.9 465.2,324.2 465.7,329.4 466.2,334.7 466.7,339.9 467.2,345.1 467.7,350.4 468.3,355.8 468.8,361.0 469.4,366.2 470.0,371.5 470.6,376.7 471.2,381.9 471.8,387.1 472.5,392.4 473.1,397.6 473.8,402.8 474.5,408.2 475.2,413.4 475.9,418.6 476.6,423.8 477.4,429.1 478.1,434.3 478.9,439.5 479.7,444.8 480.5,450.0 481.3,455.2 482.2,460.5 483.0,465.7 483.9,470.8 484.9,476.0 485.8,481.3 486.8,486.5 487.8,491.7 488.8,496.9 489.8,502.0 490.8,507.2 491.8,512.4 492.8,517.5 493.8,522.7 494.8,527.9 495.7,533.0 496.7,538.2 497.7,543.4 498.7,548.5 499.6,553.7 500.6,558.9 501.6,564.0 502.5,569.2 503.5,574.4 504.5,579.5 505.5,584.7 506.4,589.9 507.4,595.0 508.4,600.2 509.4,605.4 510.3,610.5 511.3,615.7 512.3,620.9 513.3,626.0 514.3,631.2 515.3,636.4 516.2,641.5 517.2,646.7 518.2,651.9 519.2,657.1 520.2,662.2 521.2,667.4 522.2,672.5 523.3,677.7 524.3,682.9 525.3,688.0 526.3,693.2 527.4,698.4 527.4,698.6",
+  "18.00": "457.8,60.9 457.8,66.1 457.9,71.4 457.9,76.6 457.9,81.9 457.9,87.2 457.9,92.4 458.0,97.7 458.0,102.9 458.0,108.2 458.0,113.5 458.1,118.7 458.1,124.0 458.1,129.3 458.2,134.5 458.2,139.8 458.3,145.0 458.3,150.3 458.3,155.5 458.4,160.8 458.5,166.1 458.5,171.3 458.6,176.6 458.6,181.9 458.7,187.2 458.8,192.4 458.9,197.7 459.0,202.9 459.1,208.2 459.2,213.4 459.3,218.7 459.4,224.0 459.5,229.3 459.7,234.6 459.8,239.8 460.0,245.1 460.2,250.3 460.4,255.6 460.6,260.8 460.8,266.1 461.0,271.4 461.3,276.6 461.6,281.9 461.9,287.4 462.2,292.6 462.6,297.9 462.9,303.1 463.3,308.4 463.7,313.8 464.1,319.0 464.6,324.2 465.0,329.5 465.5,334.7 466.0,339.9 466.5,345.2 467.1,350.4 467.6,355.8 468.2,361.1 468.8,366.3 469.3,371.5 469.9,376.8 470.6,382.0 471.2,387.2 471.8,392.4 472.5,397.6 473.2,402.9 473.9,408.3 474.6,413.5 475.3,418.7 476.0,423.9 476.7,429.1 477.5,434.3 478.2,439.5 479.0,444.9 479.8,450.1 480.6,455.3 481.5,460.6 482.4,465.8 483.3,470.9 484.2,476.1 485.2,481.4 486.2,486.6 487.1,491.8 488.2,497.0 489.2,502.2 490.2,507.3 491.1,512.5 492.1,517.7 493.1,522.8 494.1,528.0 495.1,533.1 496.1,538.3 497.0,543.5 498.0,548.7 499.0,553.8 500.0,559.0 500.9,564.2 501.9,569.3 502.9,574.5 503.8,579.6 504.8,584.8 505.8,590.0 506.8,595.1 507.7,600.3 508.7,605.5 509.7,610.7 510.7,615.8 511.6,621.0 512.6,626.2 513.6,631.3 514.6,636.5 515.6,641.6 516.6,646.8 517.6,652.0 518.6,657.2 519.6,662.3 520.6,667.5 521.6,672.7 522.6,677.8 523.6,683.0 524.7,688.2 525.7,693.3 526.7,698.5 526.7,698.7",
+  "24.00": "455.2,60.9 455.2,66.1 455.2,71.4 455.3,76.6 455.3,81.9 455.3,87.2 455.3,92.4 455.3,97.7 455.4,102.9 455.4,108.2 455.4,113.5 455.4,118.7 455.5,124.0 455.5,129.3 455.5,134.5 455.6,139.8 455.6,145.0 455.7,150.3 455.7,155.6 455.8,160.8 455.8,166.1 455.9,171.3 455.9,176.6 456.0,181.9 456.1,187.2 456.2,192.4 456.3,197.7 456.3,203.0 456.4,208.2 456.5,213.5 456.7,218.7 456.8,224.0 456.9,229.4 457.0,234.6 457.2,239.9 457.4,245.1 457.5,250.4 457.7,255.7 457.9,260.9 458.2,266.2 458.4,271.4 458.7,276.7 458.9,281.9 459.3,287.5 459.6,292.8 459.9,298.0 460.3,303.3 460.7,308.5 461.1,314.0 461.5,319.2 462.0,324.4 462.4,329.7 462.9,334.9 463.4,340.1 463.9,345.4 464.4,350.6 465.0,356.1 465.6,361.3 466.1,366.6 466.7,371.8 467.3,377.0 467.9,382.2 468.6,387.5 469.2,392.7 469.9,397.9 470.5,403.1 471.3,408.6 472.0,413.9 472.7,419.1 473.4,424.3 474.1,429.5 474.9,434.7 475.6,439.9 476.4,445.3 477.2,450.5 478.0,455.7 478.9,461.0 479.8,466.2 480.7,471.4 481.6,476.6 482.6,481.9 483.6,487.1 484.6,492.2 485.6,497.5 486.6,502.7 487.6,507.8 488.6,513.0 489.6,518.2 490.5,523.3 491.5,528.5 492.5,533.6 493.5,538.8 494.5,544.0 495.4,549.1 496.4,554.3 497.4,559.5 498.3,564.7 499.3,569.8 500.3,575.0 501.2,580.1 502.2,585.3 503.2,590.5 504.2,595.6 505.1,600.8 506.1,606.0 507.1,611.1 508.1,616.3 509.1,621.5 510.0,626.6 511.0,631.8 512.0,637.0 513.0,642.1 514.0,647.3 515.0,652.5 516.0,657.7 517.0,662.8 518.0,668.0 519.0,673.2 520.0,678.3 521.1,683.5 522.1,688.7 523.1,693.8 524.1,699.0 524.2,699.2",
+};
+var ROAD_META = {roads:1, junctions:0, laneSections:14, geom:'paramPoly3 x 16 / line x 1', parseMs:1, sampleMs:30, ver:'1.4'};
+
+var SRC = {
+  task:'城市道路长尾集 · 合流区 cut-in',
+  xodr:'e6mini.xodr', xosc:'cut-in.xosc', sensor:'sensor_main.json',
+  xodrVer:'1.4', xoscVer:'1.1', fps:10, dur:20
+};
+var LIB = [
+  {g:'机动车', ic:'▤', items:[['轿车','4.6×1.8'],['SUV','4.8×1.9'],['厢式车','5.2×2'],['货车','8.5×2.5'],['半挂车','16.5×2.55'],['挂车','7×2.5'],['公交车','12×2.5'],['有轨电车','30×2.65'],['火车','50×3']]},
+  {g:'特种车辆', ic:'✚', items:[['警车','4.8×1.85'],['救护车','5.6×2'],['消防车','9×2.5'],['道路救援','7.5×2.4'],['军车','7×2.5']]},
+  {g:'非机动车与行人', ic:'◍', items:[['摩托车','2×0.8'],['自行车','1.8×0.6'],['行人','0.5×0.5'],['儿童','0.4×0.4'],['轮椅','1.1×0.7'],['犬','0.9×0.35'],['大型动物','1.8×0.6']]},
+  {g:'障碍物', ic:'▲', items:[['锥桶','0.4×0.4'],['箱体','1×1'],['护栏','3×0.4'],['栏杆','4×0.1'],['隔音墙','10×0.3']]},
+  {g:'道路设施', ic:'│', items:[['杆','0.2×0.2'],['路灯','0.3×0.3'],['龙门架','1×12'],['交通岛','10×3'],['停车位','5×2.5'],['建筑','15×10']]},
+  {g:'地面标记', ic:'═', items:[['人行横道','3×8'],['路面标记','3×1'],['路面区域','4×3']]},
+  {g:'环境', ic:'✿', items:[['树','4×4'],['灌木','2×2'],['其他','1×1']]}
+];
+var LANE_W = {'-1':2.6,'-2':3.65,'-3':3.5,'-4':3.9,'-5':2.85,'-6':1.5,'-7':6.0,'1':2.6,'2':3.65,'3':3.5,'4':3.9,'5':2.85,'6':1.5,'7':6.0};
+var LANE_PX=26;
+var ACTORS = [
+  {id:'a1', name:'Ego', cat:'轿车', sem:'小型乘用车', role:'自车', color:'#2563eb',
+   speed:30, yaw:0, roll:0, pitch:0, dyn:'动态', rotMode:'随轨迹',
+   size:'4.6×1.8×1.5', dim:'4.6×1.8×1.5', src:'场景文件带入', interp:'linear',
+   kfs:[{t:0,s:50,lane:-2},{t:10,s:120,lane:-2},{t:20,s:210,lane:-2}]},
+  {id:'a2', name:'OverTaker', cat:'轿车', sem:'小型乘用车', role:'不设置', color:'#ef4444',
+   speed:33, yaw:0, roll:0, pitch:0, dyn:'动态', rotMode:'随轨迹',
+   size:'4.6×1.8×1.5', dim:'4.6×1.8×1.5', src:'场景文件带入', interp:'linear',
+   kfs:[{t:0,s:25,lane:-1},{t:6,s:70,lane:-2},{t:20,s:180,lane:-2}]}
+];
+var SEL='a1', VIEW='edit', TOOL='select', CUR_T=0, PLAYING=false, PLAY_TIMER=null, ZOOM=1;
+var DRAW_PTS=0, SAVED=0, DRAW_STEP=1;
+var FILTER='all', HISTORY=[], HFUTURE=[], COLLAPSED={};
+var PAN_X=0, PAN_Y=0, SEL_KF=null, DIRTY=false, DRAG=null;
+var ADD_MODE='time', KF_SPEED=8, PROFILE='custom';
+/* shape=scene 由「场景资源」入口带入；无参数时按文件型 OpenX 渲染 */
+var SHAPE=(function(){ var m=location.search.match(/[?&]shape=([^&]+)/); return m?decodeURIComponent(m[1]):'openx'; })();
+/* type=gen 与 start=new|reuse 由「新建任务 → 进入生成工作台」带入；缺省沿用既有编辑器行为 */
+var TYPE=(function(){ var m=location.search.match(/[?&]type=([^&]+)/); return m?decodeURIComponent(m[1]):''; })();
+var START=(function(){ var m=location.search.match(/[?&]start=([^&]+)/); return m?decodeURIComponent(m[1]):'new'; })();
+var START_SEED=(function(){ var m=location.search.match(/[?&]seed=([^&]+)/); return m?decodeURIComponent(m[1]):''; })();
+/* lock=1 由「新建任务 → 起点」带入：约束态下只自车轨迹可编辑，配置行在工作台内逐行产出 */
+var LOCK_HIST=(function(){ var m=location.search.match(/[?&]lock=([^&]+)/); return m?decodeURIComponent(m[1]):''; })();
+/* 锁定历史帧时，行为输入二选一在工作台内选择：poses=指定自车轨迹，prompt=用自然语言驱动 */
+var BEHAVIOR=(function(){ var m=location.search.match(/[?&]behavior=([^&]+)/), v=m?decodeURIComponent(m[1]):'poses'; return (v==='prompt'||v==='poses')?v:'poses'; })();
+var INSTRUCTION=(function(){ var m=location.search.match(/[?&]instruction=([^&]+)/); return m?decodeURIComponent(m[1]):''; })();
+var MOTION_FIELDS={speed:1,dyn:1,rotMode:1,yaw:1,roll:1,pitch:1,interp:1,profile:1};
+function promptMode(){ return LOCK_HIST==='1' && BEHAVIOR==='prompt'; }
+function motionLocked(){
+  if(promptMode()){ toast('第 1 步已选「用自然语言预测」：画布编辑与运动参数只读查看；播放器 / 时间轴可播放定位，请在右侧配置行填写自然语言描述','warn'); return true; }
+  if(LOCK_HIST==='1' && !predReady()){ toast('请先在时间轴上方选定预测开始点与预测时长，再编辑自车轨迹','warn'); return true; }
+  return false;
+}
+/* 约束态配置行：每行保存一条独立的自车轨迹快照 + 开始预测时间点；CFG_ACTIVE 为当前在画布上编辑的行 */
+var CFG_ROWS=[];
+var CFG_ACTIVE=0;
+var CFG_STARTS=['1.0','2.0','3.0','4.0','5.0','6.0','7.0','8.0','9.0'];
+var PRED_DURS=['2','3','4','5','6','8'];
+/* 种子片段：100 帧 · 10 Hz → 10 s；默认锁定前 10 帧（0–1.0 s）不允许标记 */
+var SEED_FRAMES=100, LOCK_FRAMES=10;
+var SEED_DUR=SEED_FRAMES/SRC.fps, LOCK_MIN=LOCK_FRAMES/SRC.fps;
+/* 先在时间轴上方选定预测开始点与时长，再据此新增 / 编辑一条对应的自车轨迹 */
+var PRED_START='', PRED_DUR='', PRED_PICK=false;
+function predReady(){
+  if(PRED_START===''||PRED_DUR==='') return false;
+  var s=parseFloat(PRED_START), d=parseFloat(PRED_DUR);
+  return !isNaN(s) && !isNaN(d) && s>=LOCK_MIN-0.001 && d>0 && s+d<=SEED_DUR+0.001;
+}
+function activeRow(){ return CFG_ROWS[CFG_ACTIVE]||null; }
+function predEnd(){
+  var r=activeRow();
+  if(r) return Math.min(SEED_DUR,parseFloat(r.start)+parseFloat(r.dur));
+  return Math.min(SEED_DUR,histEnd()+(parseFloat(PRED_DUR)||0));
+}
+/* 设置条上预选的、用于「下一条新增轨迹」的预测段末端 */
+function predSelEnd(){ return Math.min(SEED_DUR,(parseFloat(PRED_START)||0)+(parseFloat(PRED_DUR)||0)); }
+/* 生成任务的场景资源：由新建任务选定后带入，本页只读、不可切换 */
+var SCENES=[
+  {name:'城市路口-雨天夜间逆行', input:'采集型 · scene', shape:'scene', id:'SCN-20260914-07'},
+  {name:'隧道出口强逆光', input:'文件型 · OpenX', shape:'openx', id:'SCN-20260915-02'},
+  {name:'高速晴天段-泛化基线', input:'采集型 · scene', shape:'scene', id:'SCN-20260916-01'}
+];
+var SCENE_FROM_URL=(function(){ var m=location.search.match(/[?&]scene=([^&]+)/); return m?decodeURIComponent(m[1]):''; })();
+var SCENE_NAME=(function(){
+  if(SCENE_FROM_URL) return SCENE_FROM_URL;
+  var f=location.search.match(/[?&]from=([^&]+)/);
+  if(f){ var s=decodeURIComponent(f[1]).replace(/^场景：/,'');
+    for(var i=0;i<SCENES.length;i++){ if(SCENES[i].name===s) return s; } }
+  return '';
+})();
+var SEL_SCENE=(function(){
+  var i;
+  for(i=0;i<SCENES.length;i++){ if(SCENE_NAME && SCENES[i].name===SCENE_NAME) return SCENES[i]; }
+  for(i=0;i<SCENES.length;i++){ if(SCENES[i].shape===SHAPE) return SCENES[i]; }
+  return SCENES[0];
+})();
+SCENE_NAME=SEL_SCENE.name;
+if(SCENE_FROM_URL) SHAPE=SEL_SCENE.shape;
+var SCENE_S_MAX=240;
+
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+function toast(msg,kind){ var t=document.getElementById('toast'); t.textContent=msg; t.className='show'+(kind?' '+kind:''); clearTimeout(t._tm); t._tm=setTimeout(function(){t.className='';},2200); }
+function dlg(title, body, foot){ document.getElementById('dlgTitle').textContent=title; document.getElementById('dlgBody').innerHTML=body; document.getElementById('dlgFoot').innerHTML=foot||'<button class="btn" onclick="dlgClose()">关闭</button>'; document.getElementById('dlg').className='dlg show'; document.getElementById('dlg-mask').className='show'; }
+function dlgClose(){ document.getElementById('dlg').className='dlg'; document.getElementById('dlg-mask').className=''; }
+function tabTo(id){
+  var ts=document.querySelectorAll('#tabs .tab');
+  for(var i=0;i<ts.length;i++){ ts[i].className='tab'+(ts[i].getAttribute('data-tab')===id?' on':''); }
+  var ps=document.querySelectorAll('.pane');
+  for(var j=0;j<ps.length;j++){ ps[j].className='pane'+(ps[j].id===id?' on':''); }
+  renderProps();
+}
+function toggleDD(){ var m=document.getElementById('ddMenu'); m.className=(m.className.indexOf('show')>=0?'dd-menu':'dd-menu show'); }
+function toggleGroup(g){ COLLAPSED[g]=!COLLAPSED[g]; renderLib(); }
+
+/* ---------- 视图变换：edit 横向展宽便于编辑；full 真实比例 ---------- */
+function w2s(x,y){
+  var k=ZOOM;
+  if(VIEW==='full'){ return [500+(x-500)*k+PAN_X, 310+(y-380)*k+PAN_Y]; }
+  return [500+(x-500)*8*k+PAN_X, 310+(y-380)*0.85*k+PAN_Y];
+}
+function s2w(sx,sy){
+  var k=ZOOM, cv=document.getElementById('cv'), vx, vy;
+  var m=cv.getScreenCTM();
+  if(m && m.a){
+    vx=(sx-m.e)/m.a; vy=(sy-m.f)/m.d;
+  }else{
+    var r=cv.getBoundingClientRect();
+    vx=(sx-r.left)/r.width*1000; vy=(sy-r.top)/r.height*620;
+  }
+  if(SHAPE==='scene') return [vx, vy];
+  if(VIEW==='full'){ return [(vx-500-PAN_X)/k+500, (vy-310-PAN_Y)/k+380]; }
+  return [(vx-500-PAN_X)/(8*k)+500, (vy-310-PAN_Y)/(0.85*k)+380];
+}
+function laneToOffM(lane){ return SHAPE==='scene'? lane*3.5 : laneOffset(lane); }
+function offToLane(off){
+  if(Math.abs(off)<0.5) off=0;
+  var best=1, bd=1e9;
+  for(var n=-7;n<=7;n++){ if(n===0) continue; var d=Math.abs(laneToOffM(n)-off); if(d<bd-1e-9){bd=d;best=n;} }
+  return best;
+}
+function screenToSL(sx,sy){
+  if(SHAPE==='scene'){
+    var v=s2w(sx,sy);
+    return {s:Math.max(0,Math.min(SCENE_S_MAX,(v[0]-80-PAN_X)/(3.6*ZOOM))),
+            off:(v[1]-310-PAN_Y)/(LANE_PX*ZOOM)*3.5};
+  }
+  var w=s2w(sx,sy), best=0, bd=1e9;
+  for(var i=0;i<ROAD_CENTER.length;i++){
+    var c=ROAD_CENTER[i], d=(c[0]-w[0])*(c[0]-w[0])+(c[1]-w[1])*(c[1]-w[1]);
+    if(d<bd){bd=d;best=i;}
+  }
+  var c=ROAD_CENTER[best];
+  var i0=Math.max(0,best-1), i1=Math.min(ROAD_CENTER.length-1,best+1);
+  var dx=ROAD_CENTER[i1][0]-ROAD_CENTER[i0][0], dy=ROAD_CENTER[i1][1]-ROAD_CENTER[i0][1];
+  var L=Math.sqrt(dx*dx+dy*dy)||1, nx=-dy/L, ny=dx/L;
+  var off=((w[0]-c[0])*nx+(w[1]-c[1])*ny)/0.4383;
+  return {s:Math.max(0,Math.min(ROAD_LENGTH,best*12)), off:off};
+}
+function laneFromOff(off){
+  if(document.getElementById('snapChk').checked) return offToLane(off);
+  return Math.max(-7,Math.min(7,off/3.5));
+}
+function laneOffset(lane){
+  var f=Math.abs(lane), n=Math.floor(f), frac=f-n, sign=lane<0?-1:1;
+  function w(k){ return LANE_W[(sign<0?'-':'')+k]||3.5; }
+  function L(k){ if(k<=0) return 0; var a=0; for(var j=1;j<k;j++) a+=w(j); return a+w(k)/2; }
+  return sign*(L(n)+(L(n+1)-L(n))*frac);
+}
+function actorXY(s,lane){
+  if(SHAPE==='scene') return [80+s*3.6*ZOOM+PAN_X, 310+lane*LANE_PX*ZOOM+PAN_Y];
+  var i=Math.min(ROAD_CENTER.length-1,Math.max(0,Math.round(s/12)));
+  var c=ROAD_CENTER[i];
+  var i0=Math.max(0,i-1), i1=Math.min(ROAD_CENTER.length-1,i+1);
+  var dx=ROAD_CENTER[i1][0]-ROAD_CENTER[i0][0], dy=ROAD_CENTER[i1][1]-ROAD_CENTER[i0][1];
+  var L=Math.sqrt(dx*dx+dy*dy)||1;
+  var nx=-dy/L, ny=dx/L, off=laneOffset(lane)*0.4383;
+  return w2s(c[0]+nx*off, c[1]+ny*off);
+}
+function trajHeading(a,t){
+  var d=0.3, p0=kfAt(a,Math.max(0,t-d)), p1=kfAt(a,Math.min(SRC.dur,t+d));
+  var q0=actorXY(p0.s,p0.lane), q1=actorXY(p1.s,p1.lane);
+  if(Math.abs(q1[0]-q0[0])+Math.abs(q1[1]-q0[1])<0.001){
+    var k=a.kfs;
+    if(k.length>=2){
+      var k0=k[k.length-2], k1=k[k.length-1];
+      var a0=actorXY(k0.s,k0.lane), a1=actorXY(k1.s,k1.lane);
+      if(Math.abs(a1[0]-a0[0])+Math.abs(a1[1]-a0[1])>0.001)
+        return Math.atan2(a1[1]-a0[1],a1[0]-a0[0])*180/Math.PI;
+    }
+    return 0;
+  }
+  return Math.atan2(q1[1]-q0[1],q1[0]-q0[0])*180/Math.PI;
+}
+function kfAt(a,t){
+  var ks=a.kfs;
+  if(a.interp==='spline' && ks.length>=3) return kfSpline(a,t);
+  if(t<=ks[0].t) return ks[0];
+  for(var i=1;i<ks.length;i++){ if(t<=ks[i].t){ var p=ks[i-1],q=ks[i],r=(t-p.t)/((q.t-p.t)||1); return {t:t,s:p.s+(q.s-p.s)*r,lane:p.lane+(q.lane-p.lane)*r}; } }
+  return ks[ks.length-1];
+}
+
+/* ---------- 只读路网底图 ---------- */
+function renderRoad(){
+  if(SHAPE==='scene'){ renderRoadScene(); return; }
+  var g=document.getElementById('gRoad'), h='';
+  var ro=document.getElementById('lyRoad').checked, ln=document.getElementById('lyLane').checked;
+  var E=ROAD_EDGES.slice().sort(function(a,b){return (+a)-(+b);});
+  var eMin=E[0], eMax=E[E.length-1];
+  if(ro){
+    var a=ROAD_PATHS[eMin].split(' ').map(function(p){var v=p.split(',');return w2s(+v[0],+v[1]).join(',');});
+    var b=ROAD_PATHS[eMax].split(' ').map(function(p){var v=p.split(',');return w2s(+v[0],+v[1]).join(',');}).reverse();
+    h+='<polygon points="'+(a.concat(b).join(' '))+'" fill="#dfe5ec" stroke="#9aa7b6" stroke-width="1"/>';
+  }
+  if(ln){
+    for(var i=0;i<E.length;i++){
+      var k=E[i], pts=ROAD_PATHS[k].split(' ').map(function(p){var v=p.split(',');return w2s(+v[0],+v[1]).join(',');});
+      var edge=(k===eMin||k===eMax), center=(Math.abs(+k)<0.01);
+      var col=center?'#e0a800':(edge?'#6b7686':'#aab4c0');
+      var dash=center?'':(edge?'':'6 7');
+      h+='<polyline points="'+pts.join(' ')+'" fill="none" stroke="'+col+'" stroke-width="'+(center?2:edge?1.4:0.8)+'"'+(dash?' stroke-dasharray="'+dash+'"':'')+'/>';
+    }
+  }
+  g.innerHTML=h;
+}
+/* ---------- 采集型 scene 只读底图：BEV 点云 + 几何真值叠加 ---------- */
+var SCENE_PROJ='bev', SCENE_CAM=0;
+var SCENE_CAMS=['CAMERA_FRONT_CENTER','CAMERA_FRONT_CENTER_TELE','CAMERA_FRONT_FISHEYE',
+                'CAMERA_FRONT_LEFT','CAMERA_FRONT_RIGHT','CAMERA_LEFT_FISHEYE',
+                'CAMERA_REAR_CENTER','CAMERA_REAR_FISHEYE','CAMERA_REAR_LEFT','CAMERA_REAR_RIGHT'];
+/* 确定性伪随机，禁用 Math.random，保证每次渲染一致 */
+function scRnd(seed){ var s=seed>>>0; return function(){ s=(s*1664525+1013904223)>>>0; return s/4294967296; }; }
+function scP(x,y){ return SCENE_PROJ==='ort' ? [x, 310+(y-310)*0.5+(x-500)*0.075] : [x,y]; }
+function scLine(x1,y1,x2,y2,col,w,dash,cls){
+  var a=scP(x1,y1), b=scP(x2,y2);
+  return '<line x1="'+a[0].toFixed(1)+'" y1="'+a[1].toFixed(1)+'" x2="'+b[0].toFixed(1)+'" y2="'+b[1].toFixed(1)+
+         '" stroke="'+col+'" stroke-width="'+w+'"'+(dash?' stroke-dasharray="'+dash+'"':'')+
+         (cls?' class="'+cls+'"':'')+'/>';
+}
+function scPt(x,y,r,col,op){ var p=scP(x,y); return '<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="'+r+'" fill="'+col+'" opacity="'+op+'"/>'; }
+/* 点云：路面低反射（蓝）、路沿高密度、植被（绿/黄绿）、标线高反射（黄） */
+function sceneCloud(){
+  var h='', R=scRnd(20261204), i, j, x, y, k, cx, cy, a, rr;
+  /* 地面 LiDAR 扫描线（蓝），沿横向道路呈环带 */
+  for(i=0;i<14;i++){
+    var sy=214+i*14;
+    for(j=0;j<44;j++){
+      x=145+j*19.6+(R()*9-4.5); y=sy+(R()*5-2.5);
+      if(y>250&&y<370&&x>420&&x<580) continue;
+      h+=scPt(x,y,1.0+R()*0.6,i%3===0?'#3b82f6':'#2563eb',0.5+R()*0.25);
+    }
+  }
+  /* 路沿高密度蓝点 */
+  for(i=0;i<190;i++){
+    k=R()<0.5?0:1; x=145+R()*855; y=(k?228:392)+(R()*9-4.5);
+    h+=scPt(x,y,1.4,'#1d4ed8',0.82);
+  }
+  /* 植被成簇（绿 / 黄绿），簇心固定在道路两侧绿化带 */
+  var cl=[[210,90],[300,150],[390,72],[660,86],[760,150],[880,96],
+          [200,520],[320,470],[400,552],[680,540],[790,468],[900,536],
+          [160,300],[930,320]];
+  for(i=0;i<cl.length;i++){
+    cx=cl[i][0]; cy=cl[i][1];
+    for(j=0;j<26;j++){
+      a=R()*Math.PI*2; rr=Math.pow(R(),0.55)*38;
+      x=cx+Math.cos(a)*rr; y=cy+Math.sin(a)*rr*0.62;
+      var col=(R()<0.24?'#a3e635':(R()<0.52?'#22c55e':'#16a34a'));
+      h+=scPt(x,y,1.0+R()*1.0,col,0.72+R()*0.22);
+    }
+  }
+  /* 标线高反射（黄） */
+  for(i=0;i<110;i++){
+    var band=[230,270,310,350,390][Math.floor(R()*5)];
+    x=145+R()*855; y=band+(R()*4-2);
+    h+=scPt(x,y,1.3,'#facc15',0.9);
+  }
+  return h;
+}
+
+function sceneGeom(){
+  var h='', i, x;
+  var C='#cbd5e1', C2='#94a3b8', CY='#d9a93a';
+  h+=scLine(145,230,420,230,C,1.3,'','geom-edge')+scLine(580,230,1000,230,C,1.3,'','geom-edge');
+  h+=scLine(145,390,420,390,C,1.3,'','geom-edge')+scLine(580,390,1000,390,C,1.3,'','geom-edge');
+  h+=scLine(430,0,430,230,C,1.3,'','geom-edge')+scLine(430,390,430,620,C,1.3,'','geom-edge');
+  h+=scLine(570,0,570,230,C,1.3,'','geom-edge')+scLine(570,390,570,620,C,1.3,'','geom-edge');
+  for(x=150;x<420;x+=26){
+    h+=scLine(x,270,Math.min(x+14,420),270,C2,0.9,'','geom-lane');
+    h+=scLine(x,350,Math.min(x+14,420),350,C2,0.9,'','geom-lane');
+  }
+  for(x=585;x<1000;x+=26){
+    h+=scLine(x,270,Math.min(x+14,1000),270,C2,0.9,'','geom-lane');
+    h+=scLine(x,350,Math.min(x+14,1000),350,C2,0.9,'','geom-lane');
+  }
+  h+=scLine(145,305,420,305,CY,1.1,'','geom-lane')+scLine(580,305,1000,305,CY,1.1,'','geom-lane');
+  h+=scLine(145,315,420,315,CY,1.1,'','geom-lane')+scLine(580,315,1000,315,CY,1.1,'','geom-lane');
+  h+=scLine(500,0,500,225,C2,0.9,'6 8','geom-lane')+scLine(500,395,500,620,C2,0.9,'6 8','geom-lane');
+  /* 中央环岛：外圈实线 + 内圈虚线 */
+  for(i=0;i<30;i++){
+    var a1=i/30*Math.PI*2, a2=(i+1)/30*Math.PI*2;
+    h+=scLine(500+62*Math.cos(a1),310+62*Math.sin(a1),500+62*Math.cos(a2),310+62*Math.sin(a2),C,1.0,'','geom-arc');
+    if(i%2===0) h+=scLine(500+47*Math.cos(a1),310+47*Math.sin(a1),500+47*Math.cos(a2),310+47*Math.sin(a2),C2,0.8,'','geom-arc');
+  }
+  /* 路口四角圆角 */
+  var arc=[['M',420,230,430,230,430,240],['M',580,230,570,230,570,240],
+           ['M',420,390,430,390,430,380],['M',580,390,570,390,570,380]];
+  for(i=0;i<arc.length;i++){
+    var q=arc[i];
+    h+=scLine(q[1],q[2],q[3],q[4],C,1.0,'','geom-arc')+scLine(q[3],q[4],q[5],q[6],C,1.0,'','geom-arc');
+  }
+  /* 斑马线：东西两侧 + 南北两侧 */
+  for(i=0;i<9;i++){
+    var yy=240+i*16;
+    h+=scLine(396,yy,422,yy,C,2.0,'','geom-cross')+scLine(578,yy,604,yy,C,2.0,'','geom-cross');
+  }
+  for(i=0;i<9;i++){
+    var xx=440+i*15;
+    h+=scLine(xx,204,xx,226,C,2.0,'','geom-cross')+scLine(xx,394,xx,416,C,2.0,'','geom-cross');
+  }
+  /* 停止线 */
+  h+=scLine(388,232,388,308,C,1.6,'','geom-stop')+scLine(612,312,612,388,C,1.6,'','geom-stop');
+  h+=scLine(432,198,568,198,C,1.6,'','geom-stop')+scLine(432,422,568,422,C,1.6,'','geom-stop');
+  /* 四角导流区斜线 */
+  var cor=[[432,232,1,1],[568,232,-1,1],[432,388,1,-1],[568,388,-1,-1]];
+  for(i=0;i<cor.length;i++){
+    var q2=cor[i], sx=q2[0], sy=q2[1], dx=q2[2], dy=q2[3];
+    for(var j=1;j<=6;j++) h+=scLine(sx+dx*j*8,sy,sx,sy+dy*j*8,C2,0.7,'','geom-arc');
+  }
+  /* 导向箭头 */
+  var ar=[[250,270],[720,350]];
+  for(i=0;i<ar.length;i++){
+    var ax=ar[i][0], ay=ar[i][1];
+    h+=scLine(ax-30,ay,ax+30,ay,C,1.5,'','geom-arrow');
+    h+=scLine(ax+30,ay,ax+16,ay-9,C,1.5,'','geom-arrow');
+    h+=scLine(ax+30,ay,ax+16,ay+9,C,1.5,'','geom-arrow');
+  }
+  return h;
+}
+function renderRoadScene(){
+  var g=document.getElementById('gRoad'), h='';
+  var ro=document.getElementById('lyRoad').checked, ln=document.getElementById('lyLane').checked;
+  var rail=document.getElementById('sceneRail');
+  if(rail) rail.style.display=ro?'':'none';
+  h+='<rect x="0" y="0" width="1000" height="620" fill="#080d14"/>';
+  /* 与 actorXY 同口径的世界层：x 以 80 为缩放中心、y 以 310 为缩放中心，底图与车辆一起缩放 / 平移 */
+  h+='<g id="gRoadWorld" transform="translate('+(80+PAN_X).toFixed(2)+','+(310+PAN_Y).toFixed(2)+') scale('+ZOOM.toFixed(3)+') translate(-80,-310)">';
+  if(ln){ h+=sceneCloud(); h+=sceneGeom(); }
+  h+='</g>';
+  h+='<text x="152" y="606" font-size="10" fill="#64748b" font-family="ui-monospace,Menlo,Consolas,monospace">BEV 点云 + 几何真值 · 只读 · '+(SCENE_PROJ==='bev'?'俯视':'正交')+'</text>';
+  g.innerHTML=h;
+}
+/* 左侧多路相机帧（历史图片帧只读缩略） */
+function sceneCams(){
+  var h='', i;
+  for(i=0;i<SCENE_CAMS.length;i++){
+    var v=SCENE_CAMS[i], vp=42+((i*7)%20);
+    h+='<div class="sc-cam'+(i===SCENE_CAM?' on':'')+'" onclick="pickSceneCam('+i+')" title="'+esc(v)+'">';
+    h+='<svg viewBox="0 0 120 46" preserveAspectRatio="none">';
+    h+='<rect x="0" y="0" width="120" height="46" fill="#111a24"/>';
+    h+='<path d="M0 18 H120" stroke="#3b4a5c" stroke-width="0.7"/>';
+    h+='<path d="M'+vp+' 18 L4 46" stroke="#9aa7b6" stroke-width="0.9"/>';
+    h+='<path d="M'+vp+' 18 L116 46" stroke="#9aa7b6" stroke-width="0.9"/>';
+    h+='<path d="M'+vp+' 18 L'+(vp-8)+' 46" stroke="#5b6b7d" stroke-width="0.7" stroke-dasharray="3 3"/>';
+    h+='<path d="M'+vp+' 18 L'+(vp+8)+' 46" stroke="#5b6b7d" stroke-width="0.7" stroke-dasharray="3 3"/>';
+    h+='<rect x="'+(vp-5)+'" y="15" width="10" height="5" fill="#64748b"/>';
+    h+='</svg><div class="sc-cam-n">'+esc(v)+'</div><div class="sc-cam-i">&#9881; &#9974;</div></div>';
+  }
+  return h;
+}
+function initSceneUI(){
+  document.body.className='scene-on';
+  var r=document.getElementById('sceneRail'); if(r) r.innerHTML=sceneCams();
+  var cn=document.getElementById('scCamName'); if(cn) cn.textContent=SCENE_CAMS[SCENE_CAM];
+  syncSceneFrame();
+}
+function setSceneProj(p){
+  SCENE_PROJ=p;
+  var bs=document.querySelectorAll('.sc-vb');
+  for(var i=0;i<bs.length;i++) bs[i].className='sc-vb'+(bs[i].getAttribute('data-proj')===p?' on':'');
+  renderRoad();
+  toast(p==='bev'?'BEV 俯视点云':'ORT 正交压缩视图（只读底图呈现方式）');
+}
+function pickSceneCam(i){
+  SCENE_CAM=i;
+  var cs=document.querySelectorAll('.sc-cam');
+  for(var k=0;k<cs.length;k++) cs[k].className='sc-cam'+(k===i?' on':'');
+  var cn=document.getElementById('scCamName'); if(cn) cn.textContent=SCENE_CAMS[i];
+  toast('当前相机视角：'+SCENE_CAMS[i]);
+}
+function syncSceneFrame(){
+  if(SHAPE!=='scene') return;
+  var box=document.getElementById('scFrames'); if(!box) return;
+  var n=Math.max(1,Math.round(SRC.dur)), cur=Math.min(n-1,Math.max(0,Math.floor(CUR_T/SRC.dur*n)));
+  var h='', i;
+  var he=histEnd();
+  for(i=0;i<n;i++){ var hc=(LOCK_HIST==='1'?(((i+0.5)*SRC.dur/n)<he?' hist':' future'):''); h+='<span class="sc-fi'+(i===cur?' cur':(i<cur?' past':''))+hc+'"></span>'; }
+  box.innerHTML=h;
+  var fn=document.getElementById('scFrameNo'); if(fn) fn.textContent='帧 '+(cur+1)+' / '+n;
+  var st=document.getElementById('scState'); if(st) st.textContent=PLAYING?'播放中':'已暂停';
+}
+
+function renderActors(){
+  var ga=document.getElementById('gActor'), gt=document.getElementById('gTraj'), ha='',ht='',htSel='';
+  var showA=document.getElementById('lyActor').checked, showT=document.getElementById('lyTraj').checked;
+  var he=histEnd();
+  for(var i=0;i<ACTORS.length;i++){
+    var a=ACTORS[i], on=(a.id===SEL), ao=(LOCK_HIST==='1' && a.role!=='自车'), tr='';
+    if(showT){
+      var seg=[[],[]];
+      for(var tt=0;tt<=SRC.dur;tt+=0.25){
+        var k=kfAt(a,tt), pp=actorXY(k.s,k.lane);
+        seg[(LOCK_HIST==='1' && tt<he-0.001)?0:1].push(pp.join(','));
+      }
+      var halo='<polyline points="%P" fill="none" stroke="#0b1220" stroke-width="'+(on?9:7)+'" stroke-linejoin="round" stroke-linecap="round" opacity=".92"/>';
+      var line='<polyline points="%P" fill="none" stroke="'+a.color+'" stroke-width="'+(on?3.6:2.4)+'" stroke-linejoin="round" stroke-linecap="round" opacity="'+(on?'1':'.8')+'" vector-effect="non-scaling-stroke"/>';
+      if(seg[0].length>1){
+        tr+=halo.replace('%P',seg[0].join(' '))
+          +'<polyline points="'+seg[0].join(' ')+'" fill="none" stroke="#94a3b8" stroke-width="2.2" stroke-dasharray="7 6" opacity=".85" vector-effect="non-scaling-stroke"/>';
+      }
+      if(seg[1].length>1) tr+=halo.replace('%P',seg[1].join(' '))+line.replace('%P',seg[1].join(' '));
+      for(var q=0;q<a.kfs.length;q++){
+        var f=a.kfs[q], fp=actorXY(f.s,f.lane), hist=(LOCK_HIST==='1'&&(ao||f.t<he-0.001||f.t>predEnd()+0.001));
+        var rr=(on?5:(hist?3.4:4)), fill=(hist?'#94a3b8':a.color);
+        tr+='<circle cx="'+fp[0]+'" cy="'+fp[1]+'" r="'+rr+'" fill="'+fill+'" stroke="'+(on?'#f8fafc':'#334155')+'" stroke-width="'+(on?'2':'1.2')+'" opacity="'+(on?'1':'.9')+'"><title>'+esc(a.name)+' t='+(+f.t).toFixed(1)+'s · s='+(+f.s).toFixed(1)+' m · lane='+(+f.lane).toFixed(1)+(hist?' · 只读':'')+'</title></circle>';
+      }
+      if(on) htSel+=tr; else ht+=tr;
+    }
+    if(showA){
+      var kc=kfAt(a,CUR_T), p=actorXY(kc.s,kc.lane), x=p[0], y=p[1];
+      var role=(a.role==='自车'?'自车 · 可编辑':'他车 · 只读');
+      var raw=a.name+'  '+role, lw=14;
+      for(var z=0;z<raw.length;z++) lw+=(raw.charCodeAt(z)>127?11.5:6.2);
+      var stroke=on?'#22d3ee':'#f8fafc', sw=on?'2.6':'1.6';
+      ha+='<g data-aid="'+a.id+'" style="cursor:pointer" title="'+esc(a.name)+'（'+role+'）"'
+        +' onclick="selectActor(\''+a.id+'\')">';
+      if(on) ha+='<rect x="'+(x-21)+'" y="'+(y-15)+'" width="42" height="30" rx="7" fill="none" stroke="#22d3ee" stroke-width="1.6" stroke-dasharray="4 3"/>';
+      var deg=(a.rotMode==='固定朝向')?(+a.yaw||0):trajHeading(a,CUR_T);
+      ha+='<g transform="translate('+x+','+y+') rotate('+deg.toFixed(1)+')">';
+      ha+='<rect x="-15" y="-9" width="30" height="18" rx="4" fill="'+a.color+'" stroke="'+stroke+'" stroke-width="'+sw+'"/>';
+      ha+='<rect x="-4" y="-9" width="8" height="18" rx="1.5" fill="rgba(255,255,255,.85)"/>';
+      ha+='</g>';
+      var ty=y+(i%2===0?-30:30), lc=(on?'#22d3ee':'#64748b');
+      ha+='<line x1="'+(x+15)+'" y1="'+y+'" x2="'+(x+18)+'" y2="'+ty+'" stroke="'+lc+'" stroke-width="1" opacity=".85"/>';
+      ha+='<rect x="'+(x+18)+'" y="'+(ty-11)+'" width="'+Math.round(lw)+'" height="22" rx="4" fill="rgba(9,15,26,.92)" stroke="'+(on?'#22d3ee':'#475569')+'" stroke-width="1"/>';
+      ha+='<text x="'+(x+24)+'" y="'+(ty+4)+'" font-size="11.5" fill="#f1f5f9" font-weight="'+(on?'600':'400')+'">'+esc(raw)+'</text>';
+      ha+='</g>';
+    }
+  }
+  ga.innerHTML=ha; gt.innerHTML=ht+htSel;
+  renderTimeline();
+  if(SHAPE==='scene') syncSceneFrame();
+}
+function selectActor(id){
+  var a=findActor(id); if(!a) return;
+  SEL=id; renderActors(); renderProps();
+  if(actorRO(a)) toast('已选中动态目标物（只读查看）：可查看轨迹与关键帧，编辑请选回自车','warn');
+}
+function onCoord(e){
+  var r=document.getElementById('cv').getBoundingClientRect();
+  var x=Math.round((e.clientX-r.left)/r.width*1000), y=Math.round((e.clientY-r.top)/r.height*620);
+  document.getElementById('coord').textContent='x '+x+' · y '+y;
+  if(TOOL==='traj') renderDraft(e);
+}
+function onCanvasDown(e){
+  if(motionLocked()) return;
+  var g=e.target.closest?e.target.closest('g[data-aid]'):null;
+  if(TOOL==='pan'){
+    DRAG={type:'pan',sx:e.clientX,sy:e.clientY,px:PAN_X,py:PAN_Y};
+    e.preventDefault(); return;
+  }
+  if(g && TOOL==='select'){
+    var ga=findActor(g.getAttribute('data-aid'));
+    if(!ga) return;
+    SEL=ga.id; SEL_KF=null;
+    renderActors(); renderProps();
+    if(!guardActor(ga)){ toast('已选中动态目标物（只读查看）：编辑请选回自车','warn'); return; }
+    DRAG={type:'actor',id:SEL,moved:false};
+    pushHistory();
+    e.preventDefault(); return;
+  }
+}
+function onDocMove(e){
+  if(promptMode()) return;
+  if(!DRAG) return;
+  if(DRAG.type==='pan'){
+    PAN_X=DRAG.px+(e.clientX-DRAG.sx); PAN_Y=DRAG.py+(e.clientY-DRAG.sy);
+    renderRoad(); renderActors(); return;
+  }
+  if(DRAG.type==='actor'){
+    var a=null; for(var i=0;i<ACTORS.length;i++){ if(ACTORS[i].id===DRAG.id) a=ACTORS[i]; }
+    if(!a||!guardActor(a)){ tspLockedToast(); return; }
+    var et=editT(), clipped=(LOCK_HIST==='1' && CUR_T<histEnd()-0.001);
+    var sl=screenToSL(e.clientX,e.clientY);
+    setKfAtTime(a,et,sl.s,laneFromOff(sl.off));
+    if(clipped){ CUR_T=et; toast('播放头已移到开始预测时间点 '+et.toFixed(1)+' s，轨迹点写入预测段'); }
+    DRAG.moved=true; markDirty();
+    renderActors(); renderProps();
+  }
+}
+function onDocUp(e){
+  if(!DRAG) return;
+  if(DRAG.type==='actor' && DRAG.moved) toast('已更新「'+curActor().name+'」在 t='+CUR_T.toFixed(1)+'s 的位置');
+  DRAG=null;
+}
+function onWheel(e){
+  e.preventDefault();
+  ZOOM=Math.max(0.5,Math.min(3,ZOOM+(e.deltaY<0?0.15:-0.15)));
+  renderRoad(); renderActors();
+}
+function onCanvasClick(e){
+  if(motionLocked()) return;
+  if(TOOL!=='traj' && (e.target.tagName==='rect'||e.target.tagName==='text')) return;
+  if(TOOL==='traj'){
+    var a=curActor(); if(!a||!guardActor(a)){ tspLockedToast(); return; }
+    var t=drawNextT(a);
+    if(t===null){ toast('已到时长末尾，请点「完成绘制」或「清空重画」','warn'); return; }
+    var sl=screenToSL(e.clientX,e.clientY);
+    var cut=a.kfs.filter(function(f){return f.t>=t-0.001;}).length;
+    pushHistory();
+    a.kfs=a.kfs.filter(function(f){ return f.t<t-0.001; });
+    setKfAtTime(a,t,sl.s,laneFromOff(sl.off));
+    DRAW_PTS++;
+    markDirty();
+    CUR_T=Math.min(SRC.dur,Math.round((t+DRAW_STEP)*10)/10);
+    renderActors(); renderProps(); updateDrawBar();
+    toast('第 '+DRAW_PTS+' 个点 · t='+t.toFixed(1)+'s · s='+Math.round(sl.s)+'m'+(cut?('；替换 '+cut+' 个旧锚点'):''),'ok');
+  }
+  if(TOOL==='select'){ SEL_KF=null; }
+}
+function onTimelineClick(e){
+  var tracks0=document.getElementById('tlTracks');
+  var r0=tracks0.getBoundingClientRect();
+  var t0=Math.max(0,Math.min(SRC.dur,(e.clientX-r0.left)/r0.width*SRC.dur));
+  if(PRED_PICK && LOCK_HIST==='1'){ pickPredStart(t0); return; }
+  if(!promptMode() && LOCK_HIST==='1' && !predReady()){ syncPredBar(); return; }
+  var tracks=tracks0, r=r0, t=t0;
+  var tg=e.target;
+  var cls=tg&&tg.getAttribute?String(tg.getAttribute('class')||''):'';
+  if(cls.indexOf('tl-kf')>=0) return;
+  var row=tg&&tg.closest?tg.closest('.tl-row'):null;
+  var ruler=tg&&tg.closest?tg.closest('.tl-ruler'):null;
+  if(row && !ruler){
+    var id=row.getAttribute('data-aid');
+    if(id && id!==SEL){
+      var sa=findActor(id);
+      SEL=id; SEL_KF=null; renderActors(); renderProps();
+      if(actorRO(sa)){ toast('已选中「'+sa.name+'」（只读查看）：可看轨迹与关键帧，编辑请选回自车','warn'); return; }
+      toast('已选中「'+sa.name+'」，在该行再点一下即于此时刻加关键帧'); return;
+    }
+    if(id){ if(promptMode()) return; if(!guardActor(findActor(id))) return; addKfFor(id,t); return; }
+  }
+  /* 标尺行或轨道空白：只移游标，并清空关键帧选中 */
+  SEL_KF=null; seekTo(t); renderProps();
+}
+function drawNextT(a){
+  var t=Math.round(editDrop(Math.round(CUR_T*10)/10)*10)/10, guard=0;
+  while(t<=SRC.dur && a.kfs.some(function(f){return Math.abs(f.t-t)<KF_EPS;}) && guard<400){
+    t=Math.round((t+DRAW_STEP)*10)/10; guard++;
+  }
+  return t>SRC.dur+0.001?null:Math.min(SRC.dur,t);
+}
+function updateDrawBar(){
+  var bar=document.getElementById('drawBar'); if(!bar) return;
+  var gd=document.getElementById('gDraft');
+  if(TOOL!=='traj'){ bar.style.display='none'; bar.innerHTML=''; if(gd) gd.innerHTML=''; return; }
+  var a=curActor(), t=a?drawNextT(a):null;
+  bar.style.display='flex';
+  bar.innerHTML='<span class="db-t">绘制轨迹</span>'
+    +'<span class="db-i">对象 <b>'+esc(a?a.name:'—')+'</b></span>'
+    +'<span class="db-i">下一点 <b>t='+(t===null?'—':t.toFixed(1)+' s')+'</b></span>'
+    +'<span class="db-i">已写 <b>'+DRAW_PTS+'</b> 点</span>'
+    +'<span class="db-i">点间隔 <select class="db-sel" onclick="event.stopPropagation()" onchange="event.stopPropagation();setDrawStep(this.value)">'+selOpts(['0.5|0.5 s','1|1 s','2|2 s'],String(DRAW_STEP))+'</select></span>'
+    +'<span class="db-i">航向 <b>'+(a?trajHeading(a,t===null?CUR_T:t).toFixed(0):'0')+'°</b></span>'
+    +'<span class="sp"></span>'
+    +'<button class="db-b" onclick="event.stopPropagation();undoDrawPoint()">撤销一点</button>'
+    +'<button class="db-b" onclick="event.stopPropagation();clearDrawPoints()">清空重画</button>'
+    +'<button class="db-b pri" onclick="event.stopPropagation();finishDraw()">完成绘制</button>';
+}
+function setDrawStep(v){ DRAW_STEP=parseFloat(v)||1; updateDrawBar(); toast('绘制点间隔已设为 '+DRAW_STEP+' s','ok'); }
+function renderDraft(e){
+  var gd=document.getElementById('gDraft'); if(!gd) return;
+  if(TOOL!=='traj'){ gd.innerHTML=''; return; }
+  var a=curActor(); if(!a||!guardActor(a)){ gd.innerHTML=''; return; }
+  var t=drawNextT(a); if(t===null){ gd.innerHTML=''; return; }
+  var sl=screenToSL(e.clientX,e.clientY), p=actorXY(sl.s,laneFromOff(sl.off)), from=null, s='';
+  for(var i=0;i<a.kfs.length;i++){ if(a.kfs[i].t<t-0.001) from=a.kfs[i]; }
+  var hd=0;
+  if(from){
+    var fp=actorXY(from.s,from.lane);
+    hd=Math.atan2(p[1]-fp[1],p[0]-fp[0])*180/Math.PI;
+    s+='<line x1="'+fp[0]+'" y1="'+fp[1]+'" x2="'+p[0]+'" y2="'+p[1]+'" stroke="#22d3ee" stroke-width="2.2" stroke-dasharray="6 5" opacity=".9"/>';
+  }
+  s+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="6" fill="rgba(34,211,238,.18)" stroke="#22d3ee" stroke-width="2"/>';
+  s+='<rect x="'+(p[0]+10)+'" y="'+(p[1]-22)+'" width="104" height="18" rx="4" fill="rgba(9,15,26,.92)" stroke="#22d3ee"/>';
+  s+='<text x="'+(p[0]+16)+'" y="'+(p[1]-9)+'" font-size="11" fill="#e2e8f0">t='+t.toFixed(1)+' s · '+Math.round(hd)+'°</text>';
+  gd.innerHTML=s;
+}
+function undoDrawPoint(){
+  if(!DRAW_PTS){ toast('本次还没有写入轨迹点','warn'); return; }
+  undoStep(); DRAW_PTS--; renderProps(); updateDrawBar();
+  toast('已撤销上一个轨迹点','ok');
+}
+function clearDrawPoints(){
+  var a=curActor(); if(!a||!guardActor(a)){ tspLockedToast(); return; }
+  pushHistory();
+  var base=LOCK_HIST==='1'?histEnd():0, n=a.kfs.length;
+  a.kfs=a.kfs.filter(function(f){return f.t<base-0.001;});
+  if(!a.kfs.length) a.kfs=[{t:0,s:0,lane:1}];
+  DRAW_PTS=0; CUR_T=LOCK_HIST==='1'?Math.min(SRC.dur,histEnd()):0; SEL_KF=null;
+  markDirty(); renderActors(); renderProps(); updateDrawBar();
+  toast('已清空 '+(n-a.kfs.length)+' 个预测段锚点，从 t='+CUR_T.toFixed(1)+'s 重新绘制','ok');
+}
+function finishDraw(){
+  DRAW_PTS=0; setTool('select');
+  toast('轨迹绘制完成，可在关键帧表格微调数值','ok');
+}
+function setTool(t){
+  if(motionLocked()) return;
+  TOOL=t; DRAW_PTS=0;
+  var bs=document.querySelectorAll('.tool[data-tool]');
+  for(var i=0;i<bs.length;i++){ bs[i].className='tool'+(bs[i].getAttribute('data-tool')===t?' on':''); }
+  updateDrawBar();
+  if(t==='traj') toast('绘制轨迹：依次点击落点即可画出转向与变道；取消「吸附车道」可连续落点，点间隔控制曲线密度；状态条可撤销 / 清空 / 完成','ok');
+  if(t==='pan') toast('平移：按住画布拖动视图');
+}
+function setView(v){
+  if(motionLocked()) return;
+  VIEW=v;
+  document.getElementById('btnViewFull').className='tool'+(v==='full'?' on':'');
+  document.getElementById('btnViewEdit').className='tool'+(v==='edit'?' on':'');
+  ZOOM=1; PAN_X=0; PAN_Y=0; renderRoad(); renderActors();
+  if(SHAPE==='scene'){ toast(v==='full'?'采集全貌 · 压缩显示':'编辑视图 · 便于查看轨迹与目标物'); return; }
+  toast(v==='full'?'路网全貌 · 真实比例':'编辑视图 · 横向展宽，便于查看车道与目标物');
+}
+function zoomBy(d){ if(motionLocked()) return; ZOOM=Math.max(0.5,Math.min(3,ZOOM+d*0.25)); renderRoad(); renderActors(); }
+
+/* ---------- 元件库 ---------- */
+function renderLib(){
+  var q=(document.getElementById('libSearch').value||'').trim().toLowerCase(), h='';
+  for(var i=0;i<LIB.length;i++){
+    var g=LIB[i], items=g.items.filter(function(it){return !q||it[0].toLowerCase().indexOf(q)>=0;});
+    if(!items.length) continue;
+    var closed=COLLAPSED[g.g]?' closed':'';
+    h+='<div class="side-group"><div class="side-group-head" onclick="toggleGroup(\''+g.g+'\')">';
+    h+='<span class="caret">'+(closed?'▸':'▾')+'</span>'+esc(g.g)+'<span class="gtag">'+(SHAPE==='scene'?'编辑层':'动态层')+'</span><span class="gcount">'+items.length+'</span></div>';
+    h+='<div class="side-group-body'+closed+'">';
+    for(var j=0;j<items.length;j++){
+      h+='<div class="lib-item" title="'+esc(items[j][0]+' '+items[j][1])+' m · 单击添加"'+' onclick="addActor(\''+esc(items[j][0])+'\',\''+esc(items[j][1])+'\')">';
+      h+='<span class="li-ic">'+g.ic+'</span><span class="li-n">'+esc(items[j][0])+'</span><span class="li-d">'+esc(items[j][1])+' m</span></div>';
+    }
+    h+='</div></div>';
+  }
+  document.getElementById('libBody').innerHTML=h||'<div class="empty-min">无匹配元件</div>';
+}
+function addActor(cat,dim){
+  if(motionLocked()) return;
+  if(LOCK_HIST==='1'){ tspLockedToast(); return; }
+  pushHistory();
+  var n=1, base=cat;
+  while(ACTORS.some(function(a){return a.name===base+n;})) n++;
+  var id='a'+Date.now();
+  var a={id:id,name:base+n,cat:cat,sem:cat,role:'不设置',color:'#f59e0b',
+    speed:10,yaw:0,roll:0,pitch:0,dyn:catKind(cat)==='static'?'静态':'动态',rotMode:'随轨迹',
+    size:dim,dim:dim,src:'编辑器新增',interp:'linear',kind:catKind(cat),
+    kfs:[{t:0,s:80+ACTORS.length*12,lane:-2},{t:SRC.dur,s:180+ACTORS.length*12,lane:-2}]};
+  ACTORS.push(a); SEL=id; FILTER='all'; SEL_KF=null;
+  markDirty(); renderActors(); renderProps();
+  toast('已添加动态目标物「'+a.name+'」到场景层');
+}
+
+/* ---------- 属性栏 ---------- */
+function curActor(){ for(var i=0;i<ACTORS.length;i++){ if(ACTORS[i].id===SEL) return ACTORS[i]; } return ACTORS[0]||null; }
+function renderProps(){
+  renderActorPane(); renderEgoPane(); renderScenePane(); renderCheckPane();
+  applyTspPaneLock();
+  applyBehaviorMode();
+}
+function renderActorPane(){
+  var a=curActor(), lk=(LOCK_HIST==='1'), h='';
+  if(lk){
+    h+='<div class="ed-bar warn"><span>前 '+LOCK_FRAMES+' 帧默认锁定 0–'+LOCK_MIN.toFixed(1)+' s；历史帧只读 0–'+histEnd().toFixed(1)+' s'
+      +(predReady()?('；预测段 '+histEnd().toFixed(1)+'–'+predEnd().toFixed(1)+' s 可编辑自车轨迹'):'；请先在时间轴上方选定预测开始点与预测时长')
+      +'</span><span class="sp"></span><button class="kf-btn" onclick="tabTo(\'pEgo\')">配置行 ('+CFG_ROWS.length+')</button></div>';
+    if(a && a.role!=='自车'){
+      var eg=cfgEgo();
+      h+='<div class="ed-bar"><span>正在查看「'+esc(a.name)+'」的只读信息（'+a.kfs.length+' 个关键帧）；自车轨迹需选回自车编辑</span><span class="sp"></span>'
+        +(eg?'<button class="kf-btn view-back" onclick="selectActor(\''+eg.id+'\')">返回编辑自车</button>':'')+'</div>';
+    }
+  }
+  h+='<div class="sec-t">场景对象 <span class="n">('+ACTORS.length+')</span></div>';
+  h+='<div class="filters">';
+  ['all|全部','dyn|动态','static|静态'].forEach(function(x){ var v=x.split('|')[0],n=x.split('|')[1]; h+='<span class="fchip'+(FILTER===v?' on':'')+'" onclick="setFilter(\''+v+'\')">'+n+'</span>'; });
+  h+='</div><div class="obj-list">';
+  var list=ACTORS.filter(function(x){
+    var k=x.kind||'dyn';
+    return FILTER==='all'||(FILTER==='dyn'?k==='dyn':k==='static');
+  });
+  for(var i=0;i<list.length;i++){
+    var objRO=(LOCK_HIST==='1' && list[i].role!=='自车');
+    h+='<div class="obj'+(list[i].id===SEL?' on':'')+(objRO?' ro':'')+'" onclick="selectActor(\''+list[i].id+'\')" title="'+(objRO?'动态目标物只读 · 点击可查看轨迹与关键帧，编辑请选回自车':'点击选中并编辑')+'"><i style="background:'+list[i].color+'"></i>'+esc(list[i].name)+'<span class="role">'+esc(list[i].role)+(objRO?' · 只读':'')+'</span></div>';
+  }
+  if(!list.length) h+='<div class="empty-min">'+(FILTER==='static'?'当前场景没有静态元件，可从元件库添加':'当前筛选下没有目标物')+'</div>';
+  h+='</div>';
+  if(a){
+    var st=trajStats(a), k0=kfAt(a,0);
+    h+='<div class="sec-t">选中对象属性 <span class="n">'+esc(a.name)+'</span></div>';
+    /* 顺序约定：第一个 form-i = 名称，第一个 number = 初始速度 */
+    h+='<div class="form-row"><span class="form-l">名称</span><input class="form-i" value="'+esc(a.name)+'" onchange="setField(\'name\',this.value)"></div>';
+    h+='<div class="form-row"><span class="form-l">语义类别</span><select class="form-i" onchange="setField(\'sem\',this.value)">'+selOpts(['小型乘用车','大型车辆','公交车','两轮车','行人','骑行者','障碍物'],a.sem)+'</select></div>';
+    h+='<div class="form-row"><span class="form-l">元件类别</span><input class="form-i" value="'+esc(a.cat)+'" disabled></div>';
+    h+='<div class="form-row"><span class="form-l">尺寸预设</span><select class="form-i" onchange="setField(\'size\',this.value)">'
+      +selOpts(['4.6×1.8×1.5|轿车 4.6×1.8×1.5','4.8×1.9×1.7|SUV 4.8×1.9×1.7','8.5×2.5×3.4|卡车 8.5×2.5×3.4','0.5×0.5×1.7|行人 0.5×0.5×1.7','custom|自定义（保持）'],a.size)+'</select></div>';
+    h+='<div class="form-row"><span class="form-l">尺寸 L×W×H</span><input class="form-i" value="'+esc(a.dim)+'" disabled></div>';
+    h+='<div class="form-row"><span class="form-l">角色</span><select class="form-i" onchange="setField(\'role\',this.value)">'+selOpts(['不设置','自车'],a.role)+'</select></div>';
+    h+='<div class="form-row"><span class="form-l">初始速度 m/s</span><input class="form-i" type="number" value="'+a.speed+'" onchange="setField(\'speed\',this.value)"></div>';
+    h+='<div class="form-row"><span class="form-l">运动属性</span><select class="form-i" onchange="setField(\'dyn\',this.value)">'+selOpts(['动态','静态'],a.dyn)+'</select></div>';
+    h+='<div class="form-row"><span class="form-l">朝向方式</span><select class="form-i" onchange="setField(\'rotMode\',this.value)">'+selOpts(['随轨迹','固定朝向'],a.rotMode)+'</select></div>';
+    h+='<div class="form-row"><span class="form-l">朝向角 °</span><input class="form-i" type="number" value="'+a.yaw+'" onchange="setField(\'yaw\',this.value)"></div>';
+    h+='<div class="form-row"><span class="form-l">滚转 / 俯仰 °</span><div class="form-3">'
+      +'<input class="form-i" type="number" value="'+a.roll+'" onchange="setField(\'roll\',this.value)">'
+      +'<input class="form-i" type="number" value="'+a.pitch+'" onchange="setField(\'pitch\',this.value)"><span></span></div></div>';
+    h+='<div class="form-row"><span class="form-l">当前时刻</span><input class="form-i" value="t = '+CUR_T.toFixed(1)+' s" disabled></div>';
+    h+='<div class="form-row"><span class="form-l">关键帧数</span><input class="form-i" value="'+a.kfs.length+' 帧 · '+SRC.fps+' fps" disabled></div>';
+    h+='<div class="form-row"><span class="form-l">轨迹完整性</span><input class="form-i" value="'+(st.uniform?'全程匀速':'存在跳变')+'" disabled></div>';
+    h+='<div class="form-row"><span class="form-l">来源标记</span><input class="form-i" value="'+esc(a.src)+'" disabled></div>';
+    h+='<div class="sec-t" style="margin-top:12px">初始状态 <span class="n">'+(SHAPE==='scene'?'采集轨迹坐标':'路网坐标')+'</span><span class="qa">?<span class="qa-tip">'+(SHAPE==='scene'?'位置按采集轨迹的<b>里程 s</b>（沿采集方向，m）与<b>车道 lane</b> 表示，来自任务配置带入的采集型种子数据。':'位置按 OpenDRIVE 参考线的<b>里程 s</b>（沿道路距离，m）与<b>车道 lane</b> 表示，来自任务配置带入的只读路网。编辑器不涉及自由 X / Y 坐标。')+'</span></span></div>';
+    h+='<div class="form-row"><span class="form-l">里程 s (m)</span><input class="form-i" type="number" value="'+Math.round(k0.s)+'" onchange="setKf(0,\'s\',this.value)"></div>';
+    h+='<div class="form-row"><span class="form-l">车道 lane</span><input class="form-i" type="number" value="'+(+k0.lane).toFixed(1)+'" onchange="setKf(0,\'lane\',this.value)"></div>';
+    h+='<div class="sec-t" style="margin-top:12px">运动轨迹 · 关键帧 <span class="n">('+a.kfs.length+')</span><span class="qa">?<span class="qa-tip"><b>段速度＝该段里程差 ÷ 该段时间差</b>，是导出量，不是录入字段：数值一致＝匀速，数值突变处＝速度跳变。轨迹总长、跨度、平均速度由各关键帧派生。<br>画布落点支持任意方向，可表达转向与连续变道；车辆朝向随轨迹切线。<br>两种录入：<b>按时刻</b>先定播放头时刻再定位置；<b>按速度</b>给定 m/s，系统按里程差反算时刻。</span></span></div>';
+    h+=renderKfTable(a,st);
+    h+=editBarHtml(a);
+    h+='<div class="add-sw"><button class="'+(ADD_MODE==='time'?'on':'')+'" onclick="setAddMode(\'time\')">按时刻</button>'
+      +'<button class="'+(ADD_MODE==='speed'?'on':'')+'" onclick="setAddMode(\'speed\')">按速度</button></div>';
+    h+='<div class="form-row"><span class="form-l">续接速度 m/s</span><input class="form-i" type="number" step="0.1" value="'+KF_SPEED+'" onchange="setKfSpeed(this.value)"></div>';
+    h+='<button class="btn kf-addbtn" style="width:100%;margin-bottom:7px" onclick="addKf()">＋ 添加关键帧</button>';
+    h+='<div class="form-row"><span class="form-l">插值方式</span><select class="form-i" onchange="setField(\'interp\',this.value)">'+selOpts(['linear|线性（分段直线）','spline|样条（过点平滑）'],a.interp)+'</select></div>';
+    h+='<div class="form-row"><span class="form-l">速度剖面</span><select class="form-i" onchange="setField(\'profile\',this.value)">'+selOpts(['custom|自定义（保持手调）','const|匀速（按里程等分）','accel|匀加速（t ∝ √s）'],PROFILE)+'</select></div>';
+    h+='<button class="btn" style="width:100%;margin-bottom:7px" onclick="setTool(\'traj\')">绘制轨迹（在画布上点击写点）</button>';
+    h+='<div style="display:flex;gap:6px;margin-bottom:7px"><button class="btn" style="flex:1" onclick="copyActor()">复制</button><button class="danger-btn" style="flex:1" onclick="askDelActor()">删除目标物</button></div>';
+    h+='<div class="hint">'+(SHAPE==='scene'?'自车未来轨迹与目标物关键帧写入编辑结果；历史图片帧与点云帧只读，不随本页编辑变化。':'目标物与轨迹写入 OpenSCENARIO 动态层；只读路网不随本页编辑变化。')+'</div>';
+  }
+  document.getElementById('pActor').innerHTML=h;
+  syncAddBtn();
+}
+function setFilter(v){ FILTER=v; renderProps(); }
+function catKind(cat){
+  var st=['障碍物','道路设施','地面标记','环境'];
+  for(var i=0;i<LIB.length;i++){
+    for(var j=0;j<LIB[i].items.length;j++){
+      if(LIB[i].items[j][0]===cat) return st.indexOf(LIB[i].g)>=0?'static':'dyn';
+    }
+  }
+  return 'dyn';
+}
+function markDirty(){ DIRTY=true; document.getElementById('dirtyFlag').className='badge show'; addCfgRow(); }
+function selKf(id,k){
+  var a=findActor(id); if(!a||!a.kfs[k]) return;
+  SEL=id; SEL_KF={id:id,k:k}; CUR_T=a.kfs[k].t;
+  renderActors(); renderProps();
+  if(actorRO(a)) toast('已选中动态目标物的关键帧（只读查看）：可看轨迹与关键帧，编辑请选回自车','warn');
+}
+function delKf(){
+  if(motionLocked()) return;
+  var a=curActor(); if(!a) return;
+  var idx=SEL_KF?SEL_KF.k:-1;
+  if(idx<0){ var bd=1e9; idx=0; for(var i=0;i<a.kfs.length;i++){ var d=Math.abs(a.kfs[i].t-CUR_T); if(d<bd){bd=d;idx=i;} } }
+  if(!guardEdit(a,a.kfs[idx]?a.kfs[idx].t:CUR_T)) return;
+  if(a.kfs.length<=1){ toast('每个目标物至少保留 1 个关键帧'); return; }
+  pushHistory(); a.kfs.splice(idx,1); SEL_KF=null;
+  markDirty(); renderActors(); renderProps(); toast('已删除关键帧');
+}
+var KF_EPS=0.15;   /* 同一时刻判定窗口：0.1 s 步进产生的孪生帧视为同一帧 */
+function dedupeKfs(a){
+  if(!a||!a.kfs) return 0;
+  var k=a.kfs.slice().sort(function(p,q){return p.t-q.t;}), out=[], removed=0;
+  for(var i=0;i<k.length;i++){
+    var last=out[out.length-1];
+    if(last && Math.abs(k[i].t-last.t)<KF_EPS){
+      removed++;
+      if(LOCK_HIST==='1' && last.t<histEnd()-0.001 && k[i].t>=histEnd()-0.001) out[out.length-1]=k[i];
+      continue;
+    }
+    out.push(k[i]);
+  }
+  a.kfs=out; return removed;
+}
+function setKfAtTime(a,t,s,lane){
+  if(motionLocked()) return;
+  if(!a||!guardEdit(a,t)) return;
+  var nt=Math.round(t*10)/10, hit=-1;
+  for(var i=0;i<a.kfs.length;i++){ if(Math.abs(a.kfs[i].t-nt)<KF_EPS){ hit=i; break; } }
+  if(hit>=0){ a.kfs[hit].s=Math.round(s); a.kfs[hit].lane=+(+lane).toFixed(2); }
+  else{ a.kfs.push({t:nt,s:Math.round(s),lane:+(+lane).toFixed(2)}); a.kfs.sort(function(p,q){return p.t-q.t;}); }
+}
+function setField(k,v){
+  var a=curActor(); if(!a) return;
+  if(promptMode()){
+    if(MOTION_FIELDS[k]){ toast('已选择「用自然语言驱动」：运动参数已禁用','warn'); return; }
+  } else {
+    if(!guardActor(a)) return;
+    if(LOCK_HIST==='1' && k!=='interp'){ tspLockedToast(); return; }
+  }
+  if(k==='interp'){ setInterp(v); return; }
+  if(k==='profile'){ applyProfile(v); return; }
+  pushHistory();
+  if(k==='name'){ v=(v||'').trim()||a.name; }
+  else if(k==='speed'||k==='yaw'||k==='roll'||k==='pitch'){ v=parseFloat(v)||0; }
+  else if(k==='size' && v!=='custom'){ a.dim=v; }
+  a[k]=v;
+  markDirty(); renderActors(); renderProps();
+}
+function setKf(i,k,v){
+  if(motionLocked()) return;
+  var a=curActor(); if(!a||!a.kfs[i]||!guardEdit(a,a.kfs[i].t)) return;
+  pushHistory(); a.kfs[i][k]=parseFloat(v)||0; renderActors(); renderProps(); toast('关键帧已更新');
+}
+function addKf(){
+  if(motionLocked()) return;
+  var a=curActor(); if(!a||!guardActor(a)){ tspLockedToast(); return; }
+  var t0=editT(), t=Math.round(t0*10)/10, k=kfAt(a,t0), note='';
+  if(ADD_MODE==='speed' && a.kfs.length){
+    /* 以「播放头之前最近的一帧」为续接起点：t = prev.t + 里程差 / 给定速度 */
+    var prev=a.kfs[0];
+    for(var q=0;q<a.kfs.length;q++){ if(a.kfs[q].t<=t0+0.001) prev=a.kfs[q]; }
+    var ds=Math.abs(k.s-prev.s);
+    var dt=ds>0?(ds/KF_SPEED):0.5;
+    var tc=Math.round((prev.t+dt)*10)/10;
+    if(tc>SRC.dur-0.05 || tc<=prev.t+0.05){
+      /* 时长不足或里程重叠：以播放头为基准就近取一个空时刻 */
+      tc=Math.round((Math.max(prev.t,t0)+0.5)*10)/10;
+      note='（时长已到末尾，就近落点）';
+    }
+    t=Math.max(histEnd(),Math.min(SRC.dur,tc));
+  }
+  /* 找空时刻，绝不静默覆盖已有帧；到时长末尾后往回找，保证一定新增一帧 */
+  var guard=0, dir=1;
+  while(a.kfs.some(function(f){return Math.abs(f.t-t)<KF_EPS;}) && guard<400){
+    t=Math.round((t+0.5*dir)*10)/10; guard++;
+    if(t>SRC.dur){ t=Math.round((SRC.dur-0.2)*10)/10; dir=-1; }
+    if(t<histEnd()-0.001){ t=histEnd(); break; }
+  }
+  pushHistory();
+  setKfAtTime(a,t,k.s,k.lane);
+  SEL_KF={id:a.id,k:kfIndexOf(a,t)}; CUR_T=t;
+  markDirty(); renderActors(); renderProps();
+  toast('已在 t='+t.toFixed(1)+'s 记录关键帧'+(ADD_MODE==='speed'?('（按 '+KF_SPEED.toFixed(1)+' m/s 续接）'):'')+note);
+}
+function askDelActor(){
+  if(motionLocked()) return;
+  if(LOCK_HIST==='1'){ tspLockedToast(); return; }
+  var a=curActor(); if(!a) return;
+  dlg('删除目标物','确定删除「'+esc(a.name)+'」？<br>该目标物及其关键帧将从 OpenSCENARIO 动态层移除，只读路网底图不受影响。',
+    '<button class="btn" onclick="dlgClose()">取消</button><button class="btn btn-primary" onclick="delActor()">确认删除</button>');
+}
+function delActor(){
+  if(motionLocked()) return;
+  if(LOCK_HIST==='1'){ tspLockedToast(); return; }
+  var i=-1; for(var j=0;j<ACTORS.length;j++){ if(ACTORS[j].id===SEL) i=j; }
+  if(i<0) return;
+  pushHistory(); ACTORS.splice(i,1); SEL=ACTORS.length?ACTORS[0].id:'';
+  dlgClose(); renderActors(); renderProps(); toast('目标物已删除');
+}
+/* ---------- V4 范式：轨迹统计 / 关键帧表格 / 录帧 / 时间轴交互 ---------- */
+function findActor(id){ for(var i=0;i<ACTORS.length;i++){ if(ACTORS[i].id===id) return ACTORS[i]; } return null; }
+function kfIndexOf(a,t){ for(var i=0;i<a.kfs.length;i++){ if(Math.abs(a.kfs[i].t-t)<KF_EPS) return i; } return 0; }
+function selOpts(pairs,cur){
+  var h='';
+  for(var i=0;i<pairs.length;i++){
+    var p=pairs[i].split('|'), v=p[0], n=p.length>1?p[1]:p[0];
+    h+='<option value="'+esc(v)+'"'+(String(cur)===v?' selected':'')+'>'+esc(n)+'</option>';
+  }
+  return h;
+}
+function crS(v0,v1,v2,v3,r,r2,r3){ return 0.5*((2*v1)+(-v0+v2)*r+(2*v0-5*v1+4*v2-v3)*r2+(-v0+3*v1-3*v2+v3)*r3); }
+function kfSpline(a,t){
+  var k=a.kfs;
+  if(t<=k[0].t) return k[0];
+  if(t>=k[k.length-1].t) return k[k.length-1];
+  for(var i=0;i<k.length-1;i++){
+    if(t>=k[i].t&&t<=k[i+1].t){
+      var span=Math.max(0.000001,k[i+1].t-k[i].t), r=(t-k[i].t)/span, r2=r*r, r3=r2*r;
+      var p0=k[i-1]||k[i], p1=k[i], p2=k[i+1], p3=k[i+2]||k[i+1];
+      return {t:t,s:crS(p0.s,p1.s,p2.s,p3.s,r,r2,r3),lane:crS(p0.lane,p1.lane,p2.lane,p3.lane,r,r2,r3)};
+    }
+  }
+  return k[k.length-1];
+}
+function trajStats(a){
+  var k=a.kfs, segs=[], S=0;
+  for(var i=1;i<k.length;i++){
+    var ds=Math.abs(k[i].s-k[i-1].s), dt=k[i].t-k[i-1].t;
+    segs.push({ds:ds,dt:dt,v:(dt>0?ds/dt:0)}); S+=ds;
+  }
+  var vs=[]; for(var j=0;j<segs.length;j++) vs.push(segs[j].v);
+  var vmin=vs.length?Math.min.apply(null,vs):0, vmax=vs.length?Math.max.apply(null,vs):0;
+  var T=k.length>1?(k[k.length-1].t-k[0].t):0;
+  return {segs:segs,S:S,T:T,vmin:vmin,vmax:vmax,vavg:(T>0?S/T:0),uniform:!(vmax>0&&(vmax-vmin)/vmax>0.15)};
+}
+function renderKfTable(a,st){
+  var CIRC=['①','②','③','④','⑤','⑥','⑦','⑧','⑨','⑩','⑪','⑫'];
+  var h='<div class="kf-tbl"><div class="kf-head"><span class="kf-idx">#</span>'
+    +'<span class="kf-h">t (s)</span><span class="kf-h">s (m)</span><span class="kf-h">lane</span>'
+    +'<span class="kf-sp"></span><span class="kf-spdh">段速</span>'
+    +'<button class="kf-btn" title="在播放头时刻新增关键帧" onclick="addKf()">＋</button></div>';
+  for(var i=0;i<a.kfs.length;i++){
+    var f=a.kfs[i];
+    var cur=Math.abs(f.t-CUR_T)<0.15?' cur':'';
+    var selc=(SEL_KF&&SEL_KF.id===a.id&&SEL_KF.k===i)?' sel':'';
+    var sp='<span class="kf-spd">—</span>';
+    if(i<st.segs.length){
+      var sg=st.segs[i];
+      var jump=(i>0&&st.segs[i-1].v>0&&Math.abs(sg.v-st.segs[i-1].v)/Math.max(sg.v,st.segs[i-1].v)>0.15)?' jump':'';
+      sp='<span class="kf-spd'+jump+'" title="到下一帧：'+sg.ds.toFixed(1)+' m ÷ '+sg.dt.toFixed(1)+' s">'+sg.v.toFixed(2)+'</span>';
+    }
+    var ro=(LOCK_HIST==='1' && (a.role!=='自车' || f.t<histEnd()-0.001)), dd=ro?' disabled':'';
+    h+='<div class="kf-row'+cur+selc+'" data-k="'+i+'" title="'+(ro?'只读 · 可查看，不可编辑':'点这一行＝选中该帧，对象落到该轨迹点')+'" onclick="kfRowClick(event,'+i+')">'
+      +'<span class="kf-idx">'+(CIRC[i]||(i+1))+'</span>'
+      +'<input class="kf-in" value="'+(+f.t).toFixed(1)+'" onchange="editKfT('+i+',this.value)"'+dd+'>'
+      +'<input class="kf-in" value="'+Math.round(f.s)+'" onchange="editKfS('+i+',this.value)"'+dd+'>'
+      +'<input class="kf-in" value="'+(+f.lane).toFixed(1)+'" onchange="editKfLane('+i+',this.value)"'+dd+'>'
+      +'<span class="kf-sp"></span>'+sp
+      +'<button class="kf-btn" title="定位到该帧" onclick="event.stopPropagation();gotoKf('+i+')">定位</button>'
+      +(ro?'':'<button class="kf-btn del" title="删除该帧" onclick="event.stopPropagation();removeKfAt('+i+')">×</button>')
+      +'</div>';
+  }
+  if(st.segs.length){
+    h+='<div class="kf-sum">轨迹总长 <b>'+st.S.toFixed(1)+' m</b> · 跨度 <b>'+st.T.toFixed(1)+' s</b> · 平均 <b>'+st.vavg.toFixed(2)+' m/s</b><br>'
+      +'段速度 <b>'+st.vmin.toFixed(2)+' ~ '+st.vmax.toFixed(2)+' m/s</b> · '
+      +(st.uniform?'<span style="color:var(--success)">全程匀速</span>':'<span style="color:var(--danger)">存在跳变</span>')+'</div>';
+  }
+  h+='</div>';
+  return h;
+}
+function editBarHtml(a){
+  if(SEL_KF && SEL_KF.id===a.id && a.kfs[SEL_KF.k]){
+    var f=a.kfs[SEL_KF.k];
+    return '<div class="ed-bar"><span>正在编辑 <b>第 '+(SEL_KF.k+1)+' 帧</b> · t='+(+f.t).toFixed(1)+'s</span>'
+      +'<span class="sp"></span><button class="kf-btn del" onclick="delKf()">删除此关键帧</button></div>';
+  }
+  return '<div class="ed-bar warn"><span>未选中关键帧：点表格整行或时间轴菱形选中，再拖动画布对象改位置</span></div>';
+}
+function kfRowClick(e,i){
+  if(e&&e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='BUTTON')) return;
+  var a=curActor(); if(!a||!a.kfs[i]) return;
+  SEL_KF={id:a.id,k:i}; CUR_T=a.kfs[i].t;
+  renderActors(); renderProps();
+}
+function gotoKf(i){
+  var a=curActor(); if(!a||!a.kfs[i]) return;
+  SEL_KF={id:a.id,k:i}; CUR_T=a.kfs[i].t;
+  renderActors(); renderProps(); toast('已定位到 t='+CUR_T.toFixed(1)+'s');
+}
+function selectKfFrame(aid,t){
+  var a=findActor(aid); if(!a) return false;
+  if(!guardActor(a)){ tspLockedToast(); return false; }
+  var idx=kfIndexOf(a,t);
+  SEL=a.id; SEL_KF={id:a.id,k:idx}; CUR_T=a.kfs[idx].t;
+  renderActors(); renderProps();
+  return true;
+}
+function editKfT(i,v){
+  if(motionLocked()) return;
+  var a=curActor(); if(!a||!a.kfs[i]||!guardEdit(a,a.kfs[i].t)) return;
+  var nv=Math.max(histEnd(),Math.min(SRC.dur,parseFloat(v)||histEnd()));
+  pushHistory();
+  a.kfs[i].t=nv;
+  a.kfs.sort(function(p,q){return p.t-q.t;});
+  SEL_KF={id:a.id,k:kfIndexOf(a,nv)}; CUR_T=nv;
+  markDirty(); renderActors(); renderProps(); toast('时刻已改为 t='+nv.toFixed(1)+'s');
+}
+function editKfS(i,v){ setKfField(i,'s',v); }
+function editKfLane(i,v){ setKfField(i,'lane',v); }
+function setKfField(i,k,v){
+  if(motionLocked()) return;
+  var a=curActor(); if(!a||!a.kfs[i]||!guardEdit(a,a.kfs[i].t)) return;
+  var n=parseFloat(v)||0;
+  if(k==='s') n=Math.max(0,Math.min(SHAPE==='scene'?SCENE_S_MAX:ROAD_LENGTH,n));
+  if(k==='lane') n=Math.max(-7,Math.min(7,n));
+  pushHistory(); a.kfs[i][k]=n; SEL_KF={id:a.id,k:i};
+  markDirty(); renderActors(); renderProps(); toast('关键帧已更新');
+}
+function removeKfAt(i){
+  if(motionLocked()) return;
+  var a=curActor(); if(!a||!a.kfs[i]||!guardEdit(a,a.kfs[i].t)) return;
+  if(a.kfs.length<=1){ toast('每个目标物至少保留 1 个关键帧'); return; }
+  pushHistory(); a.kfs.splice(i,1); SEL_KF=null;
+  markDirty(); renderActors(); renderProps(); toast('已删除第 '+(i+1)+' 帧');
+}
+function setAddMode(m){
+  ADD_MODE=m; renderProps();
+  toast(m==='time'?'按时刻录入：帧记在播放头所在时刻':'按速度录入：给定 m/s，按里程差反算时刻');
+}
+function setKfSpeed(v){ KF_SPEED=Math.max(0.1,parseFloat(v)||8); }
+function syncAddBtn(){
+  var b=document.querySelector('.kf-addbtn'); if(!b) return;
+  b.textContent='＋ 添加关键帧'+(ADD_MODE==='speed'?('（'+KF_SPEED.toFixed(1)+' m/s 续接）'):('（t='+CUR_T.toFixed(1)+'s）'));
+}
+function applyProfile(mode){
+  if(motionLocked()) return;
+  var a=curActor(); if(!a||!guardActor(a)){ tspLockedToast(); return; }
+  if(a.kfs.length<2){ toast('至少需要 2 个关键帧'); return; }
+  PROFILE=mode;
+  if(mode==='custom'){ toast('速度剖面＝自定义，保持手调时刻'); return; }
+  a.kfs.sort(function(p,q){return p.t-q.t;});
+  var k=a.kfs,n=k.length,cum=[0];
+  for(var i=1;i<n;i++) cum.push(cum[i-1]+Math.abs(k[i].s-k[i-1].s));
+  var S=cum[n-1], t0=Math.max(histEnd(),k[0].t), T=k[n-1].t-t0;
+  if(S<0.000001||T<=0){ toast('轨迹里程或时间跨度不足，无法重排'); return; }
+  pushHistory();
+  for(var j=1;j<n-1;j++){
+    if(k[j].t<histEnd()-0.001) continue;
+    var r=cum[j]/S;
+    k[j].t=Math.round((t0+T*(mode==='const'?r:Math.sqrt(r)))*10)/10;
+  }
+  dedupeKfs(a);
+  SEL_KF=null; markDirty(); renderActors(); renderProps();
+  toast(mode==='const'?'已按匀速重排中间帧时刻':'已按匀加速重排中间帧时刻');
+}
+function setInterp(v){
+  if(motionLocked()) return;
+  var a=curActor(); if(!a||!guardEdit(a)) return;
+  pushHistory(); a.interp=v; markDirty(); renderActors(); renderProps();
+  toast(v==='spline'?'插值方式＝样条（过点平滑）':'插值方式＝线性（分段直线）');
+}
+function copyActor(){
+  if(motionLocked()) return;
+  if(LOCK_HIST==='1'){ tspLockedToast(); return; }
+  var a=curActor(); if(!a) return;
+  var n=1;
+  while(ACTORS.some(function(x){return x.name===a.name+' 副本'+n;})) n++;
+  pushHistory();
+  var c=JSON.parse(JSON.stringify(a));
+  c.id='a'+Date.now(); c.name=a.name+' 副本'+n; c.color='#f59e0b';
+  for(var i=0;i<c.kfs.length;i++){ c.kfs[i].s=Math.min(ROAD_LENGTH,c.kfs[i].s+12); }
+  ACTORS.push(c); SEL=c.id; SEL_KF=null;
+  markDirty(); renderActors(); renderProps(); toast('已复制为「'+c.name+'」');
+}
+function setDur(v){
+  if(motionLocked()) return;
+  if(LOCK_HIST==='1'){
+    var ds0=document.getElementById('durSel'); if(ds0) ds0.value=String(SRC.dur);
+    toast('片段时长由种子数据决定（'+SEED_FRAMES+' 帧 · '+SRC.fps+' Hz = '+SEED_DUR.toFixed(1)+' s）；预测时长请在时间轴上方 / 配置行内逐行设置'); return;
+  }
+  var d=parseFloat(v)||20, clipped=0;
+  for(var i=0;i<ACTORS.length;i++){
+    if(LOCK_HIST==='1' && ACTORS[i].role!=='自车') continue;
+    for(var j=0;j<ACTORS[i].kfs.length;j++){
+      if(ACTORS[i].kfs[j].t>d){ ACTORS[i].kfs[j].t=d; clipped++; }
+    }
+    ACTORS[i].kfs.sort(function(p,q){return p.t-q.t;});
+    dedupeKfs(ACTORS[i]);
+  }
+  SRC.dur=d; CUR_T=Math.min(CUR_T,d); SEL_KF=null;
+  markDirty(); renderActors(); renderProps(); renderTimeline(); if(SHAPE==='scene') syncSceneFrame();
+  toast('生成时长设为 '+d+' s；关键帧按绝对秒保存，速度不变'+(clipped?'；'+clipped+' 帧已夹到末尾':''));
+}
+function addKfFor(id,t){
+  if(motionLocked()) return;
+  var a=findActor(id); if(!a||!guardActor(a)){ tspLockedToast(); return; }
+  var nt=Math.round(editDrop(t)*10)/10, hit=kfIndexOf(a,nt);
+  var near=Math.abs(a.kfs[hit].t-nt)<KF_EPS;
+  if(near){ selectKfFrame(id,a.kfs[hit].t); toast('t='+nt.toFixed(1)+'s 已有关键帧，已选中它'); return; }
+  pushHistory();
+  var k=kfAt(a,nt);
+  setKfAtTime(a,nt,k.s,k.lane);
+  SEL_KF={id:id,k:kfIndexOf(a,nt)}; CUR_T=nt;
+  markDirty(); renderActors(); renderProps(); toast('已在 t='+nt.toFixed(1)+'s 新增关键帧'+(LOCK_HIST==='1'&&t<histEnd()-0.001?'（历史段只读，已落在开始预测时间点）':''));
+}
+function kfDragStart(e,el){
+  if(e.button) return;
+  e.stopPropagation(); e.preventDefault();
+  var id=el.getAttribute('data-aid'), k=parseInt(el.getAttribute('data-k'),10);
+  var a=findActor(id); if(!a||!a.kfs[k]||!guardEdit(a,a.kfs[k].t)) return;
+  var f=a.kfs[k];
+  var r=document.getElementById('tlTracks').getBoundingClientRect();
+  var sx=e.clientX, moved=false;
+  pushHistory();
+  el.classList.add('drag');
+  function mm(ev){
+    if(!moved && Math.abs(ev.clientX-sx)<2) return;
+    moved=true;
+    var t=Math.max(histEnd(),Math.min(SRC.dur,(ev.clientX-r.left)/r.width*SRC.dur));
+    f.t=Math.round(t*10)/10;
+    el.style.left=(f.t/SRC.dur*100)+'%';
+  }
+  function mu(){
+    document.removeEventListener('mousemove',mm);
+    document.removeEventListener('mouseup',mu);
+    el.classList.remove('drag');
+    if(moved){
+      a.kfs.sort(function(p,q){return p.t-q.t;});
+      SEL_KF={id:id,k:kfIndexOf(a,f.t)}; CUR_T=f.t;
+      markDirty(); renderActors(); renderProps();
+      toast('关键帧时刻改为 t='+f.t.toFixed(1)+' s');
+    }
+  }
+  document.addEventListener('mousemove',mm);
+  document.addEventListener('mouseup',mu);
+}
+function rulerDragStart(e){
+  if(e.button) return;
+  if(PRED_PICK && LOCK_HIST==='1'){
+    e.stopPropagation(); e.preventDefault();
+    var rr=document.getElementById('tlTracks').getBoundingClientRect();
+    pickPredStart(Math.max(0,Math.min(SRC.dur,(e.clientX-rr.left)/rr.width*SRC.dur)));
+    return;
+  }
+  if(!promptMode() && LOCK_HIST==='1' && !predReady()){ syncPredBar(); return; }
+  e.stopPropagation(); e.preventDefault();
+  SEL_KF=null;
+  var r=document.getElementById('tlTracks').getBoundingClientRect();
+  function mm(ev){ seekTo(Math.max(0,Math.min(SRC.dur,(ev.clientX-r.left)/r.width*SRC.dur))); renderProps(); }
+  function mu(){ document.removeEventListener('mousemove',mm); document.removeEventListener('mouseup',mu); }
+  mm(e);
+  document.addEventListener('mousemove',mm);
+  document.addEventListener('mouseup',mu);
+}
+function renderEgoPane(){
+  var h='<div id="cfgRowsBox"></div>';
+  h+='<div class="sec-t">'+(promptMode()?'自车设定（只读查看）':'自车设定')+'</div>';
+  var ego=ACTORS.filter(function(a){return a.role==='自车';});
+  if(!ego.length){ h+='<div class="empty-min">未指定自车，请在目标物属性中选择角色为「自车」</div>'; }
+  else{
+    for(var i=0;i<ego.length;i++){
+      h+='<div class="info-card"><div class="t"><span class="dot" style="background:'+ego[i].color+'"></span>'+esc(ego[i].name)+' <span class="tag-ed">已设为自车</span></div>';
+      h+='<div class="kv"><span class="k">类别</span><span class="v">'+esc(ego[i].cat)+'</span>';
+      h+='<span class="k">初始速度</span><span class="v">'+ego[i].speed+' m/s</span>';
+      h+='<span class="k">传感器配置</span><span class="v">'+esc(SRC.sensor)+'</span></div></div>';
+    }
+  }
+  h+='<button class="btn" style="width:100%" onclick="configSensor()">配置传感器</button>';
+  h+='<div class="hint">自车是场景中的第一辆车；传感器配置随任务配置带入，可在任务配置中调整。</div>';
+  document.getElementById('pEgo').innerHTML=h;
+  renderCfgRows();
+}
+function configSensor(){ dlg('传感器配置','当前配置：<b>'+esc(SRC.sensor)+'</b><br>传感器参数随任务配置导入，编辑器只读取并用于目标物定位校验。<br>如需修改，请返回任务配置。','<button class="btn btn-primary" onclick="dlgClose()">知道了</button>'); }
+function renderScenePane(){
+  if(SHAPE==='scene'){ renderScenePaneScene(); return; }
+  var h='<div class="sec-t">场景文件</div>';
+  h+='<div class="info-card"><div class="t">'+esc(SRC.xosc)+' <span class="tag-ed">可编辑</span></div>';
+  h+='<div class="kv"><span class="k">标准</span><span class="v">OpenSCENARIO '+esc(SRC.xoscVer)+'</span>';
+  h+='<span class="k">实体</span><span class="v" id="scEntity">'+ACTORS.length+'</span>';
+  h+='<span class="k">帧率 / 时长</span><span class="v">'+SRC.fps+' fps / '+SRC.dur+' s</span>';
+  h+='<span class="k">轨迹</span><span class="v">关键帧编辑</span></div></div>';
+  h+='<div class="info-card"><div class="t">'+esc(SRC.xodr)+' <span class="tag-ro">只读</span></div>';
+  h+='<div class="kv"><span class="k">标准</span><span class="v">OpenDRIVE '+esc(ROAD_META.ver)+'</span>';
+  h+='<span class="k">道路 / 路口</span><span class="v">'+ROAD_META.roads+' / '+ROAD_META.junctions+'</span>';
+  h+='<span class="k">车道片</span><span class="v">'+ROAD_META.laneSections+'</span>';
+  h+='<span class="k">几何</span><span class="v">'+esc(ROAD_META.geom)+'</span>';
+  h+='<span class="k">解析 / 采样</span><span class="v">'+ROAD_META.parseMs+' ms / '+ROAD_META.sampleMs+' ms</span>';
+  h+='<span class="k">总长</span><span class="v">'+ROAD_LENGTH.toFixed(1)+' m</span></div></div>';
+  h+='<div class="hint">路网文件由任务配置导入后前端只加载渲染，不提供修改入口；在原始 .xodr 中改动的内容前端没有对应组件渲染。</div>';
+  document.getElementById('pScene').innerHTML=h;
+}
+function renderScenePaneScene(){
+  var h='<div class="sec-t">编辑层与只读底图</div>';
+  h+='<div class="info-card"><div class="t">ego_trajectory.json <span class="tag-ed">可编辑</span></div>';
+  h+='<div class="kv"><span class="k">内容</span><span class="v">自车未来轨迹 + 动态目标物关键帧</span>';
+  h+='<span class="k">实体</span><span class="v">'+ACTORS.length+'</span>';
+  h+='<span class="k">帧率 / 时长</span><span class="v">'+SRC.fps+' fps / '+SRC.dur+' s</span>';
+  h+='<span class="k">轨迹</span><span class="v">关键帧编辑</span></div></div>';
+  h+='<div class="info-card"><div class="t">城市道路种子集 v2 <span class="tag-ro">只读</span></div>';
+  h+='<div class="kv"><span class="k">形态</span><span class="v">采集型 · scene</span>';
+  h+='<span class="k">模态</span><span class="v">图片帧 / 点云帧 / 几何真值</span>';
+  h+='<span class="k">片段</span><span class="v">0001-0180</span>';
+  h+='<span class="k">帧数</span><span class="v">1,670</span>';
+  h+='<span class="k">解析状态</span><span class="v">已解析</span></div></div>';
+  h+='<div class="hint">历史图片帧、点云帧与几何真值由任务配置带入，只读加载并按 BEV 叠加渲染。没有 OpenDRIVE 路网文件，也不提供路网编辑入口。</div>';
+  document.getElementById('pScene').innerHTML=h;
+}
+function renderCheckPane(){
+  var issues=[];
+  var ego=ACTORS.filter(function(a){return a.role==='自车';});
+  if(!ego.length) issues.push(['warn','未指定自车','在「自车」页签或目标物属性中选择一辆车作为自车']);
+  var LIM=SHAPE==='scene'?SCENE_S_MAX:ROAD_LENGTH;
+  var LIMTXT=SHAPE==='scene'?'轨迹超出采集里程':'轨迹超出路网';
+  for(var i=0;i<ACTORS.length;i++){
+    var a=ACTORS[i];
+    for(var k=0;k<a.kfs.length;k++){
+      if(a.kfs[k].s>LIM) issues.push(['warn',LIMTXT,'「'+a.name+'」在 t='+a.kfs[k].t+'s 的里程超出 '+LIM.toFixed(0)+' m']);
+    }
+  }
+  var h='<div class="sec-t">校验结果 <span class="n">('+issues.length+')</span></div>';
+  if(!issues.length) h+='<div class="chk ok"><span class="ci">&#10003;</span><div><div class="ct">未发现问题</div><div class="cd">路网、场景与自车配置可提交</div></div></div>';
+  for(var j=0;j<issues.length;j++){
+    h+='<div class="chk '+issues[j][0]+'"><span class="ci">!</span><div><div class="ct">'+esc(issues[j][1])+'</div><div class="cd">'+esc(issues[j][2])+'</div></div></div>';
+  }
+  h+='<div class="info-card" style="margin-top:10px"><div class="t">校验范围</div><div class="kv"><span class="k">路网</span><span class="v">已加载 · 只读</span><span class="k">场景</span><span class="v">已加载 · 可编辑</span><span class="k">自车</span><span class="v">'+(ego.length?'已指定':'未指定')+'</span></div></div>';
+  document.getElementById('pCheck').innerHTML=h;
+  document.getElementById('chkCnt').textContent=issues.length;
+}
+
+/* ---------- 时间轴 ---------- */
+function renderTimeline(){
+  var ruler='', step=SRC.dur<=10?1:(SRC.dur<=30?2:5);
+  for(var t=0;t<=SRC.dur;t+=step){ ruler+='<div class="tl-tick">'+t+'s</div>'; }
+  document.getElementById('tlRuler').innerHTML=ruler;
+  var names='',rows='', he=histEnd(), pe=predEnd();
+  for(var i=0;i<ACTORS.length;i++){
+    var a=ACTORS[i];
+    names+='<div class="tl-name"><i style="background:'+a.color+'"></i>'+esc(a.name)+'</div>';
+    var kf='';
+    var ao=(LOCK_HIST==='1' && a.role!=='自车');
+    var shown=[];
+    for(var k=0;k<a.kfs.length;k++){
+      var f=a.kfs[k], prev=shown[shown.length-1];
+      if(prev && Math.abs(f.t-prev.f.t)<KF_EPS){ prev.n++; continue; }
+      shown.push({k:k,f:f,n:1});
+    }
+    for(var s=0;s<shown.length;s++){
+      var k=shown[s].k, f=shown[s].f, n=shown[s].n;
+      var on=(SEL_KF&&SEL_KF.id===a.id&&SEL_KF.k===k)?' on':'';
+      var ro=(LOCK_HIST==='1' && (ao || f.t<he-0.001 || f.t>pe+0.001));
+      var rt=ao?'动态目标物只读 · 可查看':(LOCK_HIST==='1' && f.t<he-0.001?'历史帧只读 · 可查看':(LOCK_HIST==='1' && f.t>pe+0.001?'超出预测段 · 只读可查看':'拖动改时刻，单击选中'));
+      kf+='<div class="tl-kf'+on+(ro?' ro':'')+'" data-aid="'+a.id+'" data-k="'+k+'" title="t='+(+f.t).toFixed(1)+'s · s='+(+f.s).toFixed(1)+' m · lane='+(+f.lane).toFixed(1)+' · '+rt+(n>1?' · 该时刻 '+n+' 帧已合并':'')+'" style="left:'+(f.t/SRC.dur*100)+'%" onclick="event.stopPropagation();selKf(\''+a.id+'\','+k+')"'+(ro?'':' onmousedown="kfDragStart(event,this)"')+'></div>';
+    }
+    rows+='<div class="tl-row'+(a.id===SEL?' act':'')+(ao?' ro':'')+'" data-aid="'+a.id+'" title="'+(ao?'动态目标物只读 · 单击可查看轨迹与关键帧，编辑请选回自车':'单击＝在该时刻加关键帧；移播放游标请点上方标尺行')+'">'+kf+'</div>';
+  }
+  document.getElementById('tlNames').innerHTML=names;
+  document.getElementById('tlRows').innerHTML=rows;
+  var tr=document.getElementById('tlTracks');
+  ['tlHist','tlPred','tlLock'].forEach(function(idd){ var o=document.getElementById(idd); if(o&&o.parentNode) o.parentNode.removeChild(o); });
+  if(LOCK_HIST==='1'){
+    var hd=document.createElement('div'); hd.id='tlHist'; hd.className='tl-hist'; hd.style.width=(he/SRC.dur*100)+'%';
+    hd.innerHTML='<span class="tl-hist-tag">历史帧只读 0–'+he.toFixed(1)+' s</span>';
+    tr.appendChild(hd);
+    var lk=document.createElement('div'); lk.id='tlLock'; lk.className='tl-lock'; lk.style.width=(LOCK_MIN/SRC.dur*100)+'%';
+    lk.innerHTML='<span class="tl-lock-tag">默认锁定前 '+LOCK_FRAMES+' 帧 · 0–'+LOCK_MIN.toFixed(1)+' s</span>';
+    tr.appendChild(lk);
+    if(predReady()||CFG_ROWS.length){
+      var pd=document.createElement('div'); pd.id='tlPred'; pd.className='tl-pred';
+      pd.style.left=(he/SRC.dur*100)+'%'; pd.style.width=((pe-he)/SRC.dur*100)+'%';
+      pd.innerHTML='<span class="tl-pred-tag">预测段 '+he.toFixed(1)+'–'+pe.toFixed(1)+' s</span>';
+      tr.appendChild(pd);
+    }
+  }
+  var pl=document.getElementById('tlPlay');
+  pl.style.left=(CUR_T/SRC.dur*100)+'%';
+  document.getElementById('tVal').textContent=CUR_T.toFixed(2);
+  var dt=document.getElementById('durTxt'); if(dt) dt.textContent=SRC.dur+' s';
+  syncPredBar();
+}
+function seekTo(t){ CUR_T=Math.max(0,Math.min(SRC.dur,t)); renderActors(); if(SHAPE==='scene') syncSceneFrame(); }
+function stepFrame(d){ if(motionLocked() && !promptMode()) return; seekTo(CUR_T+d/SRC.fps); }
+function togglePlay(){
+  if(motionLocked() && !promptMode()) return;
+  if(PLAYING){ clearInterval(PLAY_TIMER); PLAYING=false; document.getElementById('playBtn').textContent='播放'; return; }
+  PLAYING=true; document.getElementById('playBtn').textContent='暂停';
+  var lastSec=Math.floor(CUR_T);
+  PLAY_TIMER=setInterval(function(){
+    var sp=parseFloat(document.getElementById('speedSel').value)||1;
+    CUR_T+=0.1*sp;
+    if(CUR_T>=SRC.dur){ CUR_T=SRC.dur; clearInterval(PLAY_TIMER); PLAYING=false; document.getElementById('playBtn').textContent='播放'; }
+    var sec=Math.floor(CUR_T);
+    if(!promptMode() && document.getElementById('autoKf').checked && sec>lastSec && TOOL!=='traj'){
+      lastSec=sec;
+      var a=curActor();
+      if(a && guardActor(a) && (LOCK_HIST!=='1'||CUR_T>=histEnd()-0.001)){ var k=kfAt(a,CUR_T); setKfAtTime(a,CUR_T,k.s,k.lane); dedupeKfs(a); markDirty(); }
+    }
+    renderActors();
+  },100);
+}
+
+/* ---------- 顶部动作 ---------- */
+function pushHistory(){ HISTORY.push(JSON.stringify(ACTORS)); if(HISTORY.length>30) HISTORY.shift(); HFUTURE=[]; markDirty(); }
+function undoStep(){ if(motionLocked()) return; if(!HISTORY.length){toast('没有可撤销的操作');return;} HFUTURE.push(JSON.stringify(ACTORS)); ACTORS=JSON.parse(HISTORY.pop()); for(var ui=0;ui<ACTORS.length;ui++) dedupeKfs(ACTORS[ui]); SEL=defaultSel(); renderActors(); renderProps(); toast('已撤销'); }
+function redoStep(){ if(motionLocked()) return; if(!HFUTURE.length){toast('没有可重做的操作');return;} HISTORY.push(JSON.stringify(ACTORS)); ACTORS=JSON.parse(HFUTURE.pop()); for(var ri=0;ri<ACTORS.length;ri++) dedupeKfs(ACTORS[ri]); SEL=defaultSel(); renderActors(); renderProps(); toast('已重做'); }
+function saveScene(){
+  DIRTY=false; document.getElementById('dirtyFlag').className='badge';
+  SAVED=1;
+  toast('编辑结果已保存到本任务','ok');
+  backToTask();
+}
+function overwriteScene(){
+  DIRTY=false; document.getElementById('dirtyFlag').className='badge';
+  toast('基线已覆盖到原场景资源：'+SEL_SCENE.name,'ok');
+}
+function saveAsScene(){
+  DIRTY=false; document.getElementById('dirtyFlag').className='badge';
+  toast('已另存为新的场景资源副本，可在场景资源页复用','ok');
+}
+function exportXosc(){
+  if(SHAPE==='scene'){ exportSceneJson(); return; }
+  var x='<?xml version="1.0" encoding="UTF-8"?>\n';
+  x+='<OpenSCENARIO>\n  <FileHeader revMajor="1" revMinor="1" description="'+esc(SRC.task)+'"/>\n  <Entities>\n';
+  for(var i=0;i<ACTORS.length;i++){
+    var a=ACTORS[i];
+    x+='    <ScenarioObject name="'+esc(a.name)+'">\n      <Vehicle category="'+esc(a.cat)+'"/>\n      <Trajectory>\n';
+    for(var k=0;k<a.kfs.length;k++){
+      var f=a.kfs[k];
+      x+='        <Waypoint time="'+f.t+'" s="'+Math.round(f.s)+'" lane="'+f.lane+'"/>\n';
+    }
+    x+='      </Trajectory>\n    </ScenarioObject>\n';
+  }
+  x+='  </Entities>\n</OpenSCENARIO>\n';
+  var blob=new Blob([x],{type:'application/xml'});
+  var url=URL.createObjectURL(blob);
+  var lnk=document.createElement('a'); lnk.href=url; lnk.download=SRC.xosc;
+  document.body.appendChild(lnk); lnk.click();
+  setTimeout(function(){ document.body.removeChild(lnk); URL.revokeObjectURL(url); },500);
+  toast('场景文件已导出：'+SRC.xosc);
+}
+function exportSceneJson(){
+  var o={source:'采集型 · scene', task:SRC.task, fps:SRC.fps, duration:SRC.dur,
+         note:'历史图片帧、点云帧与几何真值只读；本文件仅含自车未来轨迹与动态目标物关键帧', objects:[]};
+  for(var i=0;i<ACTORS.length;i++){
+    var a=ACTORS[i], kfs=[];
+    for(var k=0;k<a.kfs.length;k++){ kfs.push({t:a.kfs[k].t, s:a.kfs[k].s, lane:a.kfs[k].lane}); }
+    o.objects.push({name:a.name, category:a.cat, interp:a.interp, keyframes:kfs});
+  }
+  var blob=new Blob([JSON.stringify(o,null,2)],{type:'application/json'});
+  var url=URL.createObjectURL(blob);
+  var lnk=document.createElement('a'); lnk.href=url; lnk.download='ego_trajectory.json';
+  document.body.appendChild(lnk); lnk.click();
+  setTimeout(function(){ document.body.removeChild(lnk); URL.revokeObjectURL(url); },500);
+  toast('编辑结果已导出：ego_trajectory.json');
+}
+function exportScene(){
+  if(SHAPE==='scene'){
+    dlg('导出编辑结果','将导出 <b>ego_trajectory.json</b>（自车未来轨迹与动态目标物关键帧）。<br>历史图片帧、点云帧与几何真值只读，不随导出改变。',
+      '<button class="btn" onclick="dlgClose()">取消</button><button class="btn btn-primary" onclick="dlgClose();exportXosc()">确认导出</button>');
+    return;
+  }
+  dlg('导出场景文件','将导出编辑后的动态场景文件 <b>'+esc(SRC.xosc)+'</b>（含目标物与关键帧轨迹）。<br>只读路网 <b>'+esc(SRC.xodr)+'</b> 不随导出改变，仍沿用任务配置导入的版本。',
+    '<button class="btn" onclick="dlgClose()">取消</button><button class="btn btn-primary" onclick="dlgClose();exportXosc()">确认导出</button>');
+}
+function backToTask(){
+  if(TYPE){
+    var qs=['from=editor','type='+encodeURIComponent(TYPE),'start='+encodeURIComponent(START),'scene='+encodeURIComponent(SEL_SCENE.name),'shape='+encodeURIComponent(SHAPE)], m;
+    if(SAVED) qs.push('saved=1');
+    var keys=['task','project','priority','desc','input','seed','dataset','lock','infer'];
+    for(var i=0;i<keys.length;i++){
+      m=location.search.match(new RegExp('[?&]'+keys[i]+'=([^&]+)'));
+      if(m) qs.push(keys[i]+'='+m[1]);
+    }
+    if(LOCK_HIST==='1'){
+      syncActiveRow();
+      qs.push('rows='+CFG_ROWS.length);
+      var cs=[], ts=[], du=[];
+      for(var c=0;c<CFG_ROWS.length;c++){ cs.push(CFG_ROWS[c].start); du.push(CFG_ROWS[c].dur); ts.push(promptMode()?CFG_ROWS[c].id:(CFG_ROWS[c].id+' · '+CFG_ROWS[c].traj)); }
+      qs.push('cfg='+encodeURIComponent(cs.join(',')));
+      qs.push('pdur='+encodeURIComponent(du.join(',')));
+      qs.push('traj='+encodeURIComponent(ts.join(',')));
+      if(promptMode()){
+        var pms=[]; for(var q2=0;q2<CFG_ROWS.length;q2++) pms.push(CFG_ROWS[q2].prompt||'');
+        qs.push('prompts='+encodeURIComponent(pms.join('\u0001')));
+      }
+    }
+    qs.push('dur='+SRC.dur);
+    qs.push('behavior='+encodeURIComponent(BEHAVIOR));
+    location.href='M2数据生成_原型.html?'+qs.join('&'); return;
+  }
+  location.href='M2数据生成_原型.html?from=editor&back=scene-res';
+}
+
+/* ---------- 生成任务：起点与编辑范围 ---------- */
+function applyType(){
+  if(!TYPE) return;
+  var label='生成';
+  document.getElementById('crumbType').textContent=label;
+  document.getElementById('srcTaskSub').textContent='任务类型：'+label;
+  document.getElementById('topBadge').textContent='生成任务 · 基线可编辑 · 预测方式由第 1 步选定';
+  document.getElementById('libTip').innerHTML='元件都是<b>动态场景对象</b>，添加后可改属性与轨迹，写入编辑结果。'+(SHAPE==='scene'?'几何真值随采集数据只读加载并叠加渲染，不提供几何编辑入口。':'只读路网不随本页编辑变化。');
+}
+/* ---------- 起点：由任务配置选定，本页只读；编辑后可覆盖或另存 ---------- */
+function applyScenePick(){
+  var el=document.getElementById('scenePick');
+  if(el) el.textContent=SEL_SCENE.name+' · '+SEL_SCENE.input;
+  SRC.task=SEL_SCENE.name;
+  var st=document.getElementById('srcTask');
+  if(st) st.textContent=(START==='new'?('新建起点 · '+(START_SEED||'种子片段')):(SEL_SCENE.input+' ｜ '+SEL_SCENE.name));
+  var b=document.getElementById('topBadge');
+  if(b) b.textContent='生成任务 · 起点：'+(START==='new'?'新建':'已有资源')+(LOCK_HIST==='1'?' · 默认锁定前 '+LOCK_FRAMES+' 帧 · 先选预测段再改自车轨迹':' · 基线可编辑');
+  var sl=document.getElementById('srcLock');
+  if(sl){
+    sl.style.display=(LOCK_HIST==='1')?'':'none';
+    sl.textContent=(LOCK_HIST==='1')?('锁定历史帧 · 种子 '+SEED_FRAMES+' 帧 / '+SRC.fps+' Hz = '+SEED_DUR.toFixed(1)+' s · 默认锁定前 '+LOCK_FRAMES+' 帧，先选预测开始点与时长'):'';
+  }
+}
+function clipSeedKfs(){
+  SRC.dur=SEED_DUR;
+  for(var i=0;i<ACTORS.length;i++){
+    for(var j=0;j<ACTORS[i].kfs.length;j++){ if(ACTORS[i].kfs[j].t>SRC.dur) ACTORS[i].kfs[j].t=SRC.dur; }
+    ACTORS[i].kfs.sort(function(p,q){return p.t-q.t;}); dedupeKfs(ACTORS[i]);
+  }
+}
+function clampPredDur(){
+  var s=parseFloat(PRED_START)||LOCK_MIN, d=parseFloat(PRED_DUR)||0, mx=SEED_DUR-s;
+  if(d>mx) d=mx;
+  if(d<0.5) d=Math.max(0.5,mx);
+  PRED_DUR=(Math.round(d*10)/10).toFixed(1);
+}
+function syncPredBar(){
+  var bar=document.getElementById('predBar'); if(bar) bar.style.display=(LOCK_HIST==='1')?'flex':'none';
+  var inf=document.getElementById('predInfo');
+  if(inf) inf.textContent='种子片段 '+SEED_FRAMES+' 帧 · '+SRC.fps+' Hz · '+SEED_DUR.toFixed(1)+' s；默认锁定前 '+LOCK_FRAMES+' 帧（0–'+LOCK_MIN.toFixed(1)+' s）不可标记';
+  var ss=document.getElementById('predStartSel');
+  if(ss){
+    var o='<option value="">预测开始点</option>';
+    for(var i=0;i<CFG_STARTS.length;i++){ o+='<option value="'+CFG_STARTS[i]+'"'+(PRED_START===CFG_STARTS[i]?' selected':'')+'>'+CFG_STARTS[i]+' s</option>'; }
+    if(PRED_START && CFG_STARTS.indexOf(PRED_START)<0) o+='<option value="'+PRED_START+'" selected>'+PRED_START+' s（时间轴选点）</option>';
+    ss.innerHTML=o; ss.disabled=promptMode(); ss.title=promptMode()?'只读查看：每行预测开始点在右侧配置行内设置':'预测开始点';
+  }
+  var dd=document.getElementById('predDurSel');
+  if(dd){
+    var o2='<option value="">预测时长</option>';
+    for(var j=0;j<PRED_DURS.length;j++){ o2+='<option value="'+PRED_DURS[j]+'"'+(PRED_DUR===PRED_DURS[j]+'.0'||PRED_DUR===PRED_DURS[j]?' selected':'')+'>'+PRED_DURS[j]+' s</option>'; }
+    if(PRED_DUR && PRED_DURS.indexOf(String(parseFloat(PRED_DUR)))<0) o2+='<option value="'+PRED_DUR+'" selected>'+PRED_DUR+' s</option>';
+    dd.innerHTML=o2; dd.disabled=promptMode(); dd.title=promptMode()?'只读查看：每行预测时长在右侧配置行内设置':'预测时长';
+  }
+  var b=document.getElementById('predPickBtn');
+  if(b){ b.className='pb-btn'+(PRED_PICK?' on':''); b.textContent=PRED_PICK?'点标尺选点中 · 取消':(promptMode()?'在时间轴上选当前行推理时间点':'在时间轴上选开始点'); b.disabled=false; }
+  var du=document.getElementById('durSel');
+  if(du && LOCK_HIST==='1'){ du.value=String(SRC.dur); du.disabled=true; }
+  var nt=document.getElementById('predNote');
+  if(nt) nt.textContent=promptMode()?'只读查看 · 点标尺为当前行选推理时间点；预测时长在右侧配置行内逐行设置'
+    :(predReady()?('待新增行预测段 '+PRED_START+'–'+predSelEnd().toFixed(1)+' s · 可新增自车轨迹'):'请先选开始点与时长');
+}
+function togglePredPick(){
+  PRED_PICK=!PRED_PICK; syncPredBar();
+  toast(PRED_PICK?(promptMode()?'已开启选点：点击时间轴标尺行，即把当前配置行的推理时间点设为该时刻':'已开启选点：点击时间轴标尺行（1.0 s 之后）即设定预测开始点'):'已关闭选点模式');
+}
+function pickPredStart(t){
+  var v=Math.max(LOCK_MIN,Math.min(SEED_DUR-0.5,Math.round(t*10)/10)).toFixed(1);
+  PRED_PICK=false;
+  if(promptMode()){
+    var pr=CFG_ROWS[CFG_ACTIVE];
+    if(!pr){ toast('请先在右侧新增一行自然语言描述','warn'); return; }
+    setPromptStart(CFG_ACTIVE,v);
+    seekTo(parseFloat(pr.start));
+    toast('配置 '+(CFG_ACTIVE+1)+' 的推理时间点已选为 '+pr.start+' s，播放头已定位到该帧','ok');
+    return;
+  }
+  PRED_START=v;
+  if(!PRED_DUR) PRED_DUR='4.0';
+  clampPredDur(); syncPredBar(); renderCfgRows(); renderProps(); renderTimeline();
+  toast('预测开始点已选定 '+v+' s；预测段 '+v+'–'+predSelEnd().toFixed(1)+' s，可新增一条自车轨迹','ok');
+}
+function setPredStart(v){
+  if(v==='') return;
+  PRED_START=Math.max(LOCK_MIN,Math.min(SEED_DUR-0.5,Math.round(parseFloat(v)*10)/10)).toFixed(1);
+  clampPredDur(); syncPredBar(); renderCfgRows(); renderProps(); renderTimeline();
+  toast('预测开始点设为 '+PRED_START+' s；默认锁定前 '+LOCK_FRAMES+' 帧 0–'+LOCK_MIN.toFixed(1)+' s 不可标记');
+}
+function setPredDur(v){
+  if(v==='') return;
+  PRED_DUR=String(Math.round(parseFloat(v)*10)/10);
+  clampPredDur(); syncPredBar(); renderCfgRows(); renderProps(); renderTimeline();
+  toast('预测时长设为 '+PRED_DUR+' s；预测段 '+PRED_START+'–'+predSelEnd().toFixed(1)+' s');
+}
+function cfgEgo(){
+  var e=ACTORS.filter(function(a){return a.role==='自车';});
+  return e.length?e[0]:null;
+}
+function defaultSel(){
+  if(LOCK_HIST==='1'){ var e=cfgEgo(); if(e) return e.id; }
+  return ACTORS[0]?ACTORS[0].id:'';
+}
+function cloneKfs(a){ return JSON.parse(JSON.stringify(a.kfs)); }
+function trajName(a){ return a.name+' · '+a.kfs.length+' 关键帧'; }
+function newCfgRow(a,st,du){
+  return {id:'轨迹 '+(CFG_ROWS.length+1), ego:a.id, traj:trajName(a), start:st||PRED_START||String(LOCK_MIN), dur:parseFloat(du||PRED_DUR||4).toFixed(1), kfs:cloneKfs(a)};
+}
+function syncActiveRow(){
+  if(promptMode()) return;
+  var a=cfgEgo(), r=CFG_ROWS[CFG_ACTIVE]; if(!a||!r) return;
+  r.kfs=cloneKfs(a); r.traj=trajName(a);
+}
+function addCfgRow(){
+  if(LOCK_HIST!=='1'||!predReady()) return;
+  var a=cfgEgo(); if(!a) return;
+  if(!CFG_ROWS.length){ CFG_ROWS.push(newCfgRow(a,PRED_START,PRED_DUR)); CFG_ACTIVE=0; }
+  if(CFG_ACTIVE>=CFG_ROWS.length) CFG_ACTIVE=CFG_ROWS.length-1;
+  syncActiveRow();
+  renderCfgRows(); renderTimeline(); if(SHAPE==='scene') syncSceneFrame();
+}
+function addCfgTrajRow(){
+  if(LOCK_HIST!=='1') return;
+  if(promptMode()){ toast('第 1 步已选「用自然语言预测」，不编辑自车轨迹；请在右侧配置行填写自然语言描述','warn'); return; }
+  if(!predReady()){ toast('请先在时间轴上方选定预测开始点与预测时长，再新增一条自车轨迹','warn'); return; }
+  var a=cfgEgo(); if(!a) return;
+  syncActiveRow();
+  var r=newCfgRow(a,PRED_START,PRED_DUR); CFG_ROWS.push(r); CFG_ACTIVE=CFG_ROWS.length-1;
+  SEL=a.id; SEL_KF=null; CUR_T=parseFloat(r.start);
+  renderCfgRows(); renderActors(); renderProps();
+  renderTimeline(); if(SHAPE==='scene') syncSceneFrame();
+  toast('已新增「'+r.id+'」：预测段 '+r.start+'–'+(parseFloat(r.start)+parseFloat(r.dur)).toFixed(1)+' s，开始点与时长已存入该行；现在可修改这条自车轨迹','ok');
+}
+function loadCfgRow(i){
+  if(LOCK_HIST!=='1') return;
+  syncActiveRow();
+  var a=cfgEgo(), r=CFG_ROWS[i]; if(!a||!r) return;
+  a.kfs=JSON.parse(JSON.stringify(r.kfs));
+  CFG_ACTIVE=i; SEL=a.id; SEL_KF=null;
+  PRED_START=r.start; PRED_DUR=r.dur; PRED_PICK=false;
+  CUR_T=Math.min(SRC.dur,histEnd());
+  syncPredBar(); renderCfgRows(); renderActors(); renderProps();
+  renderTimeline(); if(SHAPE==='scene') syncSceneFrame();
+  tabTo('pActor');
+  toast('已载入「'+r.id+'」：预测段 '+r.start+'–'+predEnd().toFixed(1)+' s，可在画布 / 关键帧表格编辑自车轨迹');
+}
+/* 第 1 步选「用自然语言预测」：画布 / 时间轴只读查看，右侧逐行配置自然语言描述 */
+function renderPromptRows(box){
+  var h='<div class="sec-t">自然语言推演配置行 <span class="n">('+CFG_ROWS.length+')</span></div>';
+  h+='<div class="hint">每行 = 一次请求 = 1 份数据。画布只读查看，播放器 / 时间轴可播放、逐帧、拖动游标查看历史帧并选推理时间点；每行存预测开始点、预测时长与该行自然语言描述。</div>';
+  h+='<button class="btn" style="width:100%;margin:6px 0 8px" onclick="addPromptRow()">＋ 新增一行自然语言描述</button>';
+  if(!CFG_ROWS.length){
+    h+='<div class="hint" style="color:#b45309;">还没有配置行，请点上方按钮新增一行。</div>';
+    box.innerHTML=h; return;
+  }
+  for(var i=0;i<CFG_ROWS.length;i++){
+    var r=CFG_ROWS[i], o='', o2='';
+    for(var j=0;j<CFG_STARTS.length;j++) o+='<option value="'+CFG_STARTS[j]+'"'+(r.start===CFG_STARTS[j]?' selected':'')+'>'+CFG_STARTS[j]+' s</option>';
+    if(CFG_STARTS.indexOf(r.start)<0) o+='<option value="'+r.start+'" selected>'+r.start+' s</option>';
+    for(var j2=0;j2<PRED_DURS.length;j2++) o2+='<option value="'+PRED_DURS[j2]+'"'+(String(r.dur)===PRED_DURS[j2]+'.0'||String(r.dur)===PRED_DURS[j2]?' selected':'')+'>'+PRED_DURS[j2]+' s</option>';
+    if(PRED_DURS.indexOf(String(parseFloat(r.dur)))<0) o2+='<option value="'+r.dur+'" selected>'+r.dur+' s</option>';
+    h+='<div class="info-card" style="margin-bottom:8px;"><div class="t">配置 '+(i+1)+' <span class="tag-ro">instruction</span></div>';
+    h+='<div class="kv" style="margin:4px 0;"><span class="k">预测开始点</span><select class="form-i" style="width:100%;height:24px;font-size:11px;padding:1px 4px" onchange="setPromptStart('+i+',this.value)">'+o+'</select>';
+    h+='<span class="k">预测时长</span><select class="form-i" style="width:100%;height:24px;font-size:11px;padding:1px 4px" onchange="setPromptDur('+i+',this.value)">'+o2+'</select></div>';
+    h+='<textarea class="form-i" style="width:100%;height:56px;padding:5px 7px;font-size:11.5px;resize:vertical;" placeholder="用一句自然语言描述未来推演，例：右侧车辆汇入自车前方" onchange="setPromptText('+i+',this.value)">'+esc(r.prompt||'')+'</textarea>';
+    h+='<div style="text-align:right;margin-top:4px;"><span class="pl-view" onclick="setPromptStartFromPlayhead('+i+')" title="把当前播放头 t='+CUR_T.toFixed(1)+' s 设为本行推理时间点">取当前播放头 t='+CUR_T.toFixed(1)+' s</span> <span style="cursor:pointer;color:var(--text-3);font-size:11px;margin-left:8px" onclick="delPromptRow('+i+')">删除该行</span></div></div>';
+  }
+  h+='<div class="hint">共 <b>'+CFG_ROWS.length+'</b> 行 → 产出 <b>'+CFG_ROWS.length+'</b> 份数据；模型返回含历史帧与预测帧的数据包，环境 / 像素参数与历史帧一致。</div>';
+  box.innerHTML=h;
+}
+function addPromptRow(){
+  if(!promptMode()) return;
+  CFG_ROWS.push({id:'描述行 '+(CFG_ROWS.length+1),ego:'',traj:'',start:'2.0',dur:'4.0',kfs:[],prompt:''});
+  CFG_ACTIVE=CFG_ROWS.length-1;
+  renderCfgRows(); renderTimeline();
+  toast('已新增 1 行自然语言描述配置','ok');
+}
+function setPromptText(i,v){ var r=CFG_ROWS[i]; if(!r) return; r.prompt=(v||'').trim(); toast('配置 '+(i+1)+' 的自然语言描述已保存'); }
+function setPromptStart(i,v){
+  var r=CFG_ROWS[i]; if(!r) return;
+  r.start=Math.max(LOCK_MIN,Math.min(SEED_DUR-0.5,Math.round(parseFloat(v)*10)/10)).toFixed(1);
+  clampRowDur(r); renderCfgRows(); renderTimeline();
+  toast('配置 '+(i+1)+' 预测开始点 '+r.start+' s');
+}
+function setPromptStartFromPlayhead(i){
+  if(!promptMode()) return;
+  var r=CFG_ROWS[i]; if(!r) return;
+  setPromptStart(i,CUR_T.toFixed(1));
+  toast('配置 '+(i+1)+' 的推理时间点已设为播放头 '+r.start+' s','ok');
+}
+function setPromptDur(i,v){
+  var r=CFG_ROWS[i]; if(!r) return;
+  r.dur=(Math.round(parseFloat(v)*10)/10).toFixed(1);
+  clampRowDur(r); renderCfgRows(); renderTimeline();
+  toast('配置 '+(i+1)+' 预测时长 '+r.dur+' s');
+}
+function delPromptRow(i){
+  if(!promptMode()) return;
+  if(CFG_ROWS.length<=1){ toast('至少保留 1 行配置'); return; }
+  CFG_ROWS.splice(i,1); if(CFG_ACTIVE>=CFG_ROWS.length) CFG_ACTIVE=CFG_ROWS.length-1;
+  renderCfgRows(); renderTimeline(); toast('已删除该行自然语言描述配置');
+}
+function renderCfgRows(){
+  var box=document.getElementById('cfgRowsBox'); if(!box) return;
+  if(LOCK_HIST!=='1'){ box.innerHTML=''; return; }
+  if(promptMode()){ renderPromptRows(box); return; }
+  var h='<div class="sec-t">生成配置行 <span class="n">('+CFG_ROWS.length+')</span></div>';
+  h+='<button class="btn" style="width:100%;margin:4px 0 8px" onclick="addCfgTrajRow()">＋ 新增一条自车轨迹</button>';
+  if(!CFG_ROWS.length){
+    h+='<div class="hint" style="color:#b45309;">还没有自车轨迹配置行。请先在时间轴上方选定预测开始点（1.0 s 之后）与预测时长，再点上方按钮新增一条轨迹；开始点与时长会存入该行配置。</div>';
+    box.innerHTML=h; return;
+  }
+  h+='<div class="hint">每行存预测开始点、预测时长与一条自车轨迹；每行 1 次请求＝1 份数据。</div>';
+  h+='<div class="kf-tbl"><div class="kf-head"><span class="kf-idx">#</span><span style="flex:1">自车轨迹</span><span style="width:70px">开始点</span><span style="width:62px">时长</span><span style="width:44px"></span></div>';
+  for(var i=0;i<CFG_ROWS.length;i++){
+    var r=CFG_ROWS[i], o='', o2='', act=(i===CFG_ACTIVE);
+    for(var j=0;j<CFG_STARTS.length;j++) o+='<option value="'+CFG_STARTS[j]+'"'+(r.start===CFG_STARTS[j]?' selected':'')+'>'+CFG_STARTS[j]+' s</option>';
+    if(CFG_STARTS.indexOf(r.start)<0) o+='<option value="'+r.start+'" selected>'+r.start+' s</option>';
+    for(var j2=0;j2<PRED_DURS.length;j2++) o2+='<option value="'+PRED_DURS[j2]+'"'+(String(r.dur)===PRED_DURS[j2]+'.0'||String(r.dur)===PRED_DURS[j2]?' selected':'')+'>'+PRED_DURS[j2]+' s</option>';
+    if(PRED_DURS.indexOf(String(parseFloat(r.dur)))<0) o2+='<option value="'+r.dur+'" selected>'+r.dur+' s</option>';
+    h+='<div class="kf-row'+(act?' sel':'')+'"><span class="kf-idx">'+(act?'●':(i+1))+'</span>'
+      +'<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(r.id+' · '+r.traj+' · 预测段 '+r.start+'–'+(parseFloat(r.start)+parseFloat(r.dur)).toFixed(1)+' s')+'">'+esc(r.id+' · '+r.traj)+'</span>'
+      +'<select class="form-i" style="height:22px;width:70px;font-size:10.5px;padding:1px 3px" onchange="setCfgStart('+i+',this.value)">'+o+'</select>'
+      +'<select class="form-i" style="height:22px;width:62px;font-size:10.5px;padding:1px 3px" onchange="setCfgDur('+i+',this.value)">'+o2+'</select>'
+      +'<span style="width:44px;text-align:center;white-space:nowrap">'
+      +'<span style="cursor:pointer;color:var(--primary);margin-right:6px" onclick="loadCfgRow('+i+')" title="载入该行到画布继续编辑">编辑</span>'
+      +'<span style="cursor:pointer;color:var(--text-3)" onclick="delCfgRow('+i+')" title="删除该行">×</span></span></div>';
+  }
+  h+='</div>';
+  h+='<div class="hint">共 <b>'+CFG_ROWS.length+'</b> 行 → 产出 <b>'+CFG_ROWS.length+'</b> 份数据；模型返回含历史帧与预测帧的数据包，环境 / 像素参数与历史帧一致，不在此处配置。</div>';
+  box.innerHTML=h;
+}
+function setCfgStart(i,v){
+  var r=CFG_ROWS[i]; if(!r) return;
+  var s=Math.max(LOCK_MIN,Math.min(SEED_DUR-0.5,Math.round(parseFloat(v)*10)/10));
+  r.start=s.toFixed(1);
+  if(i===CFG_ACTIVE){ PRED_START=r.start; clampPredDur(); r.dur=PRED_DUR; }
+  else clampRowDur(r);
+  if(LOCK_HIST==='1' && CUR_T<histEnd()-0.001) CUR_T=Math.min(SRC.dur,histEnd());
+  syncPredBar(); renderCfgRows(); renderProps(); renderActors(); renderTimeline(); if(SHAPE==='scene') syncSceneFrame();
+  toast('开始预测时间点设为 '+r.start+' s；历史只读区间已同步，播放头已落在预测段');
+}
+function clampRowDur(r){
+  var mx=SEED_DUR-parseFloat(r.start);
+  if(parseFloat(r.dur)>mx) r.dur=(Math.round(mx*10)/10).toFixed(1);
+}
+function setCfgDur(i,v){
+  var r=CFG_ROWS[i]; if(!r) return;
+  r.dur=(Math.round(parseFloat(v)*10)/10).toFixed(1);
+  clampRowDur(r);
+  if(i===CFG_ACTIVE){ PRED_DUR=r.dur; clampPredDur(); }
+  syncPredBar(); renderCfgRows(); renderProps(); renderTimeline(); if(SHAPE==='scene') syncSceneFrame();
+  toast('预测时长设为 '+r.dur+' s；该行预测段 '+r.start+'–'+(parseFloat(r.start)+parseFloat(r.dur)).toFixed(1)+' s');
+}
+function delCfgRow(i){
+  if(CFG_ROWS.length<=1){ toast('至少保留 1 行配置'); return; }
+  CFG_ROWS.splice(i,1);
+  if(CFG_ACTIVE>=CFG_ROWS.length) CFG_ACTIVE=CFG_ROWS.length-1;
+  if(CFG_ACTIVE<0) CFG_ACTIVE=0;
+  loadCfgRow(CFG_ACTIVE);
+  renderCfgRows();
+  toast('已删除该配置行');
+}
+function histEnd(){
+  if(LOCK_HIST!=='1') return 0;
+  var r=activeRow();
+  if(r){ var v=parseFloat(r.start); if(!isNaN(v)) return v; }
+  var p=parseFloat(PRED_START);
+  return !isNaN(p)?p:LOCK_MIN;
+}
+function histToast(){ toast('0 至 '+histEnd().toFixed(1)+' s 为锁定只读历史帧（前 '+LOCK_FRAMES+' 帧默认锁定），不可标记 / 编辑；只能编辑预测段内的自车轨迹'); }
+/* 已存在帧的编辑按帧时刻守卫；新增 / 绘制 / 拖动类操作夹到预测段 */
+function editT(){ return LOCK_HIST==='1'?Math.min(predEnd(),Math.max(CUR_T,histEnd())):CUR_T; }
+function editDrop(t){ return LOCK_HIST==='1'?Math.min(predEnd(),Math.max(t,histEnd())):t; }
+function guardEdit(a,t){
+  if(!guardActor(a)){ tspLockedToast(); return false; }
+  if(LOCK_HIST==='1' && t!==undefined && t<histEnd()-0.001){ histToast(); return false; }
+  if(LOCK_HIST==='1' && t!==undefined && t>predEnd()+0.001){ toast('超出该行预测段 '+histEnd().toFixed(1)+'–'+predEnd().toFixed(1)+' s，只能编辑预测段内的自车轨迹'); return false; }
+  return true;
+}
+function tspLockedToast(){ toast('约束历史帧已打开：前 '+LOCK_FRAMES+' 帧默认锁定，0 至开始预测时间点为只读历史帧；只能编辑预测段内的自车轨迹'); }
+function actorRO(a){ return LOCK_HIST==='1' && !(a && a.role==='自车'); }
+function guardActor(a){ return LOCK_HIST!=='1' || !!(a && a.role==='自车'); }
+/* 内部同步入口：预测方式由任务配置第 1 步通过 URL 带入，本页不提供切换 UI */
+function setBehavior(v){
+  BEHAVIOR=(v==='prompt'?'prompt':'poses');
+  if(promptMode() && TOOL!=='select'){ TOOL='select'; DRAW_PTS=0; }
+  applyBehaviorMode();
+  renderActors(); renderProps(); renderTimeline();
+}
+function setInstruction(v){ INSTRUCTION=(v||'').trim(); applyBehaviorMode(); }
+function applyBehaviorMode(){
+  var pm=promptMode(), blocked=pm||(LOCK_HIST==='1'&&!predReady()), canvasBlocked=(LOCK_HIST==='1'&&!predReady()&&!pm), bar=document.getElementById('modeBar');
+  if(bar){ bar.style.display=(LOCK_HIST==='1')?'flex':'none'; bar.className='modebar'+(pm?' locked':''); }
+  var bt=document.getElementById('behaviorText');
+  if(bt) bt.textContent=pm?'用自然语言预测 · instruction':'按自车轨迹预测 · future.ego_poses';
+  var nt=document.getElementById('modeNote');
+  if(nt) nt.textContent=pm?'第 1 步已选 · 画布只读查看，播放器 / 时间轴可播放定位选推理时间点；请右侧逐行填写自然语言描述':'第 1 步已选 · 可编辑自车预测段轨迹';
+  var cb=document.getElementById('canvasBox'); if(cb){ cb.style.pointerEvents=canvasBlocked?'none':''; cb.style.opacity=canvasBlocked?'.6':''; }
+  var ov=document.getElementById('canvasLock');
+  if(ov){
+    ov.className='cv-lock'+(pm?' view':'');
+    ov.style.display=(pm||canvasBlocked)?'block':'none';
+    if(pm) ov.innerHTML='第 1 步已选「用自然语言预测」<br>画布只读查看 · 播放器 / 时间轴可播放、逐帧定位查看历史帧<br>请在右侧「配置行」逐行填写自然语言描述';
+    else if(canvasBlocked) ov.innerHTML='尚未选定预测段<br>请先在时间轴上方选预测开始点与预测时长<br>再新增一条自车轨迹后即可编辑';
+  }
+  var tl=document.querySelector('.timeline'); if(tl){ tl.style.pointerEvents=''; tl.style.opacity=''; }
+  var pl=document.querySelectorAll('.player button,.player select,.player input');
+  for(var i=0;i<pl.length;i++){
+    var el=pl[i];
+    if(pm) el.disabled=(el.id==='durSel'||el.id==='autoKf');
+    else el.disabled=(LOCK_HIST==='1'&&el.id==='durSel')?true:blocked;
+  }
+  var tb=document.querySelectorAll('.tools button,.tools select,.tools input');
+  for(var j=0;j<tb.length;j++){ tb[j].disabled=blocked; }
+  var tbb=document.querySelectorAll('.topbar button');
+  for(var q=0;q<tbb.length;q++){ var oc=tbb[q].getAttribute('onclick')||''; if(oc.indexOf('undoStep(')>=0||oc.indexOf('redoStep(')>=0) tbb[q].disabled=blocked; }
+  var tt=document.getElementById('topTip');
+  if(tt && pm) tt.innerHTML='第 1 步已选<b>用自然语言预测</b>：画布编辑与所有自车 / 目标物的运动参数只读，其它属性仍可调整；<b>播放器与时间轴保持可用</b>，可播放、逐帧、拖动游标查看任一历史帧，再据此选定该行的推理时间点。<br>请在右侧「配置行」逐行填写自然语言描述，随「保存并返回」带入生成配置行；起点与预测方式由任务配置第 1 步选定，本页不可切换。';
+  syncPredBar();
+  applyMotionLock();
+}
+function applyMotionLock(){
+  var pm=promptMode()||(LOCK_HIST==='1'&&!predReady());
+  var pa=document.getElementById('pActor');
+  if(pa){
+    var els=pa.querySelectorAll('input,select,button');
+    for(var k=0;k<els.length;k++){
+      var el=els[k], oc=(el.getAttribute('onchange')||'')+' '+(el.getAttribute('onclick')||'');
+      var motion=/setField\('(speed|dyn|rotMode|yaw|roll|pitch|interp|profile)'|setKf\(|editKf|removeKfAt\(|addKf\(|delKf\(|setTool\('traj'\)|setAddMode\(|setKfSpeed\(|copyActor\(|askDelActor\(/.test(oc);
+      if(pm && motion){ el.disabled=true; el.style.opacity='.55'; el.title='自然语言驱动：运动参数已禁用'; }
+      else if(!pm && motion && el.title==='自然语言驱动：运动参数已禁用'){ el.disabled=false; el.style.opacity=''; el.title=''; }
+    }
+  }
+  var pe=document.getElementById('pEgo');
+  if(pe){
+    var es=pe.querySelectorAll('button,select,[onclick]');
+    for(var m=0;m<es.length;m++){
+      var e2=es[m], oc2=(e2.getAttribute('onchange')||'')+' '+(e2.getAttribute('onclick')||'');
+      if(/addCfgTrajRow\(|setCfgStart\(|loadCfgRow\(|delCfgRow\(/.test(oc2)){
+        e2.style.pointerEvents=pm?'none':''; e2.style.opacity=pm?'.45':'';
+        if(e2.tagName==='SELECT'||e2.tagName==='BUTTON') e2.disabled=pm;
+      }
+    }
+  }
+}
+function applyTspPaneLock(){
+  if(LOCK_HIST!=='1') return;
+  var li=document.querySelectorAll('.lib-item');
+  for(var i=0;i<li.length;i++){ li[i].style.pointerEvents='none'; li[i].style.opacity='.5'; li[i].title='约束历史帧已打开，只编辑自车轨迹'; }
+  var lt=document.getElementById('libTip');
+  if(lt) lt.innerHTML='约束历史帧已打开：前 <b>'+LOCK_FRAMES+' 帧（0–'+LOCK_MIN.toFixed(1)+' s）默认锁定</b>，0 至开始预测时间点为只读历史帧，动态目标物与历史帧<b>信息完整展示、仅不开放编辑</b>；先在时间轴上方选预测开始点与时长，再用「＋ 新增一条自车轨迹」增加行，两点信息存入该行。';
+  var tt=document.getElementById('topTip');
+  if(tt) tt.innerHTML='约束历史帧已打开：前 <b>'+LOCK_FRAMES+' 帧（0–'+LOCK_MIN.toFixed(1)+' s）默认锁定</b>，0 至开始预测时间点为只读历史帧；之后由模型预测。<br>先在时间轴上方<b>选定预测开始点与预测时长</b>，再新增一条对应的自车轨迹；两点信息存入该行配置。模型返回含历史帧与预测帧的数据包，环境 / 像素参数与历史帧一致。';
+  syncPredBar();
+  renderActorPane();
+  if(SHAPE==='scene') syncSceneFrame();
+  renderTimeline();
+  if(promptMode()||(LOCK_HIST==='1'&&!predReady())){ syncPredBar(); applyMotionLock(); return; }
+  var pa=document.getElementById('pActor');
+  if(pa){
+    var els=pa.querySelectorAll('input,select,button');
+    var viewOnly=(function(){ var c=curActor(); return !!(c && c.role!=='自车'); })();
+    for(var k=0;k<els.length;k++){
+      var el=els[k], oc=(el.getAttribute('onchange')||'')+' '+(el.getAttribute('onclick')||'');
+      if(String(el.className).indexOf('view-back')>=0 || oc.indexOf("tabTo('pEgo')")>=0) continue;
+      if(!viewOnly && (oc.indexOf("setField('interp'")>=0 || oc.indexOf("setField('profile'")>=0)) continue;
+      if(/setField\(|setKf\(|copyActor\(|askDelActor\(/.test(oc)
+         || (viewOnly && /addKf\(|delKf\(|setTool\('traj'\)|setAddMode\(|setKfSpeed\(|editKf|removeKfAt\(|setField\('interp'|setField\('profile'/.test(oc))){
+        el.disabled=true; el.style.opacity='.55'; el.title='约束态只读';
+      }
+    }
+  }
+  var du=document.getElementById('durSel'); if(du){ du.disabled=true; du.value=String(SRC.dur); du.title='片段时长由种子数据决定（'+SEED_FRAMES+' 帧 · '+SRC.fps+' Hz = '+SEED_DUR.toFixed(1)+' s）；预测时长在时间轴上方 / 配置行内逐行设置'; }
+  var ak=document.getElementById('autoKf'); if(ak){ ak.disabled=true; }
+}
+/* ---------- 采集型 / 文件型 文案分流 ---------- */
+function applyShape(){
+  if(SHAPE==='scene') applyShapeScene();
+  applyType();
+  applyScenePick();
+}
+function applyShapeScene(){
+  initSceneUI();
+  document.getElementById('crumbType').textContent='采集型场景编辑';
+  document.getElementById('topBadge').textContent='采集型种子数据 · 起点由任务配置带入';
+  document.getElementById('topTip').innerHTML='采集型 scene 种子数据（历史图片帧、点云帧与几何真值）由<b>任务配置</b>中的起点带入，编辑器只接收已加载的基线，本页不可切换起点、不提供导入入口。<br>只读底图按 BEV 点云 + 几何真值叠加渲染；自车未来轨迹、动态目标物属性与轨迹可编辑。';
+  document.getElementById('libTip').innerHTML='元件都是<b>动态场景对象</b>，添加后可改属性与轨迹，写入编辑结果。几何真值随采集数据只读加载并叠加渲染，不提供几何编辑入口。';
+  document.getElementById('srcTask').textContent='城市道路种子集 v2 · 生成';
+  document.getElementById('srcTaskSub').textContent='任务类型：生成';
+  document.getElementById('srcCard3K').textContent='采集型 · scene 种子数据 · 只读';
+  document.getElementById('srcXodr').textContent='城市道路种子集 v2 · 片段 0001-0180';
+  document.getElementById('srcXodrMeta').textContent=LOCK_HIST==='1'?(SEED_FRAMES+' 帧 · '+SRC.fps+' Hz · '+SEED_DUR.toFixed(1)+' s · 默认锁定前 '+LOCK_FRAMES+' 帧'):'图片帧 / 点云帧 / 几何真值 · 1,670 帧';
+  document.getElementById('srcCard4K').textContent='自车未来轨迹 · 可编辑';
+  document.getElementById('srcXosc').textContent='ego_trajectory.json';
+  document.getElementById('srcXoscMeta').textContent=ACTORS.length+' 实体 / '+SRC.fps+' fps / '+SRC.dur+' s';
+  document.getElementById('cvBadgeTitle').textContent='历史图片帧 / 点云帧 / 几何真值 · 只读';
+  document.getElementById('cvRoadName').textContent='城市道路种子集 v2';
+  document.getElementById('cvBadgeTip').innerHTML='采集型种子数据在任务配置中带入，历史图片帧、点云帧与几何真值只读加载，按 BEV 点云叠加白色矢量几何渲染。<br>BEV / ORT 只切换只读底图的呈现方式；图层下拉可分别开关相机帧、点云与几何真值。编辑范围限自车未来轨迹与动态目标物。';
+  document.getElementById('cvLegend').innerHTML='<span><i style="background:#2563eb"></i>自车</span><span><i style="background:#ef4444"></i>动态目标物</span><span><i style="background:#22c55e"></i>点云（蓝 / 绿 / 黄）</span><span><i style="background:#cbd5e1"></i>几何真值 · 只读</span><span><i style="background:#94a3b8"></i>只读历史帧</span>';
+  document.getElementById('lyRoadTxt').textContent='历史图片帧（只读）';
+  document.getElementById('lyLaneTxt').textContent='点云 + 几何真值（只读）';
+  document.getElementById('btnViewFull').textContent='采集全貌';
+  document.getElementById('btnViewEdit').textContent='编辑视图';
+  document.getElementById('btnExport').textContent='导出编辑结果';
+}
+
+/* ---------- 初始化 ---------- */
+function init(){
+  if(LOCK_HIST==='1'){
+    clipSeedKfs(); var eg=cfgEgo(); if(eg) SEL=eg.id;
+    if(promptMode() && !CFG_ROWS.length) CFG_ROWS.push({id:'描述行 1',ego:'',traj:'',start:'2.0',dur:'4.0',kfs:[],prompt:''});
+  }
+  document.getElementById('srcTask').textContent=SRC.task;
+  document.getElementById('srcXodr').textContent=SRC.xodr;
+  document.getElementById('srcXosc').textContent=SRC.xosc;
+  document.getElementById('cvRoadName').textContent=SRC.xodr;
+  document.getElementById('srcXodrMeta').textContent=SRC.xodrVer+' · '+ROAD_META.roads+' 条道路 / '+ROAD_META.laneSections+' 车道片';
+  document.getElementById('srcXoscMeta').textContent=SRC.xoscVer+' · '+ACTORS.length+' 实体 / '+SRC.fps+' fps / '+SRC.dur+' s';
+  applyShape();
+  renderLib(); renderRoad(); renderActors(); renderProps();
+  if(LOCK_HIST==='1'){
+    CUR_T=LOCK_MIN; SEL=defaultSel(); SEL_KF=null;
+    renderActors(); renderProps(); syncPredBar();
+    tabTo(promptMode()?'pEgo':'pActor');
+  }
+  document.addEventListener('mousemove',onDocMove);
+  document.addEventListener('mouseup',onDocUp);
+  document.addEventListener('click',function(e){
+    var dd=document.getElementById('ddMenu');
+    if(dd && dd.className.indexOf('show')>=0 && !(e.target.closest && e.target.closest('.dd'))) dd.className='dd-menu';
+  });
+}
+init();
+</script>
+</body>
+</html>

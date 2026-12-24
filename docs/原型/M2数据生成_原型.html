@@ -72,8 +72,14 @@ input,select,textarea{font-family:inherit;font-size:13px;}
 .sidebar{width:196px;background:var(--card);border-right:1px solid var(--border);padding:14px 10px;flex-shrink:0;position:sticky;top:56px;height:calc(100vh - 56px);overflow-y:auto;transition:width .18s ease,padding .18s ease;}
 .sidebar.collapsed{width:0;padding-left:0;padding-right:0;border-right:none;overflow:hidden;}
 .side-title{font-size:11px;color:var(--text-3);padding:0 10px;margin-bottom:8px;letter-spacing:.5px;}
-.side-group{font-size:11px;color:var(--text-3);padding:0 10px;margin:14px 0 6px;letter-spacing:.5px;display:flex;align-items:center;gap:6px;}
-.side-group::after{content:'';flex:1;height:1px;background:var(--border);}
+.side-group{margin-bottom:2px;}
+.side-group-head{padding:8px 10px;border-radius:var(--radius);color:var(--text);font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none;letter-spacing:.3px;}
+.side-group-head:hover{background:#f1f5f9;}
+.side-group-head .caret{font-size:10px;color:var(--text-3);font-weight:400;}
+.side-group.collapsed .side-group-body{display:none;}
+.side-group.collapsed .side-group-head .caret{transform:rotate(-90deg);}
+.side-group-body{padding-left:8px;}
+.side-group-body .side-item{padding:7px 10px;font-size:12px;}
 .side-item{padding:8px 10px;border-radius:var(--radius);color:var(--text-2);display:flex;align-items:center;justify-content:space-between;margin-bottom:2px;transition:all .15s;cursor:pointer;}
 .side-item:hover{background:#f1f5f9;color:var(--text);}
 .side-item.active{background:var(--primary-light);color:var(--primary);font-weight:500;}
@@ -160,15 +166,6 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
 
 .back-btn{display:inline-flex;align-items:center;gap:5px;color:var(--text-2);font-size:12.5px;margin-bottom:9px;}
 .back-btn:hover{color:var(--primary);}
-.fl-lib-item{display:block;width:100%;text-align:left;padding:7px 9px;border:1px solid var(--border);border-radius:7px;margin-bottom:6px;cursor:pointer;background:var(--card);font-size:12.5px;color:var(--text-2);}
-.fl-lib-item:hover{border-color:var(--primary);background:var(--primary-light);}
-.fl-lib-item .k{display:block;font-size:10.5px;color:var(--text-3);margin-top:2px;}
-.fl-edge-hit{stroke:transparent;stroke-width:12;fill:none;cursor:pointer;}
-.fl-port{cursor:crosshair;}
-.fl-mini{width:100%;border-collapse:collapse;font-size:12px;margin-top:4px;}
-.fl-mini th{text-align:left;font-weight:500;color:var(--text-3);padding:4px 6px;border-bottom:1px solid var(--border);}
-.fl-mini td{padding:3px 6px;border-bottom:1px solid var(--border);}
-.fl-mini .input{width:100%;}
 .crumb{font-size:12px;color:var(--text-3);margin-bottom:7px;}
 .crumb b{color:var(--text-2);font-weight:500;}
 .crumb .sep{color:var(--border-strong);margin:0 5px;}
@@ -196,7 +193,6 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
 .kv{display:grid;grid-template-columns:104px 1fr;gap:8px 12px;font-size:12.5px;}
 .kv dt{color:var(--text-2);}
 .kv dd{color:var(--text);word-break:break-all;}
-
 .preview-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;}
 .cam{aspect-ratio:16/9;border-radius:4px;background:linear-gradient(160deg,#334155,#1e293b);display:flex;align-items:flex-end;padding:5px 6px;color:#cbd5e1;font-size:10px;position:relative;overflow:hidden;}
 .cam::before{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(148,163,184,.18) 0%,transparent 42%),repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 1px,transparent 1px 22px);}
@@ -205,7 +201,6 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
 .lidar-box{margin-top:6px;aspect-ratio:16/7;border-radius:4px;background:#0f172a;position:relative;overflow:hidden;}
 .lidar-box svg{width:100%;height:100%;}
 .lidar-tag{position:absolute;left:7px;top:6px;color:#94a3b8;font-size:10px;}
-
 .check-list{display:flex;flex-direction:column;gap:10px;}
 .check{border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;display:flex;align-items:flex-start;gap:12px;}
 .check.pass{background:var(--success-bg);border-color:#a7f3d0;}
@@ -221,7 +216,6 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
 .metrics{display:flex;gap:18px;margin-top:8px;flex-wrap:wrap;}
 .metric{font-size:11.5px;color:var(--text-2);}
 .metric b{display:block;font-size:14px;color:var(--text);font-weight:600;font-variant-numeric:tabular-nums;}
-
 .tl{position:relative;padding-left:18px;}
 .tl::before{content:"";position:absolute;left:5px;top:6px;bottom:6px;width:1px;background:var(--border);}
 .tl-item{position:relative;padding-bottom:15px;font-size:12.5px;}
@@ -231,7 +225,6 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
 .tl-title{color:var(--text);}
 .tl-time{font-size:11.5px;color:var(--text-3);font-family:ui-monospace,Menlo,Consolas,monospace;}
 .tl-desc{font-size:11.5px;color:var(--text-2);}
-
 .tip{background:var(--info-bg);border:1px solid #b6e3f4;border-radius:var(--radius);padding:9px 12px;font-size:12px;color:#006fa8;display:flex;gap:8px;align-items:flex-start;margin-bottom:14px;}
 .tip.warn{background:var(--warning-bg);border-color:#fde68a;color:#92400e;}
 .tip.gray{background:#f8fafc;border-color:var(--border);color:var(--text-2);}
@@ -256,6 +249,8 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
 .form-label{font-size:12px;color:var(--text-2);}
 .form-label .req{color:var(--danger);}
 .form-hint{font-size:11px;color:var(--text-3);}
+.btn-gate{opacity:.6;border-style:dashed;}
+.wb-flash{box-shadow:0 0 0 2px var(--primary),0 0 0 6px rgba(0,159,227,.12);border-color:var(--primary);}
 .checkbox-row{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--text);align-items:center;}
 .checkbox-row label{display:flex;align-items:center;gap:6px;cursor:pointer;}
 .radio-card{border:1px solid var(--border-strong);border-radius:var(--radius);padding:12px 14px;cursor:pointer;transition:all .15s;}
@@ -334,16 +329,12 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
 
 .view{display:none;}
 .view.active{display:block;}
-.dag{background:#fafbfc;border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px;overflow-x:auto;}
-.node-box{cursor:pointer;}
-.node-box:hover rect{stroke-width:2;}
 .qa{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;background:#e2e8f0;color:var(--text-2);font-size:10px;font-weight:600;cursor:help;vertical-align:middle;flex-shrink:0;font-style:normal;}
 .qa:hover{background:var(--primary);color:#fff;}
 .qa-bubble{position:fixed;max-width:340px;background:#1f2937;color:#f8fafc;font-size:12px;line-height:1.6;padding:8px 11px;border-radius:6px;box-shadow:0 6px 20px rgba(15,23,42,.25);z-index:400;opacity:0;pointer-events:none;transition:opacity .12s;white-space:normal;}
 .qa-bubble.on{opacity:1;}
 .star{color:var(--text-3);font-size:12px;cursor:pointer;}
 .star.on{color:var(--warning);}
-.node-box.sel rect{stroke:var(--primary);stroke-width:2;fill:var(--primary-light);}
 
 .pn{position:fixed;left:8px;bottom:8px;width:196px;background:#1e293b;color:#e2e8f0;border-radius:10px;box-shadow:0 10px 28px rgba(15,23,42,.3);z-index:300;font-size:12px;overflow:hidden;}
 .pn-head{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 10px;background:#0f172a;cursor:pointer;}
@@ -454,7 +445,7 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
       <span class="bell-dot">6</span>
     </button>
     <div class="bell-panel" id="bell-panel">
-      <div class="msg"><span class="msg-ic" style="background:var(--danger)"></span><div><div class="msg-t">任务「城市路口-雨天-批量生成-11」执行失败</div><div class="msg-d">失败原因：节点「数据生成」输出校验不通过 · 3 分钟前</div></div></div>
+      <div class="msg"><span class="msg-ic" style="background:var(--danger)"></span><div><div class="msg-t">任务「城市路口-雨天-批量生成-11」执行失败</div><div class="msg-d">失败原因：生成阶段输出校验不通过 · 3 分钟前</div></div></div>
       <div class="msg"><span class="msg-ic" style="background:var(--success)"></span><div><div class="msg-t">任务「高速切入-批量生成-08」已完成</div><div class="msg-d">产出 1,860 段，检验通过率 92.4% · 26 分钟前</div></div></div>
       <div class="msg"><span class="msg-ic" style="background:var(--warning)"></span><div><div class="msg-t">人工复核待办已分配给你 12 条</div><div class="msg-d">批次 QC-20260916-03 · 1 小时前</div></div></div>
       <div class="msg"><span class="msg-ic" style="background:var(--primary)"></span><div><div class="msg-t">资源消耗提醒：城市道路数据项目</div><div class="msg-d">本月生成消耗已达参考值的 82%，仅作提醒，不影响运行 · 2 小时前</div></div></div>
@@ -468,18 +459,33 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
 <div class="layout">
   <aside class="sidebar">
     <div class="side-title">数据生成</div>
-    <div class="side-group">准备场景</div>
-    <div class="side-item" data-page="scene-res">场景资源</div>
-    <div class="side-group">生产编排</div>
-    <div class="side-item active" data-page="gen-list">任务管理</div>
-    <div class="side-item" data-page="gtpl">任务模板</div>
-    <div class="side-item" data-page="flow">流程编排方案</div>
-    <div class="side-group">执行监控</div>
-    <div class="side-item" data-page="sched">调度策略</div>
-    <div class="side-item" data-page="monitor">任务监控</div>
-    <div class="side-item" data-page="notify">日志与通知</div>
-    <div class="side-group">质检归档</div>
-    <div class="side-item" data-page="qc">检验与标注</div>
+    <div class="side-group" data-group="prepare">
+      <div class="side-group-head">准备场景 <span class="caret">▾</span></div>
+      <div class="side-group-body">
+        <div class="side-item" data-page="scene-res">场景资源</div>
+      </div>
+    </div>
+    <div class="side-group" data-group="orchestrate">
+      <div class="side-group-head">生产编排 <span class="caret">▾</span></div>
+      <div class="side-group-body">
+        <div class="side-item active" data-page="gen-list">任务管理</div>
+        <div class="side-item" data-page="gtpl">任务模板</div>
+      </div>
+    </div>
+    <div class="side-group" data-group="runtime">
+      <div class="side-group-head">执行监控 <span class="caret">▾</span></div>
+      <div class="side-group-body">
+        <div class="side-item" data-page="sched">调度策略</div>
+        <div class="side-item" data-page="monitor">任务监控</div>
+        <div class="side-item" data-page="notify">日志与通知</div>
+      </div>
+    </div>
+    <div class="side-group" data-group="qc">
+      <div class="side-group-head">质检归档 <span class="caret">▾</span></div>
+      <div class="side-group-body">
+        <div class="side-item" data-page="qc">检验与标注</div>
+      </div>
+    </div>
   </aside>
 
   <main class="main">
@@ -507,12 +513,16 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
       <div class="stat"><div class="stat-label"><i class="stat-dot" style="background:var(--danger)"></i>失败 / 终止</div><div class="stat-value">12</div></div>
       <div class="stat"><div class="stat-label">已归档</div><div class="stat-value">34</div><div class="stat-sub">只读，可被血缘引用</div></div>
     </div>
+    <div class="stats" style="grid-template-columns:repeat(2,1fr);margin-top:-4px;">
+      <div class="stat"><div class="stat-label"><i class="stat-dot" style="background:var(--primary)"></i>泛化</div><div class="stat-value">148</div><div class="stat-sub">占全部任务 59.7%</div></div>
+      <div class="stat"><div class="stat-label"><i class="stat-dot" style="background:var(--success)"></i>生成</div><div class="stat-value">100</div><div class="stat-sub">占全部任务 40.3%</div></div>
+    </div>
+
 
     <div class="filter-bar">
       <div class="field"><span class="field-label">所属项目 <span class="qa" data-tip="项目在「用户服务管理 · 项目管理」中创建与维护：定义成员、数据范围与资源参考值。此处只作归属与筛选，不在此新建项目。">?</span></span><select class="select" style="width:150px;"><option>城市道路数据项目</option><option>高速场景数据项目</option><option>全部项目</option></select></div>
       <div class="field"><span class="field-label">状态</span><select class="select"><option>全部状态</option><option>运行中</option><option>排队中</option><option>已完成</option><option>失败</option><option>已归档</option></select></div>
-      <div class="field"><span class="field-label">任务类型</span><select class="select"><option>全部</option><option>生成</option><option>泛化</option></select></div>
-      <div class="field"><span class="field-label">业务标签</span><select class="select"><option>全部标签</option><option>长尾场景</option><option>雨天</option><option>夜间</option><option>高优交付</option></select></div>
+      <div class="field"><span class="field-label">任务类型 <span class="qa" data-tip="只分泛化与生成两类：泛化只需种子数据与环境参数；生成在创建时选起点（新建或选已有场景资源）。">?</span></span><select class="select" style="width:172px;"><option>全部</option><option>泛化</option><option>生成</option></select></div>
       <div class="field"><span class="field-label">优先级</span><select class="select"><option>全部</option><option>高</option><option>中</option><option>低</option></select></div>
       <div class="field"><span class="field-label">创建者</span><select class="select"><option>全部</option><option>李工</option><option>王工</option><option>张工</option></select></div>
       <div class="field"><span class="field-label">创建时间</span><input class="input" style="width:132px;" value="近 7 天"></div>
@@ -530,7 +540,6 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
         <button class="btn btn-sm" onclick="tip('批量终止所选任务')">批量终止</button>
         <button class="btn btn-sm" onclick="tip('批量重试失败任务')">批量重试</button>
         <button class="btn btn-sm" onclick="tip('批量调整优先级：高 / 中 / 低')">调优先级</button>
-        <button class="btn btn-sm" onclick="tip('批量添加业务标签')">加标签</button>
         <button class="btn btn-sm" onclick="delConfirm('批量逻辑删除','所选 3 个任务')">批量删除</button>
       </div>
     </div>
@@ -539,16 +548,15 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
       <table>
         <thead><tr>
           <th class="col-check"><input type="checkbox" id="gnb-all"></th>
-<th>任务名称</th><th>所属项目</th><th>任务类型</th><th>业务标签</th><th>数据来源</th><th>状态</th><th>进度</th><th>优先级</th><th>创建者</th><th>创建时间</th><th>操作</th>
+<th>任务名称</th><th>所属项目</th><th>任务类型</th><th>输入 <span class="qa" data-tip="泛化任务的输入是种子数据；生成任务的输入是场景资源（生成前先配置）。">?</span></th><th>状态</th><th>进度</th><th>优先级</th><th>创建者</th><th>创建时间</th><th>操作</th>
         </tr></thead>
         <tbody>
           <tr>
             <td class="col-check"><input type="checkbox" class="gnb-item"></td>
             <td><div class="clip-name"><span class="clip-title" onclick="go('gen-detail')">城市路口-雨天-批量生成-12</span><span class="clip-id">GEN-20260914-12</span></div></td>
             <td><span class="tag tag-prj">城市道路数据项目</span></td>
-            <td><span class="badge badge-info">生成</span></td>
-            <td><div class="tags"><span class="tag">雨天</span><span class="tag">路口</span></div></td>
-            <td>场景 · 城市路口-雨天夜间 v7</td>
+            <td><span class="badge badge-info">泛化</span></td>
+            <td>采集型 · scene ｜ 城市道路种子集 v2</td>
             <td><span class="badge badge-info">运行中</span></td>
             <td><div class="bar-row" style="margin:0;"><span class="bar" style="max-width:78px;"><i style="width:62%"></i></span><span class="v" style="width:36px;">62%</span></div></td>
             <td><span class="badge badge-warning">高</span></td>
@@ -559,9 +567,8 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
             <td class="col-check"><input type="checkbox" class="gnb-item"></td>
             <td><div class="clip-name"><span class="clip-title" onclick="go('gen-detail')">高速切入-批量生成-08</span><span class="clip-id">GEN-20260913-08</span></div></td>
             <td><span class="tag tag-prj">高速场景数据项目</span></td>
-            <td><span class="badge badge-info">生成</span></td>
-            <td><div class="tags"><span class="tag">切入</span><span class="tag">高优交付</span></div></td>
-            <td>场景 · 高速匝道切入 v3</td>
+            <td><span class="badge badge-purple">生成</span></td>
+            <td>采集型 · control ｜ 高速控制视频集 v1</td>
             <td><span class="badge badge-success">已完成</span></td>
             <td><div class="bar-row" style="margin:0;"><span class="bar" style="max-width:78px;"><i style="width:100%"></i></span><span class="v" style="width:36px;">100%</span></div></td>
             <td><span class="badge badge-gray">中</span></td>
@@ -572,35 +579,32 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
             <td class="col-check"><input type="checkbox" class="gnb-item"></td>
             <td><div class="clip-name"><span class="clip-title" onclick="go('gen-detail')">隧道出口-强逆光-批量生成-05</span><span class="clip-id">GEN-20260915-05</span></div></td>
             <td><span class="tag tag-prj">长尾与极端场景项目</span></td>
-            <td><span class="badge badge-info">生成</span></td>
-            <td><div class="tags"><span class="tag">长尾场景</span><span class="tag">逆光</span></div></td>
-            <td>场景 · 隧道出口强逆光 v2</td>
+            <td><span class="badge badge-warning">生成</span></td>
+            <td>文件型 · OpenX ｜ e6mini.xodr + cut-in.xosc</td>
             <td><span class="badge badge-warning">排队中</span></td>
             <td><span style="color:var(--text-3)">— 队列第 2 位</span></td>
             <td><span class="badge badge-warning">高</span></td>
             <td>李工</td><td class="time">09-15 09:05</td>
-            <td><div class="ops"><button class="btn-text" onclick="go('gen-detail')">详情</button><button class="btn-text gray" onclick="tip('动态调整优先级：高 / 中 / 低')">调优先级</button><button class="btn-text gray" onclick="tip('提交流程配置')">查看流程</button></div></td>
+            <td><div class="ops"><button class="btn-text" onclick="go('gen-detail')">详情</button><button class="btn-text gray" onclick="tip('动态调整优先级：高 / 中 / 低')">调优先级</button></div></td>
           </tr>
           <tr>
             <td class="col-check"><input type="checkbox" class="gnb-item"></td>
             <td><div class="clip-name"><span class="clip-title" onclick="go('gen-detail')">施工占道-夜间-批量生成-11</span><span class="clip-id">GEN-20260915-11</span></div></td>
             <td><span class="tag tag-prj">城市道路数据项目</span></td>
-            <td><span class="badge badge-info">生成</span></td>
-            <td><div class="tags"><span class="tag">占道</span><span class="tag">夜间</span></div></td>
-            <td>场景 · 施工占道 v4</td>
+            <td><span class="badge badge-info">泛化</span></td>
+            <td>采集型 · scene ｜ 施工占道种子集 v1</td>
             <td><span class="badge badge-danger">失败</span></td>
-            <td><span style="color:var(--danger)">节点「数据生成」输出校验不通过</span></td>
+            <td><span style="color:var(--danger)">生成阶段输出校验不通过</span></td>
             <td><span class="badge badge-gray">中</span></td>
             <td>张工</td><td class="time">09-15 20:11</td>
-<td><div class="ops"><button class="btn-text" onclick="go('gen-detail')">详情</button><button class="btn-text gray" onclick="tip('按原参数重试，仅重跑失败批次')">重试</button><button class="btn-text gray" onclick="go('flow-edit')">调流程</button></div></td>
+<td><div class="ops"><button class="btn-text" onclick="go('gen-detail')">详情</button><button class="btn-text gray" onclick="tip('按原参数重试，仅重跑失败批次')">重试</button></div></td>
           </tr>
           <tr>
             <td class="col-check"><input type="checkbox" class="gnb-item"></td>
             <td><div class="clip-name"><span class="clip-title" onclick="go('gen-detail')">环岛多车-批量生成-03</span><span class="clip-id">GEN-20260828-03</span></div></td>
             <td><span class="tag tag-prj">城市道路数据项目</span></td>
-            <td><span class="badge badge-info">生成</span></td>
-            <td><div class="tags"><span class="tag">环岛</span></div></td>
-            <td>场景 · 环岛多车流 v1</td>
+            <td><span class="badge badge-warning">生成</span></td>
+            <td>采集型 · scene ｜ 环岛多车流种子集 v1</td>
             <td><span class="badge badge-gray">已归档</span></td>
             <td><span style="color:var(--text-3)">1,940 段 · 已交付</span></td>
             <td><span class="badge badge-gray">低</span></td>
@@ -611,9 +615,8 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
             <td class="col-check"><input type="checkbox" class="gnb-item"></td>
             <td><div class="clip-name"><span class="clip-title" onclick="go('gen-detail')">高速段-天气泛化-02</span><span class="clip-id">GEN-20260916-02</span></div></td>
             <td><span class="tag tag-prj">高速场景数据项目</span></td>
-            <td><span class="badge badge-purple">泛化</span></td>
-            <td><div class="tags"><span class="tag">天气</span><span class="tag">街景</span></div></td>
-            <td>完整种子段 · 高速晴天段 v1</td>
+            <td><span class="badge badge-info">泛化</span></td>
+            <td>采集型 · control ｜ 高速晴天控制视频集 v1</td>
             <td><span class="badge badge-info">运行中</span></td>
             <td><div class="bar-row" style="margin:0;"><span class="bar" style="max-width:78px;"><i style="width:35%"></i></span><span class="v" style="width:36px;">35%</span></div></td>
             <td><span class="badge badge-gray">中</span></td>
@@ -645,7 +648,6 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
           <span class="badge badge-info">运行中</span>
           <span class="badge badge-warning">优先级 高</span>
           <span class="tag tag-prj">城市道路数据项目</span>
-          <span class="tag">雨天</span><span class="tag">路口</span>
         </div>
         <div class="detail-meta">
           <span>任务 ID <b>GEN-20260914-12</b></span>
@@ -685,7 +687,7 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
             <div class="metric">产出速率 <span class="qa" data-tip="单位时间内产出的片段数，用于推算剩余时间。">?</span><b>4.6 片段/分</b></div>
             <div class="metric">预计剩余 <span class="qa" data-tip="按当前产出速率推算的剩余时间，随速率变化滚动更新。">?</span><b>2 小时 14 分</b></div>
           </div>
-          <div class="section-title" style="margin-top:16px;">流程状态</div>
+          <div class="section-title" style="margin-top:16px;">执行阶段</div>
           <div class="flow">
             <span class="flow-node done">种子数据输入</span><span class="flow-arrow">→</span>
             <span class="flow-node done">预处理</span><span class="flow-arrow">→</span>
@@ -775,46 +777,7 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
       </div>
 
       <div class="card card-pad" style="margin-top:14px;">
-<div class="section-title">流程编排 <span class="sub">来源：流程编排方案「标准生成流程 v5」· 提交时快照冻结</span></div>
-        <div class="dag">
-          <svg width="100%" height="150" viewBox="0 0 880 150">
-            <g class="node-box sel" onclick="pickNode(this,'n1')"><rect x="20" y="48" width="132" height="52" rx="8" fill="#fff" stroke="#cbd5e1"/><text x="86" y="70" text-anchor="middle" font-size="12.5" fill="#1f2937">种子数据输入</text><text x="86" y="88" text-anchor="middle" font-size="11" fill="#9ca3af">数据集 · 864 条</text></g>
-            <path d="M152 74h38" stroke="#cbd5e1" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
-            <g class="node-box" onclick="pickNode(this,'n2')"><rect x="190" y="48" width="132" height="52" rx="8" fill="#fff" stroke="#cbd5e1"/><text x="256" y="70" text-anchor="middle" font-size="12.5" fill="#1f2937">预处理</text><text x="256" y="88" text-anchor="middle" font-size="11" fill="#9ca3af">对齐 + 格式标准化</text></g>
-            <path d="M322 74h38" stroke="#cbd5e1" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
-            <g class="node-box" onclick="pickNode(this,'n3')"><rect x="360" y="48" width="150" height="52" rx="8" fill="#fff" stroke="#009fe3" stroke-width="2"/><text x="435" y="70" text-anchor="middle" font-size="12.5" fill="#0086c2">数据生成 ★</text><text x="435" y="88" text-anchor="middle" font-size="11" fill="#9ca3af">2,000 段 × 10 s</text></g>
-            <path d="M510 74h38" stroke="#cbd5e1" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
-            <g class="node-box" onclick="pickNode(this,'n4')"><rect x="548" y="48" width="132" height="52" rx="8" fill="#fff" stroke="#cbd5e1"/><text x="614" y="70" text-anchor="middle" font-size="12.5" fill="#1f2937">人工质检</text><text x="614" y="88" text-anchor="middle" font-size="11" fill="#9ca3af">检验清单 v3</text></g>
-            <path d="M680 74h38" stroke="#cbd5e1" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
-            <g class="node-box" onclick="pickNode(this,'n5')"><rect x="718" y="48" width="142" height="52" rx="8" fill="#fff" stroke="#cbd5e1"/><text x="789" y="70" text-anchor="middle" font-size="12.5" fill="#1f2937">合格入库</text><text x="789" y="88" text-anchor="middle" font-size="11" fill="#9ca3af">DS-0047 v3</text></g>
-            <defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#cbd5e1" stroke-width="1.6"/></marker></defs>
-          </svg>
-        </div>
-      </div>
-
-      <div class="two-col" style="margin-top:14px;">
-        <div class="card card-pad">
-          <div class="section-title" id="node-title">节点配置 · 种子数据输入 <span class="sub">只读</span></div>
-          <div id="node-cfg">
-            <div class="prop-row"><span class="pl">输入来源</span><select class="select" style="flex:1;" disabled><option>数据集 · 城市道路种子集 v2</option></select></div>
-            <div class="prop-row"><span class="pl">条目数</span><input class="input" style="flex:1;" value="864" readonly></div>
-            <div class="prop-row"><span class="pl">数据模态</span><select class="select" style="flex:1;" disabled><option>视频 + 点云 + 真值</option></select></div>
-
-          </div>
-        </div>
-        <div class="card card-pad">
-          <div class="section-title">节点体系（6 类）</div>
-          <div class="rule"><div class="rule-body"><div class="rule-title">输入 · 数据来源配置</div><div class="rule-desc">种子数据集 / 分组 / 手工选择</div></div></div>
-          <div class="rule"><div class="rule-body"><div class="rule-title">配置 · 场景与模板</div><div class="rule-desc">场景、任务模板、参数变量</div></div></div>
-          <div class="rule"><div class="rule-body"><div class="rule-title">执行 · <b>数据生成 ★</b></div><div class="rule-desc">调用生成能力产出片段，无独立配置项；视角与点云在「生成配置」节点</div></div></div>
-          <div class="rule"><div class="rule-body"><div class="rule-title">处理 · 格式转换 / 入库导出</div><div class="rule-desc">格式标准化、写库、产出登记</div></div></div>
-          <div class="rule"><div class="rule-body"><div class="rule-title">质检 · 人工检验 / 真值检查</div><div class="rule-desc">人工类节点仅挂起 + 通知，作业在质量检验模块完成</div></div></div>
-          <div class="rule"><div class="rule-body"><div class="rule-title">控制 · 条件分支 / 并行分发 / 合并</div><div class="rule-desc">在「流程编排方案」中配置</div></div></div>
-        </div>
-      </div>
-
-      <div class="card card-pad" style="margin-top:14px;">
-<div class="section-title">执行计划 <span class="sub">来源：提交时按生成配置行数与流程方案自动生成 · 提交后冻结</span></div>
+<div class="section-title">执行计划 <span class="sub">来源：提交时按生成配置行数自动生成 · 提交后冻结</span></div>
         <div class="two-col">
           <div>
             <div class="dlg-kv"><span class="k">启动方式</span><span class="v">周期执行</span></div>
@@ -910,11 +873,11 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
           <div class="metric">错误<b>16 条</b></div>
           <div class="metric">最近一条<b>13:21:00</b></div>
         </div>
-        <div class="code">[10:31:02] INFO  任务启动，加载流程定义 standard_gen_v5（5 节点）
+        <div class="code">[10:31:02] INFO  任务启动，读取任务配置快照
 [10:31:04] INFO  环境预检通过（1 条告警不阻断），开始执行
-[10:31:06] INFO  节点「种子数据输入」完成，读取 864 条种子
-[10:33:41] INFO  节点「预处理」完成，时间对齐偏差均值 8 ms
-[10:33:45] INFO  节点「数据生成」启动，并行批次 50
+[10:31:06] INFO  阶段「种子数据输入」完成，读取 864 条种子
+[10:33:41] INFO  阶段「预处理」完成，时间对齐偏差均值 8 ms
+[10:33:45] INFO  阶段「数据生成」启动，并行批次 50
 [11:02:10] INFO  批次 01-10 完成，产出 402 段
 [11:41:58] WARN  批次 17 输出帧率波动（24 → 21 fps），已自动降级重跑
 [12:15:33] INFO  批次 11-25 完成，累计产出 1,014 段
@@ -1042,7 +1005,7 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
       </div>
     </div>
 
-    <!--P75-DEL-GAN-->
+    <!--P75-DEL-GEN-->
   </section>
 
   <!-- ============ 回收站 ============ -->
@@ -1128,224 +1091,6 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
 
 <div class="tip gray" style="margin-top:14px;"><span>产出已被数据集引用、或存在下游血缘的任务不允许彻底删除，需先解除引用；确认弹窗会列出阻塞项。</span></div>
   </section>
-  <!-- ============ 流程编排方案 · 列表 ============ -->
-  <section class="view" id="v-flow">
-    <div class="page-head">
-      <div>
-        <h1 class="page-title">流程编排方案 <span class="qa" data-tip="方案归属于项目；切顶栏项目可只看本项目方案。">?</span></h1>
-<p class="page-desc">维护可复用的流程方案，供新建任务与任务模板选用。</p>
-      </div>
-      <div class="head-actions">
-        <button class="btn" onclick="importDlg('导入流程编排方案')">导入</button>
-        <button class="btn btn-primary" onclick="crudDlg('新建流程编排方案：方案名称 / 所属项目 / 适用任务类型 / 说明')">+ 新建方案</button>
-      </div>
-    </div>
-
-    <div class="stats">
-      <div class="stat"><div class="stat-label">方案总数</div><div class="stat-value">4</div><div class="stat-sub">启用 3 · 停用 1</div></div>
-      <div class="stat"><div class="stat-label">被引用任务</div><div class="stat-value">215</div><div class="stat-sub">占全部任务 248 的 86.7%</div></div>
-        <div class="stat"><div class="stat-label">节点规模</div><div class="stat-value">5 ~ 13</div><div class="stat-sub">单方案节点数区间</div></div>
-      <div class="stat"><div class="stat-label">最近更新</div><div class="stat-value">09-14</div><div class="stat-sub">标准生成流程 v5 · 李工</div></div>
-    </div>
-
-    <div class="card card-pad">
-      <div class="toolbar">
-        <input class="input" style="width:200px;" placeholder="搜索方案名称">
-        <select class="select" style="width:150px;"><option>适用任务类型 全部</option><option>批量生成</option><option>调试 / 试生成</option></select>
-        <select class="select" style="width:110px;"><option>状态 全部</option><option>启用</option><option>停用</option></select>
-        <div style="flex:1"></div>
-        <span class="field-label">共 4 条</span>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>方案名称</th><th>所属项目</th><th>适用任务类型</th><th>节点数</th><th>引用任务数</th><th>状态</th><th>更新人</th><th>更新时间</th><th>操作</th></tr></thead>
-          <tbody>
-            <tr>
-              <td><div class="clip-name"><span class="clip-title" onclick="go('flow-edit')">标准生成流程 v5</span><span class="clip-id">FLW-20260702-05</span></div></td>
-              <td><span class="tag tag-prj">城市道路数据项目</span></td>
-              <td>批量生成</td>
-              <td class="num" data-c="nodes">13</td>
-              <td class="num">132</td>
-              <td><span class="badge badge-success">启用</span></td>
-              <td>李工</td><td class="time">09-14 10:22</td>
-              <td><div class="ops"><button class="btn-text" onclick="go('flow-edit')">编辑</button><button class="btn-text gray" onclick="tip('复制为副本方案，名称加「副本」后缀')">复制</button><button class="btn-text gray" onclick="crudDlg('另存为新方案：方案名称 / 所属项目 / 适用任务类型 / 说明')">另存为</button><button class="btn-text gray" onclick="tip('停用后不可被新任务选用；已引用该方案的任务不受影响')">停用</button><button class="btn-text danger" onclick="tip('已被 132 个任务引用，需先解除引用后再删除')">删除</button></div></td>
-            </tr>
-            <tr>
-              <td><div class="clip-name"><span class="clip-title" onclick="go('flow-edit')">质检强化流程 v2</span><span class="clip-id">FLW-20260618-02</span></div></td>
-              <td><span class="tag tag-prj">城市道路数据项目</span></td>
-              <td>批量生成</td>
-              <td class="num" data-c="nodes">11</td>
-              <td class="num">46</td>
-              <td><span class="badge badge-success">启用</span></td>
-              <td>张工</td><td class="time">09-11 16:40</td>
-              <td><div class="ops"><button class="btn-text" onclick="go('flow-edit')">编辑</button><button class="btn-text gray" onclick="tip('复制为副本方案，名称加「副本」后缀')">复制</button><button class="btn-text gray" onclick="crudDlg('另存为新方案：方案名称 / 所属项目 / 适用任务类型 / 说明')">另存为</button><button class="btn-text gray" onclick="tip('停用后不可被新任务选用；已引用该方案的任务不受影响')">停用</button><button class="btn-text danger" onclick="tip('已被 46 个任务引用，需先解除引用后再删除')">删除</button></div></td>
-            </tr>
-            <tr>
-              <td><div class="clip-name"><span class="clip-title" onclick="go('flow-edit')">快速出样流程 v1</span><span class="clip-id">FLW-20260521-01</span></div></td>
-              <td><span class="tag tag-prj">高速场景数据项目</span></td>
-              <td>调试 / 试生成</td>
-              <td class="num" data-c="nodes">5</td>
-              <td class="num">28</td>
-              <td><span class="badge badge-success">启用</span></td>
-              <td>王工</td><td class="time">08-30 09:15</td>
-              <td><div class="ops"><button class="btn-text" onclick="go('flow-edit')">编辑</button><button class="btn-text gray" onclick="tip('复制为副本方案，名称加「副本」后缀')">复制</button><button class="btn-text gray" onclick="crudDlg('另存为新方案：方案名称 / 所属项目 / 适用任务类型 / 说明')">另存为</button><button class="btn-text gray" onclick="tip('停用后不可被新任务选用；已引用该方案的任务不受影响')">停用</button><button class="btn-text danger" onclick="tip('已被 28 个任务与模板「高速段-天气泛化」引用，需先解除引用后再删除')">删除</button></div></td>
-            </tr>
-            <tr>
-              <td><div class="clip-name"><span class="clip-title" onclick="go('flow-edit')">长尾场景强化流程 v1</span><span class="clip-id">FLW-20260409-01</span></div></td>
-              <td><span class="tag tag-prj">长尾与极端场景项目</span></td>
-              <td>批量生成</td>
-              <td class="num" data-c="nodes">9</td>
-              <td class="num">9</td>
-              <td><span class="badge badge-gray">停用</span></td>
-              <td>李工</td><td class="time">08-12 14:03</td>
-              <td><div class="ops"><button class="btn-text" onclick="go('flow-edit')">编辑</button><button class="btn-text gray" onclick="tip('复制为副本方案，名称加「副本」后缀')">复制</button><button class="btn-text gray" onclick="crudDlg('另存为新方案：方案名称 / 所属项目 / 适用任务类型 / 说明')">另存为</button><button class="btn-text gray" onclick="tip('启用后可在新建任务时被选用')">启用</button><button class="btn-text danger" onclick="tip('无任务引用，删除后进回收站，保留 30 天')">删除</button></div></td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="pager">
-        <span>共 4 条 · 每页 20 条</span>
-        <div class="pager-btns"><button class="page-btn active">1</button></div>
-      </div>
-    </div>
-
-    <div class="tip gray" style="margin-top:14px;"><span>停用只影响新建任务时的可选范围；已被引用或已停用的方案可删除，删除后进回收站保留 30 天 <span class="qa" data-tip="方案内的节点参数改动，对已引用该方案的任务在下一次启动时生效。">?</span></span></div>
-  </section>
-
-
-
-  <!-- ============ 流程编排方案 ============ -->
-  <section class="view" id="v-flow-edit">
-    <div class="page-head">
-      <div>
-        <div class="crumb">流程编排方案<span class="sep">/</span><b>标准生成流程 v5</b></div>
-        <button class="back-btn" onclick="go('flow')">
-          <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 3L5 8l5 5"/></svg>
-          返回方案列表
-        </button>
-        <h1 class="page-title">标准生成流程 v5 <span class="badge badge-success">启用</span> <span class="qa" data-tip="改动保存后，已引用该方案的任务在下一次启动时生效。">?</span></h1>
-<p class="page-desc">以节点与连线描述从种子到入库的数据流转。</p>
-      </div>
-      <div class="head-actions">
-        <button class="btn" onclick="flLayout()">自动布局</button>
-        <button class="btn" onclick="flUndo()">撤销</button>
-        <button class="btn" onclick="flRedo()">重做</button>
-        <button class="btn" onclick="crudDlg('另存为新方案：方案名称 / 所属项目 / 适用任务类型 / 说明')">另存为</button>
-        <button class="btn" onclick="openEnv('flow-edit')">环境校验配置</button>
-        <button class="btn btn-primary" onclick="flValidate()">校验并保存</button>
-      </div>
-    </div>
-
-    <div class="toolbar">
-      <span class="field-label">当前方案</span>
-      <select class="select" style="width:190px;"><option>标准生成流程 v5</option><option>质检强化流程 v2</option><option>快速出样流程 v1</option></select>
-      <span style="color:var(--border-strong)">|</span>
-      <span class="field-label">画布</span>
-      <span class="badge badge-gray" id="fl-count">13 个节点 · 14 条连线</span>
-      <div style="flex:1"></div>
-      <span class="field-label">选中</span>
-      <span class="badge badge-info" id="fl-sel">未选中</span>
-    </div>
-
-    <div class="two-col" style="grid-template-columns:186px 1fr;gap:14px;align-items:start;">
-      <div class="card card-pad" style="max-height:440px;overflow-y:auto;">
-        <div class="section-title">节点库 <span class="sub">点一下加入画布</span></div>
-        <select class="select" id="fl-cat" style="width:100%;margin-top:6px;" onchange="flCat(this.value)">
-          <option value="全部">全部</option><option value="输入">输入</option><option value="配置">配置</option>
-          <option value="执行">执行</option><option value="处理">处理</option><option value="质检">质检</option><option value="控制">控制</option>
-        </select>
-        <div id="fl-lib" style="margin-top:9px;"></div>
-        <div class="form-hint" style="margin-top:9px;">拖动节点可移动；从节点右侧圆点拖到另一个节点建立连线；选中后点「删除选中」或按 Delete。人工节点为虚线边框并显示处理人。</div>
-      </div>
-      <div class="dag" style="padding:0;position:relative;overflow:hidden;">
-        <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;padding:7px 12px;border-bottom:1px solid var(--border);background:#fff;">
-          <button class="btn btn-sm" onclick="flDelete()">删除选中</button>
-          <button class="btn btn-sm" onclick="flZoom(-0.1)">－</button>
-          <span class="badge badge-gray" id="fl-zoom">100%</span>
-          <button class="btn btn-sm" onclick="flZoom(0.1)">＋</button>
-        </div>
-        <svg id="flow-svg" width="100%" height="420" viewBox="0 0 940 420" style="display:block;"></svg>
-      </div>
-    </div>
-
-    <div class="two-col" style="margin-top:14px;">
-      <div class="card card-pad">
-        <div class="section-title" id="flow-node-title">节点配置</div>
-        <div class="prop-row"><span class="pl">节点名称</span><input class="input" id="fl-name" style="flex:1;" value="" placeholder="在画布中选中节点" onchange="flRename(this.value)"></div>
-        <div class="prop-row"><span class="pl">节点类型</span><span class="badge badge-gray" id="fl-kind">—</span></div>
-        <div id="fl-body"></div>
-<!--P43-D3-->
-<!--P43-D4-->
-<!--P43-D5-->
-<!--P43-D6-->
-<!--P43-D7-->
-<!--P43-D8-->
-<!--P43-D9-->
-<!--P43-D10-->
-      </div>
-      <div class="card card-pad">
-        <div class="section-title">合法性校验 <span class="sub">静态校验</span></div>
-        <div class="check-list" id="fl-check"></div>
-        <div class="tip gray" style="margin-top:12px;"><span>「撤销 / 重做」栈深 50 步，支持 Ctrl+Z / Ctrl+Shift+Z；增删节点与连线后自动重算。</span></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ============ 环境校验配置 ============ -->
-  <section class="view" id="v-envcfg">
-    <div class="page-head">
-      <div>
-        <div class="crumb" id="env-crumb">流程编排方案<span class="sep">/</span>标准生成流程 v5<span class="sep">/</span><b>环境校验配置</b></div>
-        <button class="back-btn" onclick="envBack()">
-          <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 3L5 8l5 5"/></svg>
-          <span id="env-back-label">返回流程编排方案</span>
-        </button>
-        <h1 class="page-title">环境校验配置</h1>
-        <p class="page-desc">维护启动前预检的校验项模板，供任务创建时选用。</p>
-      </div>
-      <div class="head-actions">
-        <button class="btn btn-primary" onclick="formDlg('chk-tpl')">+ 新建模板</button>
-      </div>
-    </div>
-
-    <div class="two-col">
-      <div>
-        <div class="card card-pad section">
-          <div class="section-title">校验模板</div>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>模板名称</th><th>适用任务类型</th><th>校验项</th><th>使用次数</th><th>创建人</th><th>操作</th></tr></thead>
-              <tbody>
-                <tr><td>标准生成校验 v2</td><td>批量生成</td><td class="num">5 项</td><td class="num">186</td><td>李工</td><td><div class="ops"><button class="btn-text">编辑</button><button class="btn-text gray">复制</button></div></td></tr>
-                <tr><td>快速校验（仅阻断项）</td><td>调试 / 试生成</td><td class="num">3 项</td><td class="num">74</td><td>王工</td><td><div class="ops"><button class="btn-text">编辑</button><button class="btn-text gray">复制</button></div></td></tr>
-                <tr><td>全量校验 v1</td><td>批量生成</td><td class="num">7 项</td><td class="num">31</td><td>张工</td><td><div class="ops"><button class="btn-text">编辑</button><button class="btn-text gray">复制</button></div></td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-
-      </div>
-
-      <div class="card card-pad">
-        <div class="section-title">模板编辑 · 标准生成校验 v2</div>
-        <div class="rule"><div class="rule-body"><div class="rule-title">算力资源</div><div class="rule-desc">可用节点满足调度需求</div></div><div class="sw on" onclick="this.classList.toggle('on')"></div></div>
-        <div class="rule"><div class="rule-body"><div class="rule-title">存储空间</div><div class="rule-desc">剩余 ≥ 预计产出 × 1.2</div></div><div class="sw on" onclick="this.classList.toggle('on')"></div></div>
-        <div class="rule"><div class="rule-body"><div class="rule-title">数据可访问性</div><div class="rule-desc">全部种子片段可读、无失效引用</div></div><div class="sw on" onclick="this.classList.toggle('on')"></div></div>
-        <div class="rule"><div class="rule-body"><div class="rule-title">参数合理性</div><div class="rule-desc">规模、模态、片段数在合法范围</div></div><div class="sw on" onclick="this.classList.toggle('on')"></div></div>
-        <div class="rule"><div class="rule-body"><div class="rule-title">队列与并发</div><div class="rule-desc">队列深度与优先级可接受</div></div><div class="sw on" onclick="this.classList.toggle('on')"></div></div>
-        <div class="rule"><div class="rule-body"><div class="rule-title">目标数据集可写</div><div class="rule-desc">目标数据集存在且当前版本可追加</div></div><div class="sw on" onclick="this.classList.toggle('on')"></div></div>
-        <div class="rule"><div class="rule-body"><div class="rule-title">产出规模预估</div><div class="rule-desc">预估时长超阈值时给出提示</div></div><div class="sw" onclick="this.classList.toggle('on')"></div></div>
-        <div class="section-title" style="margin-top:14px;">严重级别</div>
-        <div class="prop-row"><span class="pl">算力 / 存储 / 可访问性</span><span class="badge badge-danger">阻断</span></div>
-        <div class="prop-row"><span class="pl">参数 / 队列 / 可写</span><span class="badge badge-warning">告警</span></div>
-        <div class="prop-row"><span class="pl">规模预估</span><span class="badge badge-gray">提示</span></div>
-        <div class="prop-row"><span class="pl">超时处理</span><select class="select" style="flex:1;"><option>驳回</option><option>自动通过</option></select></div>
-        <button class="btn btn-primary" style="width:100%;margin-top:8px;" onclick="tip('模板已保存')">保存模板</button>
-      </div>
-    </div>
-  </section>
-
   <!-- ============ 任务监控 ============ -->
   <section class="view" id="v-monitor">
     <div class="page-head">
@@ -1506,12 +1251,12 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
 <!--P91-ALERT-MOVED-->
 
     <div class="tab-panel" id="mm-fail">
-      <div class="tip gray" style="margin-bottom:12px;"><span>左侧是<b>原因聚合</b>，右侧是<b>逐条失败任务</b>：点击左侧任一原因，右侧明细即按该原因筛选；明细中的「详情」跳到任务详情查看失败节点与日志。</span></div>
+      <div class="tip gray" style="margin-bottom:12px;"><span>左侧是<b>原因聚合</b>，右侧是<b>逐条失败任务</b>：点击左侧任一原因，右侧明细即按该原因筛选；明细中的「详情」跳到任务详情查看失败阶段与日志。</span></div>
       <div class="col3">
         <div class="card card-pad">
           <div class="section-title">失败原因构成 <span class="sub">点击筛选右侧明细</span></div>
           <div class="rule" onclick="failPick(this,'输出校验不通过')"><div class="rule-body"><div class="rule-title">输出校验不通过</div>'
-            '<div class="rule-desc">7 次 · 占 41% · 集中在数据生成节点</div></div><span class="badge badge-danger">7</span></div>
+            '<div class="rule-desc">7 次 · 占 41% · 集中在数据生成阶段</div></div><span class="badge badge-danger">7</span></div>
           <div class="rule" onclick="failPick(this,'算力抢占中断')"><div class="rule-body"><div class="rule-title">算力抢占中断</div>'
             '<div class="rule-desc">4 次 · 占 24% · 高优任务插队导致</div></div><span class="badge badge-danger">4</span></div>
           <div class="rule" onclick="failPick(this,'数据源失效')"><div class="rule-body"><div class="rule-title">数据源失效</div>'
@@ -1525,7 +1270,7 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
           <div class="section-title">失败任务明细 <span class="sub">按原因筛选 · 当前：全部</span></div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>任务</th><th>失败原因</th><th>失败节点</th><th>失败时间</th><th>已重试</th><th>操作</th></tr></thead>
+              <thead><tr><th>任务</th><th>失败原因</th><th>失败阶段</th><th>失败时间</th><th>已重试</th><th>操作</th></tr></thead>
               <tbody>
                 <tr><td>施工占道-夜间-11</td><td>输出校验不通过</td><td>数据生成</td><td class="time">09-15 22:41</td><td class="num">1</td>'
                   '<td><div class="ops"><button class="btn-text" onclick="failRetry('施工占道-夜间-11','same')">重试</button>'
@@ -1987,12 +1732,11 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
           <div class="prop-row"><span class="pl">渠道</span><div class="checkbox-row" style="flex:1;"><label><input type="checkbox" checked>站内信</label><label><input type="checkbox" checked>邮件</label><label style="opacity:.5;"><input type="checkbox" disabled>短信</label></div></div>
           <div class="form-item" style="margin-top:10px;"><span class="form-label">正文（支持变量）</span>
             <textarea class="input" style="width:100%;height:86px;padding:8px 9px;line-height:1.7;">任务 {任务名} 于 {时间} 执行失败。
-失败节点：{节点名}
 失败原因：{失败原因}
 影响产出：{影响片段数} 段
 请前往任务详情查看并处理。</textarea>
           </div>
-          <div class="form-hint" style="margin-top:6px;">可用变量：{任务名} {任务ID} {项目} {时间} {节点名} {失败原因} {影响片段数} {链接}</div>
+          <div class="form-hint" style="margin-top:6px;">可用变量：{任务名} {任务ID} {项目} {时间} {失败原因} {影响片段数} {链接}</div>
           <div style="display:flex;gap:8px;margin-top:12px;">
             <button class="btn btn-sm" onclick="tip('按模板渲染一条示例消息，发送给自己')">测试发送</button>
             <button class="btn btn-sm" onclick="tip('预览渲染效果')">预览</button>
@@ -2329,89 +2073,82 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
   </section>
 
 
-  <!-- ============ 场景资源 · 模板库 / 实例库 ============ -->
+  <!-- ============ 场景资源 · 种子形态 / 可承接任务类型 ============ -->
   <section class="view" id="v-scene-res">
     <div class="page-head">
       <div>
-        <h1 class="page-title">场景资源</h1>
-<p class="page-desc">管理可复用的场景资源，供生成任务引用。</p>
+        <h1 class="page-title">场景资源 <span class="qa" data-tip="场景资源是生成任务在配置过程中另存或覆盖沉淀下来的可复用基线，供后续任务选作起点；本页只读查看，不单独创建。">?</span></h1>
+<p class="page-desc">管理生成任务的可复用场景基线；本页只读查看，场景编辑在生成任务的编辑工作台完成。</p>
       </div>
       <div class="head-actions">
         <button class="btn" onclick="location.href='M1用户服务管理_原型.html#m1-proj'">项目管理 ↗</button>
-        <button class="btn btn-primary" onclick="openNewScene()">+ 新建场景</button>
+        
       </div>
     </div>
 
     <div class="filter-bar">
       <div class="field"><span class="field-label">所属项目 <span class="qa" data-tip="项目在「用户服务管理 · 项目管理」中创建与维护：定义成员、数据范围与资源参考值。此处只作归属与筛选，不在此新建项目。">?</span></span><select class="select" style="width:160px;"><option>全部项目</option><option>城市道路数据项目</option><option>高速场景数据项目</option><option>长尾与极端场景项目</option></select></div>
-      <div class="field"><span class="field-label">场景用途</span><select class="select" style="width:140px;"><option>全部用途</option><option>生成</option><option>泛化</option></select></div>
-      <div class="field"><span class="field-label">输入数据类型</span><select class="select" style="width:200px;"><option>全部类型</option><option>带真值标签的种子数据</option><option>无真值的原始种子数据</option><option>历史帧 + 自车未来轨迹</option><option>未关联输入数据</option></select></div>
-      <div class="field"><span class="field-label">解析状态</span><select class="select"><option>全部</option><option>已解析</option><option>解析中</option><option>解析失败</option><option>不涉及</option></select></div>
+      <div class="field"><span class="field-label">种子形态 <span class="qa" data-tip="采集型 scene＝图片帧与点云帧，没有视频；文件型 OpenX＝OpenDRIVE 静态路网描述文件 + OpenSCENARIO 动态目标物描述文件。">?</span></span><select class="select" style="width:170px;"><option>全部形态</option><option>采集型 · scene</option><option>文件型 · OpenX</option></select></div>
+      <div class="field"><span class="field-label">可承接任务类型</span><select class="select" style="width:170px;"><option>生成</option></select></div>
+      <div class="field"><span class="field-label">解析状态</span><select class="select"><option>全部</option><option>已解析</option><option>解析中</option><option>解析失败</option></select></div>
       <div style="flex:1"></div>
       <div class="search-wrap"><input class="input" placeholder="场景名 / 编号"></div>
     </div>
 
-    <div class="metrics" style="margin-bottom:12px;">
-      <div class="metric">场景总数<b>18 个</b></div>
-      <div class="metric">生成场景<b>15 个</b></div>
-      <div class="metric">泛化场景<b>3 个</b></div>
-      <div class="metric">已关联输入数据<b>14 个</b></div>
+    <div class="metrics" style="margin-bottom:12px;display:grid;grid-template-columns:repeat(4,1fr);gap:12px;">
+      <div class="metric">场景总数<b>13 个</b></div>
+      <div class="metric">采集型 · scene<b>9 个</b></div>
+      <div class="metric">文件型 · OpenX<b>4 个</b></div>
       <div class="metric">被任务引用<b>31 次</b></div>
     </div>
 
     <div class="table-wrap">
       <table>
-        <thead><tr><th>场景名称</th><th>所属项目</th><th>场景用途</th><th>输入数据类型</th><th>解析状态</th><th>最近编辑</th><th>操作</th></tr></thead>
+        <thead><tr><th>场景名称</th><th>所属项目</th><th>种子形态</th><th>种子数据</th><th>可承接任务类型 <span class="qa" data-tip="场景资源只承接生成任务；泛化任务只需种子数据与环境参数，不引用场景资源。">?</span></th><th>解析状态</th><th>最近编辑</th><th>来源任务</th><th>操作</th></tr></thead>
         <tbody>
           <tr>
-            <td><div class="clip-name"><span class="clip-title" onclick="openSceneEditor('场景：城市路口-雨天夜间逆行')">城市路口-雨天夜间逆行</span><span class="clip-id">SCN-20260914-07</span></div></td>
+            <td><div class="clip-name"><span class="clip-title" onclick="formDlg('scene-detail')">城市路口-雨天夜间逆行</span><span class="clip-id">SCN-20260914-07</span></div></td>
             <td><span class="tag tag-prj">城市道路数据项目</span></td>
-            <td><span class="badge badge-info">生成</span></td>
-            <td>带真值标签的种子数据</td>
+            <td><span class="badge badge-info">采集型 · scene</span></td>
+            <td>城市道路种子集 v2 · 片段 0001-0180</td>
+            <td>生成</td>
             <td><span class="badge badge-success">已解析</span></td>
-            <td class="time">09-14 09:50</td>
-            <td><div class="ops"><button class="btn-text gray" onclick="formDlg('scene-detail')">详情</button><button class="btn-text" onclick="openSceneEditor('场景：城市路口-雨天夜间逆行')">编辑 ↗</button><button class="btn-text gray" onclick="tip('复制为一个新场景（新编号，无版本）')">复制</button></div></td>
+            <td class="time">09-14 09:50</td><td>城市路口雨天生成-03</td>
+            <td><div class="ops"><button class="btn-text gray" onclick="formDlg('scene-detail')">查看</button><button class="btn-text" onclick="go('gen-list')">引用任务</button></div></td>
           </tr>
           <tr>
-            <td><div class="clip-name"><span class="clip-title" onclick="openSceneEditor('场景：高速匝道切入')">高速匝道切入</span><span class="clip-id">SCN-20260913-03</span></div></td>
-            <td><span class="tag tag-prj">高速场景数据项目</span></td>
-            <td><span class="badge badge-info">生成</span></td>
-            <td>无真值的原始种子数据</td>
-            <td><span class="badge badge-gray">不涉及</span></td>
-            <td class="time">09-13 16:40</td>
-            <td><div class="ops"><button class="btn-text gray" onclick="formDlg('scene-detail')">详情</button><button class="btn-text" onclick="openSceneEditor('场景：高速匝道切入')">编辑 ↗</button><button class="btn-text gray" onclick="tip('复制为一个新场景')">复制</button></div></td>
-          </tr>
-          <tr>
-            <td><div class="clip-name"><span class="clip-title" onclick="openSceneEditor('场景：隧道出口强逆光')">隧道出口强逆光</span><span class="clip-id">SCN-20260915-02</span></div></td>
+            <td><div class="clip-name"><span class="clip-title" onclick="formDlg('scene-detail')">隧道出口强逆光</span><span class="clip-id">SCN-20260915-02</span></div></td>
             <td><span class="tag tag-prj">长尾与极端场景项目</span></td>
-            <td><span class="badge badge-info">生成</span></td>
-            <td>未关联输入数据</td>
-            <td><span class="badge badge-gray">不涉及</span></td>
-            <td class="time">09-15 09:05</td>
-            <td><div class="ops"><button class="btn-text gray" onclick="formDlg('scene-detail')">详情</button><button class="btn-text" onclick="openSceneEditor('场景：隧道出口强逆光')">编辑 ↗</button><button class="btn-text gray" onclick="tip('复制为一个新场景')">复制</button></div></td>
+            <td><span class="badge badge-purple">文件型 · OpenX</span></td>
+            <td>e6mini.xodr + cut-in.xosc</td>
+            <td>生成</td>
+            <td><span class="badge badge-success">已解析</span></td>
+            <td class="time">09-15 09:05</td><td>隧道出口生成-01</td>
+            <td><div class="ops"><button class="btn-text gray" onclick="formDlg('scene-detail')">查看</button><button class="btn-text" onclick="go('gen-list')">引用任务</button></div></td>
           </tr>
           <tr>
-            <td><div class="clip-name"><span class="clip-title" onclick="openSceneEditor('场景：高速晴天段-泛化基线')">高速晴天段-泛化基线</span><span class="clip-id">SCN-20260916-01</span></div></td>
+            <td><div class="clip-name"><span class="clip-title" onclick="formDlg('scene-detail')">高速晴天段-泛化基线</span><span class="clip-id">SCN-20260916-01</span></div></td>
             <td><span class="tag tag-prj">高速场景数据项目</span></td>
-            <td><span class="badge badge-warning">泛化</span></td>
-            <td>一段完整数据</td>
-            <td><span class="badge badge-gray">不涉及</span></td>
-            <td class="time">09-16 11:20</td>
-            <td><div class="ops"><button class="btn-text gray" onclick="formDlg('scene-detail')">详情</button><button class="btn-text" onclick="openSceneEditor('场景：高速晴天段-泛化基线')">编辑 ↗</button><button class="btn-text gray" onclick="tip('复制为一个新场景')">复制</button></div></td>
+            <td><span class="badge badge-info">采集型 · scene</span></td>
+            <td>高速晴天种子集 v1 · 片段 0181-0360</td>
+            <td>生成</td>
+            <td><span class="badge badge-info">解析中</span></td>
+            <td class="time">09-16 11:20</td><td>高速合流生成-07</td>
+            <td><div class="ops"><button class="btn-text gray" onclick="formDlg('scene-detail')">查看</button><button class="btn-text" onclick="go('gen-list')">引用任务</button></div></td>
           </tr>
         </tbody>
       </table>
     </div>
-    <div class="pager"><span>共 18 条 · 每页 20 条</span><div class="pager-btns"><button class="page-btn">上一页</button><button class="page-btn active">1</button><button class="page-btn">下一页</button></div></div>
+    <div class="pager"><span>共 13 条 · 每页 20 条</span><div class="pager-btns"><button class="page-btn">上一页</button><button class="page-btn active">1</button><button class="page-btn">下一页</button></div></div>
 
-    <div class="two-col" style="margin-top:14px;">
+    <div class="two-col" style="margin-top:14px;align-items:stretch;grid-template-columns:repeat(2,minmax(0,1fr));">
       <div class="card card-pad">
-        <div class="section-title">场景用途构成 <span class="sub">按场景数</span></div>
-        <div class="bar-row"><span class="lb">生成</span><div class="bar"><i style="width:83%"></i></div><span class="v">15</span></div>
-        <div class="bar-row"><span class="lb">泛化</span><div class="bar"><i style="width:17%"></i></div><span class="v">3</span></div>
-        <div class="section-title" style="margin-top:12px;">输入数据关联情况 <span class="sub">按场景数</span></div>
-        <div class="bar-row"><span class="lb">已关联</span><div class="bar"><i style="width:78%"></i></div><span class="v">14</span></div>
-        <div class="bar-row"><span class="lb">未关联</span><div class="bar"><i style="width:22%"></i></div><span class="v">4</span></div>
+        <div class="section-title">种子形态构成 <span class="sub">按场景数</span></div>
+        <div class="bar-row"><span class="lb">采集型 · scene</span><div class="bar"><i style="width:69%"></i></div><span class="v">9</span></div>
+        <div class="bar-row"><span class="lb">文件型 · OpenX</span><div class="bar"><i style="width:31%"></i></div><span class="v">4</span></div>
+        <div class="section-title" style="margin-top:12px;">生成任务可承接场景 <span class="sub">按场景数</span></div>
+        <div class="bar-row"><span class="lb">采集型 · scene</span><div class="bar"><i style="width:69%"></i></div><span class="v">9</span></div>
+        <div class="bar-row"><span class="lb">文件型 · OpenX</span><div class="bar"><i style="width:31%"></i></div><span class="v">4</span></div>
       </div>
       <div class="card card-pad">
         <div class="section-title">被任务引用 TOP 3</div>
@@ -2420,8 +2157,8 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
             <thead><tr><th>场景</th><th>被引用</th><th>操作</th></tr></thead>
             <tbody>
               <tr><td>城市路口-雨天夜间逆行</td><td class="num">12 次</td><td><div class="ops"><button class="btn-text" onclick="go('gen-list')">查看任务</button></div></td></tr>
-              <tr><td>高速匝道切入</td><td class="num">9 次</td><td><div class="ops"><button class="btn-text" onclick="go('gen-list')">查看任务</button></div></td></tr>
-              <tr><td>隧道出口-逆光</td><td class="num">5 次</td><td><div class="ops"><button class="btn-text" onclick="go('gen-list')">查看任务</button></div></td></tr>
+              <tr><td>高速晴天段-泛化基线</td><td class="num">7 次</td><td><div class="ops"><button class="btn-text" onclick="go('gen-list')">查看任务</button></div></td></tr>
+              <tr><td>隧道出口强逆光</td><td class="num">5 次</td><td><div class="ops"><button class="btn-text" onclick="go('gen-list')">查看任务</button></div></td></tr>
             </tbody>
           </table>
         </div>
@@ -2429,7 +2166,7 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
       </div>
     </div>
 
-<div class="tip gray"><span>场景用途决定编辑器开放的能力：生成场景开放路网、目标物、交通流、自车、环境全量配置；泛化场景只开放天气与街景。输入数据为可选项，关联后系统按统一格式解析其中已有的要素（真值标签 / 地图 / 自车轨迹）并载入编辑器供修改，缺项由人工补齐 <span class="qa" data-tip="不关联输入数据时为空白起步：路网与目标物全部人工构建，动态目标物与交通流按规则随机分布采样；目标物与交通流由系统在场景构建阶段按分布采样，改变随机种子即得不同输入。">?</span></span></div>
+<div class="tip gray"><span>场景资源由任务配置过程中「覆盖原场景资源」或「另存为场景资源」沉淀，本页只读查看；需要编辑请从生成任务进入场景编辑工作台。</span></div>
 
   </section>
 
@@ -2437,7 +2174,7 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
   <section class="view" id="v-gtpl">
     <div class="page-head">
       <div>
-        <h1 class="page-title">任务模板管理 <span class="qa" data-tip="任务模板＝任务类型 + 生成参数 + 默认场景 + 流程编排方案。">?</span></h1>
+        <h1 class="page-title">任务模板管理 <span class="qa" data-tip="任务模板＝任务类型 + 生成参数 + 默认场景。">?</span></h1>
         <p class="page-desc">把常用参数存成模板，新建任务时一键套用。</p>
       </div>
       <div class="head-actions">
@@ -2448,7 +2185,7 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
     </div>
 
     <div class="filter-bar">
-      <div class="field"><span class="field-label">任务类型</span><select class="select"><option>全部</option><option>生成</option><option>泛化</option></select></div>
+      <div class="field"><span class="field-label">任务类型</span><select class="select" style="width:172px;"><option>全部</option><option>泛化</option><option>生成</option></select></div>
       <div class="field"><span class="field-label">状态</span><select class="select"><option>全部</option><option>启用中</option><option>已停用</option></select></div>
       <div class="field"><span class="field-label">所属项目</span><select class="select" style="width:148px;"><option>全部项目</option><option>城市道路数据项目</option><option>高速场景数据项目</option></select></div>
       <div class="field"><span class="field-label">排序</span><select class="select"><option>更新时间</option><option>使用次数</option><option>创建时间</option></select></div>
@@ -2479,44 +2216,44 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
 
     <div class="table-wrap">
       <table>
-        <thead><tr><th>模板名称</th><th>任务类型</th><th>生成参数</th><th>默认场景</th><th>流程编排方案</th><th>使用次数</th><th>状态</th><th>更新时间</th><th>操作</th></tr></thead>
+        <thead><tr><th>模板名称</th><th>任务类型</th><th>生成参数</th><th>默认场景</th><th>使用次数</th><th>状态</th><th>更新时间</th><th>操作</th></tr></thead>
         <tbody>
           <tr>
             <td><div class="clip-name"><span class="clip-title" onclick="go('gtpl-edit')"><span class="star on" onclick="tplStar(this)">★</span> 城市路口-雨天-标准生成</span><span class="clip-id">TPL-20260910-01</span></div></td>
-            <td><span class="badge badge-info">生成</span></td>
+            <td><span class="badge badge-info">泛化</span></td>
             <td>10 s · 1920×1080 · 30 fps · 视角 1 · 点云开</td>
-            <td>城市路口-雨天夜间基线</td><td>标准生成流程 v5</td><td class="num">42</td>
+            <td>城市路口-雨天夜间基线</td><td class="num">42</td>
             <td><span class="badge badge-success">启用中</span></td><td class="time">09-28 14:20</td>
             <td><div class="ops"><button class="btn-text" onclick="go('gtpl-edit')">编辑</button><button class="btn-text gray" onclick="tip('复制模板：生成一个名称带「副本」的新模板，配置完全一致')">复制</button><button class="btn-text gray" onclick="openDrawer()">用此新建</button><button class="btn-text gray" onclick="openShare()">分享</button><button class="btn-text danger" onclick="tip('删除模板：二次确认后进回收站，保留 30 天。影响面＝引用它的定时计划、未提交任务')">删除</button></div></td>
           </tr>
           <tr>
             <td><div class="clip-name"><span class="clip-title" onclick="go('gtpl-edit')"><span class="star" onclick="tplStar(this)">☆</span> 高速段-天气泛化</span><span class="clip-id">TPL-20260912-04</span></div></td>
-            <td><span class="badge badge-purple">泛化</span></td>
-            <td>10 s · 1920×1080 · 30 fps · 视角 1</td><td>泛化不挂场景，迁移只配风格</td><td>快速出样流程 v1</td><td class="num">18</td>
+            <td><span class="badge badge-info">泛化</span></td>
+            <td>10 s · 1920×1080 · 30 fps · 视角 1</td><td>泛化不挂场景，迁移只配风格</td><td class="num">18</td>
             <td><span class="badge badge-success">启用中</span></td><td class="time">09-26 10:05</td>
             <td><div class="ops"><button class="btn-text" onclick="go('gtpl-edit')">编辑</button><button class="btn-text gray" onclick="tip('复制模板：生成一个名称带「副本」的新模板，配置完全一致')">复制</button><button class="btn-text gray" onclick="openDrawer()">用此新建</button><button class="btn-text gray" onclick="openShare()">分享</button><button class="btn-text danger" onclick="tip('删除模板：二次确认后进回收站，保留 30 天。影响面＝引用它的定时计划、未提交任务')">删除</button></div></td>
           </tr>
           <tr>
             <td><div class="clip-name"><span class="clip-title" onclick="go('gtpl-edit')"><span class="star" onclick="tplStar(this)">☆</span> 隧道出口-逆光-长尾生成</span><span class="clip-id">TPL-20260906-03</span></div></td>
-            <td><span class="badge badge-info">生成</span></td>
+            <td><span class="badge badge-warning">生成</span></td>
             <td>20 s · 1920×1080 · 30 fps · 视角 4 · 点云开</td>
-            <td>隧道出口强逆光 v2</td><td>质检强化流程 v2</td><td class="num">11</td>
+            <td>隧道出口强逆光 v2</td><td class="num">11</td>
             <td><span class="badge badge-success">启用中</span></td><td class="time">09-22 16:38</td>
             <td><div class="ops"><button class="btn-text" onclick="go('gtpl-edit')">编辑</button><button class="btn-text gray" onclick="tip('复制模板：生成一个名称带「副本」的新模板，配置完全一致')">复制</button><button class="btn-text gray" onclick="openDrawer()">用此新建</button><button class="btn-text gray" onclick="openShare()">分享</button><button class="btn-text danger" onclick="tip('删除模板：二次确认后进回收站，保留 30 天。影响面＝引用它的定时计划、未提交任务')">删除</button></div></td>
           </tr>
           <tr>
             <td><div class="clip-name"><span class="clip-title" onclick="go('gtpl-edit')"><span class="star" onclick="tplStar(this)">☆</span> 环岛多车-标准生成</span><span class="clip-id">TPL-20260830-02</span></div></td>
-            <td><span class="badge badge-info">生成</span></td>
+            <td><span class="badge badge-purple">生成</span></td>
             <td>10 s · 1280×720 · 30 fps · 视角 1 · 点云关</td>
-            <td>环岛多车流 v1</td><td>标准生成流程 v5</td><td class="num">7</td>
+            <td>环岛多车流 v1</td><td class="num">7</td>
             <td><span class="badge badge-gray">已停用</span></td><td class="time">09-15 09:12</td>
             <td><div class="ops"><button class="btn-text" onclick="go('gtpl-edit')">编辑</button><button class="btn-text gray" onclick="tip('复制模板：生成一个名称带「副本」的新模板，配置完全一致')">复制</button><button class="btn-text gray" onclick="openDrawer()">用此新建</button><button class="btn-text gray" onclick="openShare()">分享</button><button class="btn-text danger" onclick="tip('删除模板：二次确认后进回收站，保留 30 天。影响面＝引用它的定时计划、未提交任务')">删除</button></div></td>
           </tr>
           <tr>
             <td><div class="clip-name"><span class="clip-title" onclick="go('gtpl-edit')"><span class="star" onclick="tplStar(this)">☆</span> 施工占道-夜间-生成</span><span class="clip-id">TPL-20260826-01</span></div></td>
-            <td><span class="badge badge-info">生成</span></td>
+            <td><span class="badge badge-info">泛化</span></td>
             <td>10 s · 1920×1080 · 30 fps · 视角 2 · 点云开</td>
-            <td>施工占道 v4</td><td>标准生成流程 v5</td><td class="num">3</td>
+            <td>施工占道 v4</td><td class="num">3</td>
             <td><span class="badge badge-success">启用中</span></td><td class="time">09-11 20:47</td>
             <td><div class="ops"><button class="btn-text" onclick="go('gtpl-edit')">编辑</button><button class="btn-text gray" onclick="tip('复制模板：生成一个名称带「副本」的新模板，配置完全一致')">复制</button><button class="btn-text gray" onclick="openDrawer()">用此新建</button><button class="btn-text gray" onclick="openShare()">分享</button><button class="btn-text danger" onclick="tip('删除模板：二次确认后进回收站，保留 30 天。影响面＝引用它的定时计划、未提交任务')">删除</button></div></td>
           </tr>
@@ -2539,7 +2276,7 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
         </button>
         <div class="detail-title-row">
           <h1 class="detail-title">城市路口-雨天-标准生成</h1>
-          <span class="badge badge-info">生成</span>
+          <span class="badge badge-info">泛化</span>
           <span class="badge badge-success">启用中</span>
           <span class="badge badge-gray">项目默认</span>
         </div>
@@ -2570,9 +2307,8 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
           <div class="section-title">模板基本信息</div>
           <div class="form-grid">
             <div class="form-item"><span class="form-label">模板名称 <span class="req">*</span></span><input class="input" style="width:100%;" value="城市路口-雨天-标准生成"></div>
-            <div class="form-item"><span class="form-label">任务类型 <span class="req">*</span></span><select class="select" style="width:100%;"><option>生成（从场景生成新数据）</option><option>泛化（对已有片段改天气 / 光照等环境参数）</option></select></div>
+            <div class="form-item"><span class="form-label">任务类型 <span class="req">*</span></span><select class="select" style="width:100%;"><option>泛化（种子只读 · 环境参数配置行）</option><option>生成（场景资源 + 配置行）</option></select></div>
             <div class="form-item"><span class="form-label">默认场景</span><select class="select" style="width:100%;"><option>城市路口-雨天夜间基线</option><option>不指定（新建任务时再选）</option></select></div>
-            <div class="form-item"><span class="form-label">流程编排方案 <span class="req">*</span></span><select class="select" style="width:100%;"><option>标准生成流程 v5</option><option>质检强化流程 v2</option><option>快速出样流程 v1</option></select></div>
             <div class="form-item full"><span class="form-label">模板说明</span><input class="input" style="width:100%;" value="城市路口雨天夜间常规生成，覆盖晚高峰车流" placeholder="选填，说明这套参数适用的业务场景"></div>
           </div>
         </div>
@@ -2604,12 +2340,12 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
           </tbody>
         </table>
         <div class="form-hint" style="margin-top:8px;">共 <b>3 行</b> × 片段数 → 产出 <b>5 个片段</b>（2＋2＋1）。同一场景、相同环境参数的行会产出相同数据，提交前会提示合并。</div>
-        <div class="section-title" style="margin-top:14px;">生成参数 <span class="sub">取自流程「生成配置」节点与场景</span></div>
+        <div class="section-title" style="margin-top:14px;">生成参数 <span class="sub">取自场景与任务配置</span></div>
         <div class="prop-row"><span class="pl">视角数量</span><span class="badge badge-gray">1</span></div>
         <div class="prop-row"><span class="pl">生成点云</span><span class="badge badge-gray">开启</span></div>
         <div class="prop-row"><span class="pl">点云抽帧比例</span><span class="badge badge-gray">1/3 · 10 Hz</span></div>
         <div class="prop-row"><span class="pl">时长 / 分辨率 / 帧率</span><span class="badge badge-gray">10 s · 1920×1080 · 30 fps（取自场景）</span></div>
-        <div class="form-hint">时长、分辨率、视频帧率在场景内配置；视角数量、生成点云、点云抽帧比例在流程「生成配置」节点配置；本模板只维护配置列表。</div>
+        <div class="form-hint">时长、分辨率、视频帧率在场景内配置；视角数量、生成点云、点云抽帧比例在任务配置中维护；本模板只维护配置列表。</div>
 <!--P42-DEL-3307-->
       </div>
     </div>
@@ -2648,8 +2384,7 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
           <div class="section-title">校验规则 <span class="sub">保存模板前对参数做合法性校验</span><span style="display:flex;gap:8px;"><button class="btn btn-sm" onclick="gtRuleTest()">规则测试</button><button class="btn btn-sm" onclick="crudDlg('新增规则：规则名 / 条件 / 阈值 / 级别（阻断 / 告警）/ 提示文案')">+ 新增规则</button></span></div>
           <div class="rule"><div class="rule-body"><div class="rule-title">名称唯一性</div><div class="rule-desc">模板名不得与同项目内其它模板重名</div></div><span class="badge badge-danger">阻断</span></div>
           <div class="rule"><div class="rule-body"><div class="rule-title">配置列表行数</div><div class="rule-desc">行数须落在 1 ~ 5000</div></div><span class="badge badge-danger">阻断</span></div>
-          <div class="rule"><div class="rule-body"><div class="rule-title">场景必填</div><div class="rule-desc">任务类型 = 生成时，默认场景不可为空</div></div><span class="badge badge-danger">阻断</span></div>
-          <div class="rule"><div class="rule-body"><div class="rule-title">流程方案存在</div><div class="rule-desc">引用的流程编排方案必须存在且已保存</div></div><span class="badge badge-danger">阻断</span></div>
+          <div class="rule"><div class="rule-body"><div class="rule-title">场景必填</div><div class="rule-desc">三类任务均须选择种子数据，不允许为空</div></div><span class="badge badge-danger">阻断</span></div>
           <div class="rule"><div class="rule-body"><div class="rule-title">视角与时长</div><div class="rule-desc">时长 30 s 时视角数量须 ≤ 4</div></div><span class="badge badge-warning">告警</span></div>
           <div class="rule"><div class="rule-body"><div class="rule-title">点云与视角</div><div class="rule-desc">视角数量 &gt; 4 时点云自动开启（不阻断，仅提示）</div></div><span class="badge badge-warning">告警</span></div>
         </div>
@@ -2658,7 +2393,7 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
           <div class="check-list">
             <div class="check pass"><div class="check-icon">✓</div><div class="check-body"><div class="check-title">名称唯一性</div><div class="check-desc">同项目内无重名</div></div></div>
             <div class="check pass"><div class="check-icon">✓</div><div class="check-body"><div class="check-title">配置列表行数</div><div class="check-desc">3 行落在 1 ~ 5000</div></div></div>
-            <div class="check pass"><div class="check-icon">✓</div><div class="check-body"><div class="check-title">场景必填 / 流程方案</div><div class="check-desc">默认场景与流程编排方案均可解析</div></div></div>
+            <div class="check pass"><div class="check-icon">✓</div><div class="check-body"><div class="check-title">场景必填</div><div class="check-desc">默认场景可解析</div></div></div>
             <div class="check warn"><div class="check-icon">!</div><div class="check-body"><div class="check-title">点云与视角 <span class="badge badge-warning">告警</span></div><div class="check-desc">当前视角数量 1，未触发；若改到 6 或 8，点云将自动开启</div></div></div>
           </div>
           <div class="tip gray" style="margin:12px 0 0;"><span>阻断项必须先处理才能保存，告警项可带提示保存。</span></div>
@@ -2700,7 +2435,7 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
   <div class="pn-body">
     <div class="pn-group">准备场景</div>
     <div class="pn-item" data-page="scene-res">场景列表</div>
-    <div class="pn-item" onclick="location.href='M2场景编辑器_原型.html'">场景编辑器 ↗</div>
+    <div class="pn-item" onclick="location.href='M2场景编辑器_原型_V5.html'">场景编辑器 ↗</div>
     <div class="pn-group">生产编排</div>
     <div class="pn-item active" data-page="gen-list">任务列表</div>
     <div class="pn-item" onclick="location.href='M2场景泛化_原型_V3.html?from=index'">场景泛化 ↗</div>
@@ -2708,9 +2443,6 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
     <div class="pn-item" data-page="recycle">回收站</div>
     <div class="pn-item" data-page="gtpl">任务模板</div>
     <div class="pn-item" data-page="gtpl-edit">模板编辑</div>
-    <div class="pn-item" data-page="flow">流程编排方案</div>
-    <div class="pn-item sub" data-page="flow-edit">└ 方案编辑</div>
-    <div class="pn-item sub" data-page="envcfg">└ 环境校验配置</div>
     <div class="pn-group">执行监控</div>
     <div class="pn-item" data-page="sched">调度策略</div>
     <div class="pn-item" data-page="monitor">任务监控看板</div>
@@ -2725,123 +2457,107 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
 <div class="mask" id="drawer-mask" onclick="closeDrawer()"></div>
 <div class="drawer" id="drawer">
   <div class="drawer-head">
-    <div class="drawer-title">新建生成任务</div>
+    <div class="drawer-title">新建任务</div>
     <button class="close-x" onclick="closeDrawer()">×</button>
   </div>
   <div class="drawer-body">
     <div class="steps">
-      <div class="step active" data-step="1"><span class="step-num">1</span>任务基础</div>
+      <div class="step active" data-step="1"><span class="step-num">1</span>任务基础与起点</div>
       <span class="step-line"></span>
-      <div class="step" data-step="2"><span class="step-num">2</span>生成配置与流程</div>
-      <span class="step-line"></span>
-      <div class="step" data-step="3"><span class="step-num">3</span>确认与提交</div>
+      <div class="step" data-step="2"><span class="step-num">2</span>生成配置</div>
     </div>
 
     <div id="sp-1">
       <div class="form-grid">
-        <div class="form-item"><span class="form-label">任务名称 <span class="req">*</span></span><input class="input" id="f-taskname" style="width:100%;" value="城市路口-雨天-批量生成-13"></div>
+        <div class="form-item"><span class="form-label">任务名称 <span class="req">*</span></span><input class="input" id="f-taskname" style="width:100%;" value="城市路口-雨天-泛化-13"></div>
         <div class="form-item"><span class="form-label">所属项目 <span class="req">*</span></span><select class="select" id="f-project" style="width:100%;"><option>城市道路数据项目（当前项目）</option><option>高速场景数据项目</option><option>长尾与极端场景项目</option></select></div>
-        <div class="form-item"><span class="form-label">任务类型 <span class="req">*</span></span><select class="select" style="width:100%;" id="f-tasktype" onchange="onTaskType()"><option value="gen">生成（用选定场景产出新数据）</option><option value="gan">泛化（对完整种子段做天气 / 街景泛化）</option></select></div>
-        <div class="form-item full" id="f-source-block"><span class="form-label" id="f-srclabel">选择场景 <span class="req">*</span></span>
-          <div style="display:flex;gap:8px;">
-            <select class="select" style="flex:1;" id="f-source"><option>场景 · 城市路口-雨天夜间逆行</option><option>场景 · 高速匝道切入</option><option>场景 · 隧道出口强逆光</option></select>
-            <button class="btn" onclick="editPickedScene()">编辑所选场景 ↗</button>
+        <div class="form-item full"><span class="form-label">任务类型 <span class="req">*</span> <span class="qa" data-tip="只分泛化与生成：泛化只需配种子数据与环境参数；生成按引导页走任务基础与起点（含工作台入口）→ 生成配置。">?</span></span><select class="select" style="width:100%;" id="f-tasktype" onchange="onTaskType()"><option value="gen-fan">泛化（种子数据 + 环境参数）</option><option value="gen">生成（场景资源 + 配置行）</option></select></div>
+        <div class="form-item full" id="f-source-block"><span class="form-label" id="f-srclabel">输入种子数据 <span class="req">*</span></span>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <select class="select" style="flex:1;" id="f-source"><option value="SD-20260812-0047">采集型 · scene ｜ 城市道路种子集 v2 · 片段 0001-0180</option><option value="CT-20260812-0047">采集型 · control ｜ 高速控制视频集 v1 · 片段 0007</option><option value="openx">文件型 · OpenX ｜ e6mini.xodr + cut-in.xosc</option></select>
           </div>
-<div class="form-hint">此处只做场景选择；要修改场景内容，点「编辑所选场景」进入场景编辑器。</div><div class="prop-row" style="margin-top:6px;"><span class="pl">该场景的输入数据</span><span class="badge badge-gray">种子数据集 · 城市道路种子集 v2（随场景带入，本页不可改）</span></div>
+<div class="form-hint">此处只选种子数据；内容编辑与参数配置在对应工作台完成。</div><div class="prop-row" style="margin-top:6px;"><span class="pl">本类任务允许的形态</span><span class="badge badge-gray" id="f-allowedshape">采集型 · scene / control</span></div>
         </div>
-        <div class="form-item"><span class="form-label">优先级</span><select class="select" id="f-priority" style="width:100%;"><option>高</option><option>中</option><option>低</option></select></div>
-        <div class="form-item full"><span class="form-label">业务标签</span>
-          <div class="tags" id="f-tags" style="padding-top:4px;"><span class="tag">雨天</span><span class="tag">路口</span><span class="tag">长尾场景</span><span class="tag" style="cursor:pointer;color:var(--primary);" onclick="tip('从分类体系选值：数据集与标签集在「数据集管理 → 数据分类管理」维护，此处只能选、不能新建')">+ 添加标签</span></div>
-        </div>
+        <div class="form-item full"><span class="form-label">优先级</span><select class="select" id="f-priority" style="width:100%;"><option>高</option><option>中</option><option>低</option></select></div>
         <div class="form-item full"><span class="form-label">任务描述</span><input class="input" id="f-desc" style="width:100%;" placeholder="选填，用于说明本批数据的用途"></div>
       </div>
 
-      <div class="card card-pad" id="f-gancfg" style="margin-top:14px;display:none;">
-        <div class="section-title"><span>增强泛化配置</span><i class="qa" data-tip="泛化任务统一使用 1 个种子片段。种子选择、环境参数、动态目标物与目标数据集均在场景泛化操作页完成；提交后回到本模块任务列表。">?</i></div>
-        <div class="form-hint" style="margin:-4px 0 10px;">种子片段、环境参数与目标数据集统一在场景泛化操作页完成；提交后回到本模块任务列表。</div>
-        <button class="btn btn-primary" onclick="openGanEditor()">进入场景泛化</button>
+      <div class="card card-pad" id="f-gencfg" style="margin-top:14px;">
+        <div class="section-title"><span id="gen-cfg-title">泛化 · 输入与配置</span><i class="qa" data-tip="任务创建只填基础信息、选任务类型与输入；详细参数在对应工作台完成，提交后回到本模块任务列表。">?</i></div>
+        <div class="form-hint" id="gen-cfg-hint" style="margin:-4px 0 10px;">只需种子数据与环境参数，不需要场景资源；种子只选 1 次、只读。</div>
+        <div id="gen-cfg-rows"><div class="prop-row"><span class="pl">输入</span><span class="badge badge-gray">种子数据 · 采集型 scene / control</span></div><div class="prop-row"><span class="pl">配置行</span><span class="badge badge-gray">环境参数 · 每行一份数据</span></div><div class="prop-row"><span class="pl">几何真值</span><span class="badge badge-gray">不变</span></div></div>
+        <button class="btn btn-primary" id="fan-cfg-btn" data-action="gen-fan" onclick="openFanCfg()">进入泛化配置</button>
       </div>
 
+      <div class="card card-pad" id="f-scenecfg" style="margin-top:14px;display:none;">
+        <div class="section-title">起点 <span class="req">*</span></div>
+        <div class="form-grid" style="margin-top:8px;">
+          <div class="form-item full"><span class="form-label">起点方式</span><select class="select" style="width:100%;" id="f-startmode" onchange="onStartMode()"><option value="new">新建场景 · 选种子数据 / 源片段</option><option value="reuse">选已有场景资源</option></select></div>
+          <div class="form-item full" id="f-startseed-block"><span class="form-label">种子数据 / 源片段 <span class="req">*</span></span><select class="select" style="width:100%;" id="f-startseed"><option value="城市道路种子集 v2 · 片段 0001-0180">城市道路种子集 v2 · 片段 0001-0180</option><option value="城市道路种子集 v2 · 片段 0181-0360">城市道路种子集 v2 · 片段 0181-0360</option><option value="e6mini.xodr + cut-in.xosc">文件型 · OpenX ｜ e6mini.xodr + cut-in.xosc</option></select></div>
+          <div class="form-item full" id="f-startscene-block" style="display:none;"><span class="form-label">场景资源 <span class="req">*</span></span><select class="select" style="width:100%;" id="f-scene" onchange="onScenePick()"><option value="">— 请从场景资源选择一个场景 —</option><option value="城市路口-雨天夜间逆行|采集型 · scene|scene">城市路口-雨天夜间逆行 · 采集型 · scene</option><option value="隧道出口强逆光|文件型 · OpenX|openx">隧道出口强逆光 · 文件型 · OpenX</option><option value="高速晴天段-泛化基线|采集型 · scene|scene">高速晴天段-泛化基线 · 采集型 · scene</option></select></div>
+          <div class="form-item full"><span class="form-label">锁定（约束）历史帧 <span class="qa" data-tip="开启后默认锁定前 10 帧（10 Hz 种子片段＝0–1.0 s）不允许标记；锁定即表示本任务要做未来时序预测，需在本步同时选定预测方式，同一任务只能选一种、不可混用。模型返回包含历史帧与预测帧的数据包，环境 / 像素参数与历史帧一致，不在此处配置。">?</span></span><label style="display:flex;align-items:center;gap:6px;height:34px;font-size:12.5px;color:var(--text-2);"><input type="checkbox" id="f-lockframes" onchange="onLockFrames()"> 锁定</label></div>
+          <div class="form-item full" id="f-predmode-block" style="display:none;">
+            <span class="form-label">预测方式 <span class="req">*</span> <span class="qa" data-tip="只在锁定历史帧时必填：按自车轨迹预测＝进工作台编辑自车未来轨迹；用自然语言预测＝进工作台只读查看（播放器 / 时间轴仍可播放定位、逐帧查看历史帧并选推理时间点），在右侧逐行填写自然语言描述。两种方式互斥，一个任务只能选一种，第 1 步选定后工作台内不可切换。">?</span></span>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:2px;">
+              <label id="f-predmode-poses" style="flex:1;min-width:220px;display:flex;align-items:center;gap:6px;height:34px;padding:0 9px;border:1px solid var(--border-strong);border-radius:4px;font-size:12.5px;color:var(--text-2);cursor:pointer;"><input type="radio" name="f-predmode" value="poses" checked onchange="onPredMode()"> 按自车轨迹预测 · future.ego_poses</label>
+              <label id="f-predmode-prompt" style="flex:1;min-width:220px;display:flex;align-items:center;gap:6px;height:34px;padding:0 9px;border:1px solid var(--border-strong);border-radius:4px;font-size:12.5px;color:var(--text-2);cursor:pointer;"><input type="radio" name="f-predmode" value="prompt" onchange="onPredMode()"> 用自然语言预测 · instruction</label>
+            </div>
+            <div class="form-hint" id="f-predmode-hint" style="margin-top:2px;"></div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:10px;">
+          <button class="btn btn-sm" onclick="go('scene-res')">查看场景资源</button>
+        </div>
+      </div>
+
+      <div class="card card-pad" id="f-workbench" style="margin-top:14px;">
+        <div class="section-title">场景编辑工作台</div>
+        <div class="form-hint" id="f-wbnote" style="margin-top:6px;"></div>
+        <div class="prop-row"><span class="pl">编辑范围</span><span class="badge badge-gray">场景基线 · 地图 / 历史帧 / 目标物</span></div>
+        <div class="prop-row"><span class="pl">保存方式</span><span class="badge badge-gray">覆盖原资源 / 另存为资源</span></div>
+        <button class="btn btn-primary" id="gen-cfg-btn" data-action="gen" onclick="openTypeWorkbench()" style="margin-top:12px;">进入场景编辑工作台</button>
+      </div>
+    </div>
+
+    <div id="sp-fan-legacy" style="display:none;">
+      <div id="f-fanstep2">
+      <div class="form-grid">
+        <div class="form-item"><span class="form-label">目标数据集 <span class="req">*</span></span><select class="select" style="width:100%;"><option>DS-0047 城市道路-雨天-合成集</option><option>新建数据集</option></select></div>
+      </div>
+<div class="tip" style="margin-top:14px;"><span>提交后配置随任务一并冻结；并发度由调度按集群负载自动分配。</span></div>
+
+      <div class="card card-pad" id="f-fanrows" style="margin-top:14px;display:none;">
+        <div class="section-title">泛化配置行 <span class="req">*</span> <span style="font-weight:400;color:var(--text-3);font-size:12px;">每行产出一份数据</span></div>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+          <button class="btn btn-sm" onclick="tip('新增一行＝多产出一份数据')">+ 添加配置行</button>
+        </div>
+        <table>
+          <thead><tr><th>序号</th><th>环境参数</th><th>产出</th><th>操作</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td><select class="select" style="width:100%;"><option selected>场景默认环境（中雨 · 阴天 · 车流中）</option><option>大雨 · 阴天 · 车流中</option><option>小雨 · 黄昏 · 车流大</option></select></td><td>1 份数据</td><td><div class="ops"><button class="btn-text" onclick="tip('修改该行环境参数')">编辑</button><button class="btn-text gray" onclick="tip('删除该行')">删除</button></div></td></tr>
+            <tr><td>2</td><td><select class="select" style="width:100%;"><option>场景默认环境（中雨 · 阴天 · 车流中）</option><option selected>大雨 · 阴天 · 车流中</option><option>小雨 · 黄昏 · 车流大</option></select></td><td>1 份数据</td><td><div class="ops"><button class="btn-text" onclick="tip('修改该行环境参数')">编辑</button><button class="btn-text gray" onclick="tip('删除该行')">删除</button></div></td></tr>
+            <tr><td>3</td><td><select class="select" style="width:100%;"><option>场景默认环境（中雨 · 阴天 · 车流中）</option><option>大雨 · 阴天 · 车流中</option><option selected>雾天 · 白天 · 车流小</option></select></td><td>1 份数据</td><td><div class="ops"><button class="btn-text" onclick="tip('修改该行环境参数')">编辑</button><button class="btn-text gray" onclick="tip('删除该行')">删除</button></div></td></tr>
+          </tbody>
+        </table>
+        <div class="form-hint" style="margin-top:8px;">共 <b>3 行</b> → 产出 <b>3 份数据</b>。泛化不需要场景资源，种子只选 1 次且只读，几何真值不变；配置行只改环境参数。</div>
+      </div>
+      </div>
     </div>
 
     <div id="sp-2" style="display:none;">
-      <div class="form-grid">
-        <div class="form-item"><span class="form-label">流程编排方案 <span class="req">*</span></span><select class="select" style="width:100%;"><option>标准生成流程 v5（13 节点）</option><option>质检强化流程 v2（11 节点）</option><option>快速出样流程 v1（5 节点）</option></select></div>
-        <div class="form-item"><span class="form-label">目标数据集 <span class="req">*</span></span><select class="select" style="width:100%;"><option>DS-0047 城市道路-雨天-合成集</option><option>新建数据集</option></select></div>
-      </div>
-<div class="tip" style="margin-top:14px;"><span>流程取自「流程编排方案」，提交后随配置一并冻结；并发度由调度按集群负载自动分配 <span class="qa" data-tip="标准生成流程 v5 共 13 个节点：数据配置 → 场景资源 → 生成配置 → 数据生成 → 质量判定 → 不合格分流 → 标注 → 标注结果检查 → 不合格分流 → 格式转换 → 入库；其中质量判定与标注在同一个作业面连续完成，两处不合格分流各接一个人工节点。">?</span></span></div>
-
-      <div class="card card-pad" id="f-genparams" style="margin-top:14px;">
-        <div class="section-title">生成配置 <span class="req">*</span> <span style="font-weight:400;color:var(--text-3);font-size:12px;">（任务类型 = 生成时配置）</span></div>
-        <div class="form-grid">
-            <div class="form-item full"><span class="form-label">生成配置列表 <span class="req">*</span> <span class="qa" data-tip="一行＝一种环境参数组合，以及该组合要产出几个片段。环境参数从下拉选，取值来自场景内定义的环境项；片段数＝该组合要生成几段。计划产出＝各行片段数之和。场景在第 1 步已选定、本页固定，片段之间的差异只来自环境参数——环境参数相同的两行会产出相同数据，提交前会提示合并。">?</span></span>
-            <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
-              <button class="btn btn-sm" onclick="tip('新增一行＝增加一种环境参数组合')">+ 添加配置行</button>
-            </div>
-            <table>
-              <thead><tr><th>序号</th><th>环境参数</th><th>生成的片段数</th><th>操作</th></tr></thead>
-              <tbody>
-                <tr><td>1</td><td><select class="select" style="width:100%;"><option selected>场景默认环境（中雨 · 阴天 · 车流中）</option><option>大雨 · 阴天 · 车流中</option><option>雨量 中 → 大 · 阴天 · 车流中</option><option>小雨 · 黄昏 · 车流大</option></select></td><td><input class="input" style="width:76px;" value="2"></td><td><div class="ops"><button class="btn-text" onclick="tip('修改该行的环境参数与片段数')">编辑</button><button class="btn-text gray" onclick="tip('删除该行')">删除</button></div></td></tr>
-                <tr><td>2</td><td><select class="select" style="width:100%;"><option>场景默认环境（中雨 · 阴天 · 车流中）</option><option selected>大雨 · 阴天 · 车流中</option><option>雨量 中 → 大 · 阴天 · 车流中</option><option>小雨 · 黄昏 · 车流大</option></select></td><td><input class="input" style="width:76px;" value="2"></td><td><div class="ops"><button class="btn-text" onclick="tip('修改该行的环境参数与片段数')">编辑</button><button class="btn-text gray" onclick="tip('删除该行')">删除</button></div></td></tr>
-                <tr><td>3</td><td><select class="select" style="width:100%;"><option>场景默认环境（中雨 · 阴天 · 车流中）</option><option>大雨 · 阴天 · 车流中</option><option selected>雾天 · 白天 · 车流小</option><option>小雨 · 黄昏 · 车流大</option></select></td><td><input class="input" style="width:76px;" value="1"></td><td><div class="ops"><button class="btn-text" onclick="tip('修改该行的环境参数与片段数')">编辑</button><button class="btn-text gray" onclick="tip('删除该行')">删除</button></div></td></tr>
-              </tbody>
-            </table>
-          <div class="form-hint" style="margin-top:8px;">共 <b>3 行</b> → 产出 <b>5 个片段</b>（2＋2＋1），入库后即数据集新增 5 个片段。本任务场景固定（第 1 步已选定），三行的差异只来自<b>环境参数</b>；环境参数相同的行会产出相同数据，提交前会提示合并。</div>
-          </div>
-          <div class="form-item full"><span class="form-label">生成参数 <span style="font-weight:400;color:var(--text-3);font-size:12px;">取自流程「生成配置」节点与场景，本页不重复配置</span></span>
-            <div class="prop-row"><span class="pl">视角数量</span><span class="badge badge-gray">1</span></div>
-            <div class="prop-row"><span class="pl">生成点云</span><span class="badge badge-gray">开启</span></div>
-            <div class="prop-row"><span class="pl">点云抽帧比例</span><span class="badge badge-gray">1/3 · 10 Hz</span></div>
-            <div class="prop-row"><span class="pl">时长 / 分辨率 / 帧率</span><span class="badge badge-gray">10 s · 1920×1080 · 30 fps（取自场景）</span></div>
-          </div>
+      <div class="card card-pad" id="f-genlock-summary">
+        <div class="section-title">生成配置行 <span class="req">*</span> <span class="sub">一行配置 = 一次请求 = 1 份数据</span>
+          <span class="qa" data-tip="锁定历史帧时每行存预测开始点、预测时长，以及一条自车轨迹或一段自然语言描述；预测方式在任务配置第 1 步与锁定历史帧一起选定，同一任务只能选一种，不可混用。模型返回包含历史帧与预测帧的数据包，分辨率 / 时段 / 地域 / 天气 / 点云 / 6 视角描述 / seed 及像素参数继承历史帧、不可修改。未锁定历史帧时每行配置与泛化生成一致，目标物轨迹只有一种情况。">?</span></div>
+        <div class="form-item" style="margin-top:8px;"><span class="form-label">目标数据集 <span class="req">*</span></span><select class="select" style="width:100%;" id="f-gends"><option>DS-0047 城市道路-雨天-合成集</option><option>DS-0051 高速晴天-合成集</option><option>新建数据集</option></select></div>
+        <div style="display:flex;align-items:center;gap:8px;margin:10px 0;">
+          <button class="btn btn-sm" id="f-genadd" onclick="addGenRow()">+ 添加配置行</button>
+          <span class="badge badge-gray" id="f-cfgnum">0 行</span>
         </div>
-        <div class="form-hint" style="margin-top:8px;">产出固定包含<b>视频 + 真值标签</b>，点云按需开启。改生成参数请到流程编排方案的「生成配置」节点，改时长 / 分辨率 / 帧率请到场景内。</div>
-      </div>
-
-      <div class="card card-pad" id="f-scenecfg" style="margin-top:14px;">
-        <div class="section-title">场景配置</div>
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
-<div id="f-scenehint" style="font-size:12.5px;color:var(--text-2);">本次任务引用：<b id="f-scenename">城市路口-雨天夜间逆行</b>。第 1 步已提供场景编辑入口，此处只做<b>引用确认</b>；提交后场景引用冻结。</div>
-<span class="badge badge-gray">只读</span>
-        </div>
-      </div>
-
-
-    </div>
-
-    <div id="sp-3" style="display:none;">
-      <div class="card card-pad">
-        <div class="section-title">提交前确认 <span class="sub">四项配置一览</span></div>
-        <div class="two-col">
-          <div>
-            <div class="dlg-kv"><span class="k">任务</span><span class="v">城市路口-雨天-批量生成-13 · 城市道路数据项目 · 类型「生成」 · 优先级 高</span></div>
-            <div class="dlg-kv"><span class="k">场景（第 1 步）</span><span class="v">城市路口-雨天夜间逆行 · 场景用途「生成」</span></div>
-          </div>
-          <div>
-            <div class="dlg-kv"><span class="k">生成配置（第 2 步）</span><span class="v">3 行 → 3 个片段</span></div>
-            <div class="dlg-kv"><span class="k">流程方案（第 2 步）</span><span class="v">标准生成流程 v5（13 节点）</span></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="card card-pad" style="margin-top:14px;">
-        <div class="section-title">执行计划 <span class="sub">提交瞬间按当前配置生成，随任务一并冻结</span></div>
-        <div class="two-col">
-          <div>
-            <div class="dlg-kv"><span class="k">计划产出</span><span class="v">3 个片段</span><span class="src">来源：生成配置行数（第 2 步）</span></div>
-            <div class="dlg-kv"><span class="k">预计耗时</span><span class="v">约 1 分钟</span><span class="src">来源：单片段平均耗时 13.6 s（算法侧基准值，随流程方案「生成配置」节点维护）× 行数 ÷ 预计并发</span></div>
-            <div class="dlg-kv"><span class="k">预计算力</span><span class="v">约 0.7 卡时</span><span class="src">来源：单片段卡时基准 0.23 × 行数</span></div>
-          </div>
-          <div>
-            <div class="dlg-kv"><span class="k">执行批次</span><span class="v">估算 1 – 3 批</span><span class="src">来源：运行时由调度按集群负载划分，本卡只给区间估算</span></div>
-            <div class="dlg-kv"><span class="k">排队方式</span><span class="v">按任务优先级「高」进入调度队列</span><span class="src">来源：第 1 步优先级 + 调度策略的队列位次与并发配额</span></div>
-            <div class="dlg-kv"><span class="k">目标数据集</span><span class="v">DS-0047 · 城市道路-雨天-合成集</span><span class="src">来源：第 2 步指定</span></div>
-          </div>
-        </div>
-        <div class="tip gray" style="margin-top:10px;"><span>提交后本卡定格为快照，任务详情「任务配置 → 执行计划」展示的就是这一份；运行中的批次划分与实测耗时属于过程数据，与计划值不一致为正常现象。</span></div>
+        <div id="f-cfglist"></div>
+        <div class="form-hint" style="margin-top:8px;" id="f-gennote"></div>
+        <button class="btn" onclick="openTypeWorkbench()" style="margin-top:12px;">返回编辑工作台</button>
       </div>
     </div>
-
   </div>
   <div class="drawer-foot">
     <button class="btn" onclick="closeDrawer()">取消</button>
@@ -2849,76 +2565,6 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
       <button class="btn" id="btn-prev" onclick="stepGo(-1)" disabled>上一步</button>
       <button class="btn btn-primary" id="btn-next" onclick="stepGo(1)">下一步</button>
     </div>
-  </div>
-</div>
-
-<div class="mask" id="ns-mask" onclick="closeNewScene()"></div>
-<div class="drawer" id="ns-drawer">
-  <div class="drawer-head">
-    <div class="drawer-title">新建场景</div>
-    <button class="close-x" onclick="closeNewScene()">×</button>
-  </div>
-  <div class="drawer-body">
-    <div class="form-grid">
-      <div class="form-item"><span class="form-label">场景名称 <span class="req">*</span></span><input class="input" style="width:100%;" value="城市路口-雨天夜间逆行-02"></div>
-      <div class="form-item"><span class="form-label">所属项目 <span class="req">*</span></span><select class="select" style="width:100%;"><option>城市道路数据项目（当前项目）</option><option>高速场景数据项目</option><option>长尾与极端场景项目</option></select></div>
-    </div>
-
-    <div class="card card-pad" style="margin-top:14px;">
-      <div class="section-title">场景用途 <span class="req">*</span> <span style="font-weight:400;color:var(--text-3);font-size:12px;">决定编辑器开放的能力范围</span></div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px;">
-        <div class="radio-card active" id="su-g" onclick="pickSceneUse(this)">
-          <div class="radio-card-title">生成</div>
-          <div class="radio-card-desc">供生成任务引用；编辑器开放路网、目标物、交通流、自车、环境全量配置</div>
-        </div>
-        <div class="radio-card" id="su-f" onclick="pickSceneUse(this)">
-          <div class="radio-card-title">泛化</div>
-          <div class="radio-card-desc">供泛化任务引用；编辑器只开放天气与街景配置，不开放路网与目标物编辑</div>
-        </div>
-      </div>
-    </div>
-
-    <div class="card card-pad" style="margin-top:14px;">
-<div class="section-title" id="im-title">输入数据 <span class="qa" data-tip="输入数据为可选项：可以先创建场景再关联，也可以始终不关联。关联后系统按统一格式解析其中已有的要素并载入编辑器，不改变编辑器开放的能力（能力由场景用途决定）。">?</span> <span style="font-weight:400;color:var(--text-3);font-size:12px;">可选项 · 可先创建后关联</span></div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px;">
-        <div class="radio-card active" id="im-n" onclick="pickInputMode(this,'n')">
-          <div class="radio-card-title">暂不关联 · 空白起步</div>
-<div class="radio-card-desc">不引入种子数据，路网与目标物在编辑器中人工构建（仅生成场景可用）</div>
-        </div>
-        <div class="radio-card" id="im-s" onclick="pickInputMode(this,'s')">
-          <div class="radio-card-title">从种子数据引入</div>
-<div class="radio-card-desc">按输入数据类型筛选种子数据，勾选本次要用的数据集 / 片段（泛化场景必选）</div>
-        </div>
-      </div>
-      <div class="form-hint" id="im-req-hint" style="display:none;color:var(--danger);">泛化场景必须有输入数据：泛化是在已有片段上改变天气与光照等环境参数，没有种子数据无法创建。</div>
-      <div class="im-pick show" id="im-pick-n">
-        <div class="form-hint">创建后进入编辑器，从空白路网开始编辑；动态目标物与交通流按规则随机分布采样，后续可在场景详情中补充关联输入数据。</div>
-      </div>
-      <div class="im-pick" id="im-pick-s">
-        <div class="section-title" style="margin-top:12px;">输入数据类型 <span style="font-weight:400;color:var(--text-3);font-size:12px;">用于筛选下方清单</span></div>
-        <select class="select" style="width:100%;margin-top:6px;">
-          <option>带真值标签的种子数据</option>
-          <option>无真值的原始种子数据</option>
-          <option>历史帧 + 自车未来轨迹</option>
-        </select>
-        <div class="section-title" style="margin-top:12px;">可选种子数据 <span class="sub">按所选类型筛选 · 已同步元数据清单</span></div>
-        <div class="table-wrap" style="margin-top:6px;">
-          <table>
-            <thead><tr><th style="width:34px;"></th><th>种子数据集 / 片段</th><th>时长</th><th>帧数</th><th>模态</th><th>含真值</th><th>含地图</th><th>含轨迹</th><th>解析状态</th></tr></thead>
-            <tbody>
-              <tr><td><input type="checkbox" checked></td><td>城市道路种子集 v2 · 片段 0001-0180</td><td>02:47</td><td>1,670</td><td>视频 / 点云 / 轨迹</td><td>是</td><td>是</td><td>是</td><td><span class="badge badge-success">已解析</span></td></tr>
-              <tr><td><input type="checkbox"></td><td>城市道路种子集 v2 · 片段 0181-0360</td><td>02:12</td><td>1,320</td><td>视频 / 点云 / 轨迹</td><td>是</td><td>是</td><td>否</td><td><span class="badge badge-success">已解析</span></td></tr>
-              <tr><td><input type="checkbox"></td><td>雨天夜间采集集 v1 · 片段 0001-0060</td><td>01:05</td><td>650</td><td>视频 / 点云</td><td>是</td><td>否</td><td>否</td><td><span class="badge badge-info">解析中</span></td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="form-hint">进入编辑器后按统一格式解析所选数据中已有的要素：含真值标签则载入目标物与车道线，含地图数据则载入路网，含轨迹则载入自车时序；没有的部分由人工补齐。同一份数据可被多个场景关联，不做独占。</div>
-      </div>
-    </div>
-  </div>
-  <div class="drawer-foot">
-    <button class="btn" onclick="closeNewScene()">取消</button>
-    <button class="btn btn-primary" onclick="createScene()">创建并进入场景编辑器</button>
   </div>
 </div>
 
@@ -2939,7 +2585,6 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
       <div class="check-list">
         <div class="check pass"><div class="check-icon">✓</div><div class="check-body"><div class="check-title">文件格式</div><div class="check-desc">结构合法，字段完整（12 / 12）</div></div></div>
         <div class="check pass"><div class="check-icon">✓</div><div class="check-body"><div class="check-title">引用的场景</div><div class="check-desc">城市路口-雨天夜间基线 在本项目存在</div></div></div>
-        <div class="check warn"><div class="check-icon">!</div><div class="check-body"><div class="check-title">引用的流程编排方案 <span class="badge badge-warning">告警</span></div><div class="check-desc">快速出样流程 v1 本项目无同名方案，将回退为「标准生成流程 v5」</div></div></div>
         <div class="check pass"><div class="check-icon">✓</div><div class="check-body"><div class="check-title">名称唯一性</div><div class="check-desc">与现有 12 个模板无重名</div></div></div>
       </div>
     </div>
@@ -2980,8 +2625,7 @@ input[type=checkbox]{width:14px;height:14px;accent-color:var(--primary);cursor:p
 </div>
 
 <script>
-var SIDE_ALIAS = {'flow-edit':'flow','envcfg':'flow','gen-detail':'gen-list','recycle':'gen-list','gtpl-edit':'gtpl','report':'monitor'};
-var ENV_FROM = 'flow-edit';
+var SIDE_ALIAS = {'gen-detail':'gen-list','recycle':'gen-list','gtpl-edit':'gtpl','report':'monitor'};
 /* ---------- P81 产出预览模式 / 告警明细 ---------- */
 function ovMode(m, btn){
   var p = btn.parentNode, bs = p.querySelectorAll('button'), i;
@@ -3009,7 +2653,7 @@ var WARN_M = {
         + '<tr><td class="time">11:44:03</td><td><span class="badge badge-warning">告警</span></td><td>输出帧率波动 24 → 23 fps</td><td>观察，未降级</td></tr>'
         + '<tr><td class="time">11:47:31</td><td><span class="badge badge-warning">告警</span></td><td>输出帧率恢复 24 fps</td><td>已自愈</td></tr>' },
   env: { title: '告警明细 · 环境预检（22 条）',
-    note: '本次运行启动前的环境检测结果快照，只读。检测项与阈值在「环境校验配置」中维护，此处不提供修改。',
+    note: '本次运行启动前的环境检测结果快照，只读。检测项由系统预置，此处不提供修改。',
     head: '<th>检测项</th><th>实测</th><th>阈值</th><th>结论</th>',
     rows: '<tr><td>显存余量</td><td class="num">18%</td><td class="num">≥ 20%</td><td><span class="badge badge-warning">告警·不阻断</span></td></tr>'
         + '<tr><td>存储余量</td><td class="num">4.8 TB</td><td class="num">≥ 1 TB</td><td><span class="badge badge-success">通过</span></td></tr>'
@@ -3025,17 +2669,6 @@ function warnDetail(key){
 }
 
 
-function openEnv(from){
-  ENV_FROM = from || 'flow-edit';
-  var c = document.getElementById('env-crumb');
-  if (c){ c.innerHTML = (ENV_FROM === 'gen-detail'
-      ? '任务管理<span class="sep">/</span>任务详情<span class="sep">/</span><b>环境校验配置</b>'
-      : '流程编排方案<span class="sep">/</span>标准生成流程 v5<span class="sep">/</span><b>环境校验配置</b>'); }
-  var b = document.getElementById('env-back-label');
-  if (b){ b.textContent = (ENV_FROM === 'gen-detail' ? '返回任务详情' : '返回流程编排方案'); }
-  go('envcfg');
-}
-function envBack(){ go(ENV_FROM); }
 function go(id){
   if (!id || id === 'none'){ tip('该页面尚未产出，将在后续迭代中补充。'); return; }
   var target = document.getElementById('v-' + id);
@@ -3098,6 +2731,15 @@ document.addEventListener('click', function(){
   var bp = document.getElementById('bell-panel'); if (bp){ bp.classList.remove('show'); }
 });
 
+var groupHeads = document.querySelectorAll('.side-group-head');
+for (var g=0;g<groupHeads.length;g++){
+  groupHeads[g].addEventListener('click', function(){
+    var grp = this.parentNode;
+    grp.classList.toggle('collapsed');
+    var c = grp.querySelector('.caret');
+    if (c){ c.textContent = grp.classList.contains('collapsed') ? '▸' : '▾'; }
+  });
+}
 var sideItems = document.querySelectorAll('.side-item');
 for (var m=0;m<sideItems.length;m++){
   sideItems[m].addEventListener('click', function(){
@@ -3372,7 +3014,7 @@ function failPick(el, reason){
 var FAIL_ACT = {
   same: { t: '重试', d: '按原配置重跑失败的批次：任务 ID 不变、不新建任务，已完成的批次保留。适用于算力抢占中断、输出偶发异常等可自愈类原因。',
           btn: '确认重试', act: 'tip(\'已提交重试：仅重跑失败批次\')' },
-  fix: { t: '修复后重试', d: '失败原因为数据源失效（种子片段被清理或权限变更）。先到任务详情查看「数据来源配置」节点，修正引用后回到本页重试。',
+  fix: { t: '修复后重试', d: '失败原因为数据源失效（种子片段被清理或权限变更）。先到任务详情查看「数据来源配置」，修正引用后回到本页重试。',
           btn: '前往任务详情', act: 'go(\'gen-detail\')' },
   param: { t: '修参重试', d: '失败原因为参数越界。以该任务配置新建任务并预填原参数，修正越界项后提交；原任务保持失败状态用于留痕。',
           btn: '以此配置新建任务', act: 'openNewTask()' }
@@ -3488,135 +3130,399 @@ function tplStar(el){
   el.textContent = el.classList.contains('on') ? '★' : '☆';
 }
 
+var TASK_CFG = {
+  'gen-fan': {
+    title: '泛化 · 输入与配置',
+    hint: '只需种子数据与环境参数，不需要场景资源；种子只选 1 次、只读，几何真值不变。',
+    allowed: '采集型 · scene / control',
+    rows: [['输入', '种子数据 · 采集型 scene / control'], ['配置行', '环境参数 · 每行一份数据'], ['几何真值', '不变']],
+    btn: '进入泛化配置',
+    action: 'gen-fan'
+  },
+  gen: {
+    title: '生成 · 引导页',
+    hint: '两步：任务基础与起点（含打开工作台）→ 生成配置；约束历史帧打开时，在编辑工作台「自车」页签逐行新增自车轨迹配置。',
+    allowed: '采集型 · scene / control + 文件型 · OpenX',
+    rows: [['第 1 步', '基础信息 + 选择数据或场景 + 约束历史帧开关 + 进入编辑工作台'], ['第 2 步', '约束态轨迹行汇总 / 非约束态接口字段配置行']],
+    btn: '进入场景编辑工作台',
+    action: 'gen'
+  }
+};
 function onTaskType(){
   var v = document.getElementById('f-tasktype');
-  var isGen = !v || v.value === 'gen';
-  var gp = document.getElementById('f-genparams');
-  var gc = document.getElementById('f-gancfg');
+  var k = (v && TASK_CFG[v.value]) ? v.value : 'gen-fan';
+  var isGen = (k === 'gen');
+  var cfg = TASK_CFG[k];
+  var cf = TASK_CFG['gen-fan'];
+  var gc = document.getElementById('f-gencfg');
+  var fr = document.getElementById('f-fanrows');
   var sc = document.getElementById('f-scenecfg');
-  var hint = document.getElementById('f-scenehint');
-  var lbl = document.getElementById('f-srclabel');
+  var fs2 = document.getElementById('f-fanstep2');
+  var wb = document.getElementById('f-workbench');
   var srcBlock = document.getElementById('f-source-block');
   var steps = document.querySelector('.steps');
   var prev = document.getElementById('btn-prev');
   var next = document.getElementById('btn-next');
-  if (gp){ gp.style.display = isGen ? 'block' : 'none'; }
   if (gc){ gc.style.display = isGen ? 'none' : 'block'; }
+  if (fr){ fr.style.display = isGen ? 'none' : 'block'; }
   if (sc){ sc.style.display = isGen ? 'block' : 'none'; }
-  if (srcBlock){ srcBlock.style.display = isGen ? '' : 'none'; }
+  if (fs2){ fs2.style.display = isGen ? 'none' : ''; }
+  if (wb){ wb.style.display = isGen ? 'block' : 'none'; }
+  if (srcBlock){ srcBlock.style.display = isGen ? 'none' : ''; }
   if (steps){ steps.style.display = isGen ? '' : 'none'; }
   if (prev){ prev.style.display = isGen ? '' : 'none'; }
   if (next){ next.style.display = isGen ? '' : 'none'; }
-  if (lbl){ lbl.innerHTML = (isGen ? '选择场景' : '选择种子数据') + ' <span class="req">*</span>'; }
-  if (hint){ hint.innerHTML = isGen
-    ? '本次任务引用：<b>城市路口-雨天夜间逆行</b>。场景内容在<b>「场景资源 → 场景编辑器」</b>里配置（改完可返回本任务）；任务创建只做<b>选择</b>，不在本流程里新建场景。'
-    : '泛化任务的输入是<b>种子片段</b>；种子选择、环境参数与目标数据集统一在<b>场景泛化操作页</b>完成，提交后回到本模块任务列表。'; }
+  var src = document.getElementById('f-source');
+  if (src){
+    for (var i = 0; i < src.options.length; i++){
+      src.options[i].disabled = (i === 2 && !isGen);
+    }
+    if (isGen && src.selectedIndex < 0){ src.selectedIndex = 0; }
+    else if (!isGen && src.selectedIndex === 2){ src.selectedIndex = 0; }
+  }
+  var allow = document.getElementById('f-allowedshape');
+  if (allow){ allow.textContent = cfg.allowed; }
+  var ti = document.getElementById('gen-cfg-title');
+  var hi = document.getElementById('gen-cfg-hint');
+  var rw = document.getElementById('gen-cfg-rows');
+  var bt = document.getElementById('fan-cfg-btn');
+  if (ti){ ti.textContent = cf.title; }
+  if (hi){ hi.textContent = cf.hint; }
+  if (rw){
+    var h = '';
+    for (var j = 0; j < cf.rows.length; j++){
+      h += '<div class="prop-row"><span class="pl">' + cf.rows[j][0] + '</span><span class="badge badge-gray">' + cf.rows[j][1] + '</span></div>';
+    }
+    rw.innerHTML = h;
+  }
+  if (bt){ bt.textContent = cf.btn; }
+  if (!isGen){ curStep = 1; renderStep(); }
+  syncPredMode();
+  applyCfgRows();
+  if (typeof syncWorkbenchGate === 'function'){ syncWorkbenchGate(); }
 }
-function openSceneEditor(src, input){
-  var qs = [];
-  if (src){ qs.push('from=' + encodeURIComponent(src)); }
-  if (input){ qs.push('input=' + encodeURIComponent(input)); }
-  location.href = 'M2场景编辑器_原型.html' + (qs.length ? ('?' + qs.join('&')) : '');
-}
-function openGanEditor(){
+function openFanCfg(){ openGenEditor(); }
+function openTypeWorkbench(){
+  var v = document.getElementById('f-tasktype');
+  var a = v ? v.value : 'gen';
+  if (a === 'gen-fan'){ openGenEditor(); return; }
+  var st = startModeSel();
+  if (!st){ return; }
   var nameEl = document.getElementById('f-taskname');
   var name = nameEl ? nameEl.value.replace(/^\s+|\s+$/g, '') : '';
   if (!name){ tip('请先填写任务名称'); return; }
   var projEl = document.getElementById('f-project');
   var priEl = document.getElementById('f-priority');
   var descEl = document.getElementById('f-desc');
-  var tagBox = document.getElementById('f-tags');
-  var tags = [];
-  if (tagBox){
-    var chips = tagBox.querySelectorAll('.tag');
-    for (var i = 0; i < chips.length; i++){
-      var tx = (chips[i].textContent || '').replace(/\s+/g, ' ').trim();
-      if (tx && tx.charAt(0) !== '+'){ tags.push(tx); }
+  var qs = [];
+  qs.push('from=' + encodeURIComponent('M2数据生成_原型.html'));
+  qs.push('type=' + encodeURIComponent(a));
+  qs.push('start=' + encodeURIComponent(st.mode));
+  qs.push('shape=' + encodeURIComponent(st.shape));
+  if (st.scene){ qs.push('scene=' + encodeURIComponent(st.scene)); }
+  if (st.seed){ qs.push('seed=' + encodeURIComponent(st.seed)); }
+  if (st.input){ qs.push('input=' + encodeURIComponent(st.input)); }
+  var lk = lockCfg();
+  if (lk.lock){
+    qs.push('lock=1');
+    qs.push('behavior=' + encodeURIComponent(predModeSel() || 'poses'));
+  }
+  try { sessionStorage.setItem('m2_gen_behavior', lk.lock ? (predModeSel() || 'poses') : 'poses'); } catch (e) {}
+  var gdEl = document.getElementById('f-gends');
+  if (gdEl){ qs.push('dataset=' + encodeURIComponent(gdEl.value)); }
+  qs.push('task=' + encodeURIComponent(name));
+  if (projEl){ qs.push('project=' + encodeURIComponent(projEl.value)); }
+  if (priEl){ qs.push('priority=' + encodeURIComponent(priEl.value)); }
+  if (descEl){ qs.push('desc=' + encodeURIComponent(descEl.value)); }
+  location.href = 'M2场景编辑器_原型_V5.html?' + qs.join('&');
+}
+function openSceneEditor(src, input, shape, opt){
+  var qs = [];
+  if (src){ qs.push('from=' + encodeURIComponent(src)); }
+  if (input){ qs.push('input=' + encodeURIComponent(input)); }
+  if (shape){ qs.push('shape=' + encodeURIComponent(shape)); }
+  if (opt){
+    for (var k in opt){
+      if (Object.prototype.hasOwnProperty.call(opt, k)){ qs.push(encodeURIComponent(k) + '=' + encodeURIComponent(opt[k])); }
     }
   }
+  location.href = 'M2场景编辑器_原型_V5.html' + (qs.length ? ('?' + qs.join('&')) : '');
+}
+function sceneSel(){
+  var el = document.getElementById('f-scene');
+  if (!el || !el.value){ return null; }
+  var a = el.value.split('|');
+  return { name: a[0] || '', input: a[1] || '', shape: a[2] || 'scene' };
+}
+function startModeSel(){
+  var m = document.getElementById('f-startmode');
+  var mode = m ? m.value : 'new';
+  if (mode === 'reuse'){
+    var s = sceneSel();
+    if (!s){ tip('请先从场景资源选择一个场景'); return null; }
+    return { mode: mode, scene: s.name, input: s.input, shape: s.shape };
+  }
+  var se = document.getElementById('f-startseed');
+  var seed = se ? se.value : '';
+  if (!seed){ tip('请先选择种子数据 / 源片段'); return null; }
+  return { mode: mode, seed: seed, shape: (seed.indexOf('xodr') >= 0 ? 'openx' : 'scene') };
+}
+function onStartMode(){
+  var m = document.getElementById('f-startmode');
+  var mode = m ? m.value : 'new';
+  var a = document.getElementById('f-startseed-block');
+  var b = document.getElementById('f-startscene-block');
+  if (a){ a.style.display = (mode === 'new') ? '' : 'none'; }
+  if (b){ b.style.display = (mode === 'reuse') ? '' : 'none'; }
+  onScenePick();
+  WB_DONE = false;
+  if (typeof syncWorkbenchGate === 'function'){ syncWorkbenchGate(); }
+}
+function onScenePick(){
+  sceneSel();
+}
+function onLockFrames(){
+  syncPredMode();
+  applyCfgRows();
+}
+function predModeSel(){
+  var c = document.getElementById('f-lockframes');
+  if (!c || !c.checked){ return ''; }
+  var rs = document.getElementsByName('f-predmode');
+  for (var i = 0; i < rs.length; i++){ if (rs[i].checked){ return rs[i].value; } }
+  return 'poses';
+}
+function onPredMode(){
+  syncPredMode();
+  applyCfgRows();
+}
+function syncPredMode(){
+  var c = document.getElementById('f-lockframes');
+  var on = !!(c && c.checked);
+  var b = document.getElementById('f-predmode-block');
+  if (b){ b.style.display = on ? '' : 'none'; }
+  GEN_BEHAVIOR = on ? (predModeSel() || 'poses') : 'poses';
+  try { sessionStorage.setItem('m2_gen_behavior', GEN_BEHAVIOR); } catch (e) {}
+  var p1 = document.getElementById('f-predmode-poses'), p2 = document.getElementById('f-predmode-prompt');
+  if (p1){ p1.style.borderColor = (on && GEN_BEHAVIOR === 'poses') ? 'var(--primary)' : ''; p1.style.background = (on && GEN_BEHAVIOR === 'poses') ? 'var(--primary-light)' : ''; }
+  if (p2){ p2.style.borderColor = (on && GEN_BEHAVIOR === 'prompt') ? 'var(--primary)' : ''; p2.style.background = (on && GEN_BEHAVIOR === 'prompt') ? 'var(--primary-light)' : ''; }
+  var h = document.getElementById('f-predmode-hint');
+  if (h){
+    h.innerHTML = on
+      ? (GEN_BEHAVIOR === 'prompt'
+          ? '本任务用自然语言预测：工作台只读查看（播放器 / 时间轴可播放定位、逐帧查看并选推理时间点），在右侧逐行填写自然语言描述，不编辑自车轨迹。'
+          : '本任务按自车轨迹预测：工作台先选预测开始点与时长，再逐行编辑自车轨迹。')
+      : '';
+  }
+}
+function lockCfg(){
+  var c = document.getElementById('f-lockframes');
+  return { lock: !!(c && c.checked) };
+}
+function applyCfgRows(){
+  var tt = document.getElementById('f-tasktype');
+  var isGen = !!(tt && tt.value === 'gen');
+  var c = document.getElementById('f-lockframes');
+  GEN_LOCK = !!(isGen && c && c.checked);
+  var add = document.getElementById('f-genadd');
+  if (add){ add.style.display = GEN_LOCK ? 'none' : ''; }
+  if (!GEN_LOCK && !GEN_ROWS.length){ setCfgSummary(2, '', ''); }
+  renderGenCfgRows();
+}
+var GEN_LOCK = false;              /* 是否锁定（约束）历史帧 */
+var GEN_BEHAVIOR = 'poses';        /* 预测方式由任务配置第 1 步选定：poses | prompt；同一任务不混用 */
+var GEN_INSTRUCTION = '';          /* 兼容旧回落参数，逐行描述以 GEN_ROWS[i].prompt 为准 */
+var GEN_ROWS = [];
+var GEN_RES = ['480', '720', '1080'];                        /* resolution */
+var GEN_TOD = ['早晨', '中午', '傍晚', '夜晚'];                /* appearance.time_of_day */
+var GEN_GEO = ['中国', '美国', '欧洲'];                       /* appearance.geographic_setting */
+var GEN_WEA = ['晴天', '雨天', '雪天', '雾天'];                /* appearance.weather */
+var GEN_PC = ['是', '否'];                                   /* 任务侧：是否生成点云 */
+var GEN_DS = ['DS-0047 城市道路-雨天-合成集', 'DS-0051 高速晴天-合成集', '新建数据集'];
+var GEN_CAMS = [['camera_front_wide_120fov','正前'],['camera_cross_left_120fov','左前'],
+  ['camera_cross_right_120fov','右前'],['camera_rear_left_70fov','左后'],
+  ['camera_rear_tele_30fov','正后'],['camera_rear_right_70fov','右后']];
+var GEN_DUR_S = 30;                /* duration_s 由任务配置带入，逐行只读派生 */
+function newGenRow(i){
+  return { traj:'', start:'4.0', dur:'4.0', behavior:GEN_BEHAVIOR, prompt:GEN_INSTRUCTION,
+    res:'1080', tod:'中午', geo:'中国', wea:'晴天', inten:'0.5', pc:'是',
+    seed:String(i), caps:{}, capOpen:false };
+}
+function genCapCount(r){ var n=0; for(var i=0;i<GEN_CAMS.length;i++){ if(r.caps[GEN_CAMS[i][0]] && String(r.caps[GEN_CAMS[i][0]]).trim()) n++; } return n; }
+function genSave(){
+  try { sessionStorage.setItem('m2_gen_cfg_rows', JSON.stringify(GEN_ROWS)); } catch (e) {}
+}
+function genOpts(arr, cur){
+  var h = '';
+  for (var i = 0; i < arr.length; i++){
+    h += '<option value="' + escTxt(arr[i]) + '"' + (cur === arr[i] ? ' selected' : '') + '>' + escTxt(arr[i]) + '</option>';
+  }
+  return h;
+}
+function setCfgSummary(n, cfg, traj, pdur, prompts){
+  var ss = String(cfg || '').split(',').filter(Boolean);
+  var ts = String(traj || '').split(',').filter(Boolean);
+  var ds = String(pdur || '').split(',').filter(Boolean);
+  var ps = String(prompts || '').split('\u0001');
+  var old = GEN_ROWS;
+  try {
+    var saved = JSON.parse(sessionStorage.getItem('m2_gen_cfg_rows') || '[]');
+    if (saved && saved.length && !old.length){ old = saved; }
+  } catch (e) {}
+  var count = n || 0;
+  /* 未锁定态没有工作台回传的轨迹行数，保留已填行或给 2 行默认 */
+  if (!GEN_LOCK && !count){ count = old.length || 2; }
+  GEN_ROWS = [];
+  for (var i = 0; i < count; i++){
+    var o = old[i] || {}, r = newGenRow(i);
+    for (var key in r){ if (o[key] !== undefined && key !== 'capOpen'){ r[key] = o[key]; } }
+    if (GEN_LOCK){
+      r.start = ss[i] || r.start || '1.0';
+      r.dur = ds[i] || r.dur || '4.0';
+      r.traj = ts[i] || ('轨迹 ' + (i + 1));
+      r.behavior = GEN_BEHAVIOR;
+      r.prompt = (GEN_BEHAVIOR === 'prompt') ? (ps[i] || '') : '';
+    } else {
+      r.traj = ''; r.start = '1.0'; r.dur = ''; r.behavior = 'poses'; r.prompt = '';
+    }
+    GEN_ROWS.push(r);
+  }
+  genSave(); renderGenCfgRows();
+}
+function renderGenCfgRows(){
+  var box = document.getElementById('f-cfglist');
+  if (!box){ return; }
+  var e = document.getElementById('f-cfgnum');
+  if (e){ e.textContent = GEN_ROWS.length + ' 行 → ' + GEN_ROWS.length + ' 份数据'; }
+  var note = document.getElementById('f-gennote');
+  if (note){
+    note.innerHTML = GEN_LOCK
+      ? '共 <b>' + GEN_ROWS.length + '</b> 行 → 产出 <b>' + GEN_ROWS.length + '</b> 份数据；每行存预测开始点与预测时长。模型返回包含历史帧与预测帧的数据包，环境 / 像素参数与历史帧一致，本步不配置；'
+        + (GEN_BEHAVIOR === 'prompt' ? '第 1 步已选「用自然语言预测」，每行在工作台右侧填写自然语言描述，不挂自车轨迹信息。' : '第 1 步已选「按自车轨迹预测」，每行挂一条自车轨迹。')
+      : '共 <b>' + GEN_ROWS.length + '</b> 行 → 产出 <b>' + GEN_ROWS.length + '</b> 份数据；每行 1 次请求，配置内容与泛化生成一致（分辨率 / 时段 / 地域 / 天气与强度 / 点云 / 6 视角场景描述），固定 6 路相机（30 Hz）由任务配置带入。未锁定历史帧时目标物轨迹只有一种情况，每行不挂自车轨迹信息。';
+  }
+  if (!GEN_ROWS.length){
+    box.innerHTML = '<div class="tip gray" style="margin-top:8px;"><span>'
+      + (GEN_BEHAVIOR === 'prompt'
+          ? '还没有自然语言描述配置行。请返回场景编辑工作台，在右侧逐行填写自然语言描述；每行会存入本步对应的一行配置。'
+          : '还没有自车轨迹配置行。请返回场景编辑工作台，先在时间轴上选定预测开始点与预测时长，再新增一条自车轨迹；两点信息会存入本步对应的一行配置。')
+      + '</span></div>';
+    return;
+  }
+  var h = '';
+  for (var i = 0; i < GEN_ROWS.length; i++){
+    var r = GEN_ROWS[i], rid = 'REQ-' + ('000' + (i + 1)).slice(-4), cn = genCapCount(r);
+    h += '<div class="card card-pad" style="margin-top:10px;padding:12px;background:var(--bg);">';
+    h += '<div class="section-title" style="margin-bottom:10px;">配置 ' + (i + 1)
+      + ' <span class="badge badge-gray">' + rid + '</span> '
+      + (GEN_LOCK
+          ? '<span class="badge badge-gray">' + escTxt(r.behavior === 'prompt' ? ('描述行 ' + (i + 1)) : r.traj) + ' · 开始预测 ' + escTxt(r.start) + ' s · 预测时长 ' + escTxt(r.dur) + ' s</span>'
+          : '<span class="badge badge-gray">目标物轨迹唯一 · 不挂自车轨迹</span>')
+      + (GEN_LOCK ? '' : '<span style="float:right;cursor:pointer;color:var(--text-3)" onclick="delGenRow(' + i + ')" title="删除该行">×</span>')
+      + '</div>';
+    if (GEN_LOCK){
+      h += '<div class="form-hint" style="margin:-2px 0 10px;padding:7px 9px;background:#eef6ff;border:1px solid #cfe0ff;border-radius:4px;color:#1e40af;">预测方式（第 1 步已选，同一任务不可混用） '
+        + (r.behavior === 'prompt'
+            ? 'instruction · 本行自然语言描述' + (r.prompt ? '：' + escTxt(r.prompt) : '（工作台右侧未填写）') + '；本行不挂自车轨迹信息'
+            : 'future.ego_poses · 挂自车轨迹「' + escTxt(r.traj) + '」')
+        + '；如需切换请返回第 1 步修改预测方式。</div>';
+    }
+    if (GEN_LOCK){
+      var ps = parseFloat(r.start) || 0, pd = parseFloat(r.dur) || 0;
+      h += '<div class="form-hint" style="margin:0 0 10px;padding:8px 10px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:4px;color:#166534;line-height:1.7;">'
+        + '预测开始 <b>' + escTxt(r.start) + ' s</b> · 预测时长 <b>' + escTxt(r.dur) + ' s</b> · 预测段 <b>' + ps.toFixed(1) + '–' + (ps + pd).toFixed(1) + ' s</b><br>'
+        + '输出规格继承自历史帧、不可修改：分辨率 / 时段 / 地域 / 天气与强度 / 点云 / 6 视角场景描述 / seed 及像素参数均与历史帧保持一致；模型返回包含历史帧与预测帧的数据包。</div>';
+    } else {
+      h += '<div class="form-grid" style="grid-template-columns:repeat(3,1fr);gap:10px;">';
+      h += genSel(i, 'res', '分辨率 <span class="en">resolution</span>', GEN_RES, r.res);
+      h += genSel(i, 'tod', '时段 <span class="en">time_of_day</span>', GEN_TOD, r.tod);
+      h += genSel(i, 'geo', '地域 <span class="en">geographic_setting</span>', GEN_GEO, r.geo);
+      h += genSel(i, 'wea', '天气 <span class="en">weather</span>', GEN_WEA, r.wea);
+      h += '<div class="form-item"><span class="form-label">天气强度 <span class="en">intensity</span></span>'
+        + '<input class="input" style="width:100%;" type="number" min="0" max="1" step="0.1" value="' + escTxt(r.inten) + '" onchange="setGenField(' + i + ',\'inten\',this.value)"></div>';
+      h += genSel(i, 'pc', '是否生成点云', GEN_PC, r.pc);
+      h += '<div class="form-item"><span class="form-label">seed <span class="en">接口入参</span></span>'
+        + '<input class="input" style="width:100%;" type="number" value="' + escTxt(r.seed) + '" onchange="setGenField(' + i + ',\'seed\',this.value)"></div>';
+      h += '</div>';
+      h += '<div class="form-item" style="margin-top:10px;"><span class="form-label">6 视角场景描述 <span class="en">captions</span> <span class="badge badge-gray" id="gencap-' + i + '">' + cn + '/6 路已填写</span></span>'
+        + '<button class="btn btn-sm" onclick="toggleGenCaps(' + i + ')">' + (r.capOpen ? '收起描述' : '编辑场景描述') + '</button></div>';
+      if (r.capOpen){
+        h += '<div class="form-hint" style="margin-top:6px;">按 6 个固定相机键各写一段英文，只写该视角可见内容；时段 / 天气 / 强度 / 地域由配置字段传入，不写进正文。</div>';
+        for (var c = 0; c < GEN_CAMS.length; c++){
+          var ck = GEN_CAMS[c][0];
+          h += '<div class="form-item" style="margin-top:6px;"><span class="form-label">' + GEN_CAMS[c][1] + ' · ' + ck + '</span>'
+            + '<textarea class="input" style="width:100%;height:44px;padding:5px 7px;font-size:12px;" onchange="setGenCap(' + i + ',\'' + ck + '\',this.value)">' + escTxt(r.caps[ck] || '') + '</textarea></div>';
+        }
+      }
+    }
+    var duS = GEN_LOCK ? (parseFloat(r.dur) || 0) : GEN_DUR_S;
+    h += '<div class="form-hint" style="margin-top:10px;">行为输入 '
+      + (GEN_LOCK ? (r.behavior === 'prompt' ? 'instruction · ' + (r.prompt ? escTxt(r.prompt) : '待填写自然语言描述') : 'future.ego_poses · ' + escTxt(r.traj)) : '由场景基线带入')
+      + ' ｜ duration_s ' + duS + ' s ｜ 灯态未来段 ' + (duS * 10 + 1) + ' 帧 ｜ 产出 1 份数据</div>';
+    h += '</div>';
+  }
+  box.innerHTML = h;
+}
+function genSel(i, k, label, arr, cur){
+  return '<div class="form-item"><span class="form-label">' + label + '</span>'
+    + '<select class="select" style="width:100%;" onchange="setGenField(' + i + ',\'' + k + '\',this.value)">'
+    + genOpts(arr, cur) + '</select></div>';
+}
+function addGenRow(){
+  if (GEN_LOCK){ tip('锁定历史帧时，配置行由工作台的自车轨迹条数决定，请返回编辑工作台新增轨迹'); return; }
+  GEN_ROWS.push(newGenRow(GEN_ROWS.length)); genSave(); renderGenCfgRows();
+  tip('已新增 1 行配置 → 多产出 1 份数据');
+}
+function delGenRow(i){
+  if (GEN_LOCK) return;
+  if (GEN_ROWS.length <= 1){ tip('至少保留 1 行配置'); return; }
+  GEN_ROWS.splice(i, 1); genSave(); renderGenCfgRows();
+}
+function toggleGenCaps(i){ if (!GEN_ROWS[i]) return; GEN_ROWS[i].capOpen = !GEN_ROWS[i].capOpen; renderGenCfgRows(); }
+function setGenCap(i, k, v){
+  if (!GEN_ROWS[i]) return;
+  GEN_ROWS[i].caps[k] = v; genSave();
+  var b = document.getElementById('gencap-' + i);
+  if (b){ b.textContent = genCapCount(GEN_ROWS[i]) + '/6 路已填写'; }
+}
+function setGenField(i, k, v){
+  if (!GEN_ROWS[i]){ return; }
+  if (k === 'inten'){ v = String(Math.max(0, Math.min(1, parseFloat(v) || 0)).toFixed(1)); }
+  GEN_ROWS[i][k] = v;
+  genSave();
+  if (k === 'behavior' || k === 'inten'){ renderGenCfgRows(); }
+}
+
+function openGenEditor(){
+  var nameEl = document.getElementById('f-taskname');
+  var name = nameEl ? nameEl.value.replace(/^\s+|\s+$/g, '') : '';
+  if (!name){ tip('请先填写任务名称'); return; }
+  var projEl = document.getElementById('f-project');
+  var priEl = document.getElementById('f-priority');
+  var descEl = document.getElementById('f-desc');
   var qs = [];
   qs.push('from=' + encodeURIComponent('M2数据生成_原型.html'));
   qs.push('task=' + encodeURIComponent(name));
   qs.push('project=' + encodeURIComponent(projEl ? projEl.value : ''));
   qs.push('priority=' + encodeURIComponent(priEl ? priEl.value : ''));
-  qs.push('tags=' + encodeURIComponent(tags.join(' ')));
   qs.push('desc=' + encodeURIComponent(descEl ? descEl.value : ''));
-  var seed = '', dataset = '';
+  var seed = '', seedLabel = '', dataset = '';
+  var srcEl = document.getElementById('f-source');
+  if (srcEl && srcEl.selectedIndex >= 0){
+    var srcOpt = srcEl.options[srcEl.selectedIndex];
+    seed = srcOpt.value || '';
+    seedLabel = srcOpt.text || '';
+    if (seed === 'openx'){ seed = ''; }
+  }
   try {
-    seed = sessionStorage.getItem('m2_gan_seed') || '';
-    dataset = sessionStorage.getItem('m2_gan_dataset') || '';
+    if (!seed){ seed = sessionStorage.getItem('m2_gen_seed') || ''; }
+    dataset = sessionStorage.getItem('m2_gen_dataset') || '';
   } catch (e) {}
-  if (seed){ qs.push('seed=' + encodeURIComponent(seed)); }
+  if (!seed){ tip('请先在上方选定输入种子数据'); return; }
+  qs.push('seed=' + encodeURIComponent(seed));
+  if (seedLabel){ qs.push('seedLabel=' + encodeURIComponent(seedLabel)); }
   if (dataset){ qs.push('dataset=' + encodeURIComponent(dataset)); }
   location.href = 'M2场景泛化_原型_V3.html?' + qs.join('&');
-}
-function openNewScene(){
-  document.getElementById('ns-mask').classList.add('show');
-  document.getElementById('ns-drawer').classList.add('show');
-}
-function closeNewScene(){
-  document.getElementById('ns-mask').classList.remove('show');
-  document.getElementById('ns-drawer').classList.remove('show');
-}
-function pickInputType(el, key){
-  var sib = el.parentNode.querySelectorAll('.radio-card');
-  for (var i=0;i<sib.length;i++){ sib[i].classList.remove('active'); }
-  el.classList.add('active');
-  var picks = document.querySelectorAll('.it-pick');
-  for (var j=0;j<picks.length;j++){ picks[j].classList.remove('show'); }
-  var cur = document.getElementById('it-pick-' + key);
-  if (cur){ cur.classList.add('show'); }
-}
-function pickSceneUse(el){
-  var sib = el.parentNode.querySelectorAll('.radio-card');
-  for (var i=0;i<sib.length;i++){ sib[i].classList.remove('active'); }
-  el.classList.add('active');
-  var isFan = (el.id === 'su-f');
-  var imN = document.getElementById('im-n');
-  var imS = document.getElementById('im-s');
-  var hint = document.getElementById('im-req-hint');
-  var ttl = document.getElementById('im-title');
-  if (isFan){
-    imN.classList.add('im-disabled');
-    pickInputMode(imS, 's');
-    if (hint){ hint.style.display = ''; }
-    if (ttl){ ttl.innerHTML = '输入数据 <span class="req">*</span> '
-      + '<span style="font-weight:400;color:var(--text-3);font-size:12px;">泛化场景必选 · 以种子数据为处理对象</span>'; }
-  } else {
-    imN.classList.remove('im-disabled');
-    if (hint){ hint.style.display = 'none'; }
-    if (ttl){ ttl.innerHTML = '输入数据 <span class="qa" data-tip="输入数据为可选项：可以先创建场景再关联，也可以始终不关联。关联后系统按统一格式解析其中已有的要素并载入编辑器，不改变编辑器开放的能力（能力由场景用途决定）。">?</span> '
-      + '<span style="font-weight:400;color:var(--text-3);font-size:12px;">可选项 · 可先创建后关联</span>'; }
-  }
-}
-
-function pickInputMode(el, key){
-  if (key === 'n' && document.getElementById('su-f').classList.contains('active')){
-    tip('泛化场景必须基于种子数据，不能选择「暂不关联」'); return;
-  }
-  var sib = el.parentNode.querySelectorAll('.radio-card');
-  for (var i=0;i<sib.length;i++){ sib[i].classList.remove('active'); }
-  el.classList.add('active');
-  var picks = document.querySelectorAll('.im-pick');
-  for (var j=0;j<picks.length;j++){ picks[j].classList.remove('show'); }
-  var cur = document.getElementById('im-pick-' + key);
-  if (cur){ cur.classList.add('show'); }
-}
-function createScene(){
-  var isFan = document.getElementById('su-f').classList.contains('active');
-  var linked = document.getElementById('im-s').classList.contains('active');
-  if (isFan && !linked){ tip('泛化场景必须选择种子数据作为输入'); return; }
-  var use = document.getElementById('su-f').classList.contains('active') ? '泛化' : '生成';
-  var linked = document.getElementById('im-s').classList.contains('active');
-  closeNewScene();
-  location.href = 'M2场景编辑器_原型.html?src=' + encodeURIComponent('场景资源 · 新建场景')
-    + '&use=' + encodeURIComponent(use)
-    + '&input=' + encodeURIComponent(linked ? '已关联种子数据' : '未关联输入数据');
-}
-function editPickedScene(){
-  var s = document.getElementById('f-source');
-  var nm = (s && s.options[s.selectedIndex]) ? s.options[s.selectedIndex].text : '';
-  openSceneEditor('任务：' + nm);
 }
 var TOPMAP = {
   '用户服务管理':'M1用户服务管理_原型.html',
@@ -3724,12 +3630,12 @@ var DLGS = {
 <div class="prop-row"><span class="pl">发送渠道</span><label style="flex:1;display:flex;gap:16px;align-items:center;font-size:12.5px;color:var(--text-2);"><span><input type="checkbox" checked> 站内信</span><span><input type="checkbox" checked> 邮件</span></label></div>
 <div class="dlg-sec">正文</div>
 <div class="prop-row"><span class="pl">标题</span><input class="input" style="flex:1;" value="【任务失败】{任务名}"></div>
-<div style="margin-top:8px;"><textarea class="input" style="width:100%;height:92px;padding:9px 11px;line-height:1.7;resize:vertical;">任务「{任务名}」（{任务ID}）于 {时间} 在节点「{节点名}」执行失败。
+<div style="margin-top:8px;"><textarea class="input" style="width:100%;height:92px;padding:9px 11px;line-height:1.7;resize:vertical;">任务「{任务名}」（{任务ID}）于 {时间} 执行失败。
 失败原因：{失败原因}
 影响片段：{影响片段数} 段
 详情链接：{链接}</textarea></div>
 <div class="dlg-sec">可用变量</div>
-<div class="tags" style="padding:0;"><span class="tag">{任务名}</span><span class="tag">{任务ID}</span><span class="tag">{项目}</span><span class="tag">{时间}</span><span class="tag">{节点名}</span><span class="tag">{失败原因}</span><span class="tag">{影响片段数}</span><span class="tag">{链接}</span></div>`,
+<div class="tags" style="padding:0;"><span class="tag">{任务名}</span><span class="tag">{任务ID}</span><span class="tag">{项目}</span><span class="tag">{时间}</span><span class="tag">{失败原因}</span><span class="tag">{影响片段数}</span><span class="tag">{链接}</span></div>`,
   foot: `<button class="btn" onclick="tip('以样例数据渲染一封预览，不实际发送')">预览</button><button class="btn" onclick="tip('向当前账号发送一封测试消息')">测试发送</button><div style="flex:1"></div><button class="btn" onclick="dlgClose()">取消</button><button class="btn btn-primary" onclick="dlgOk('通知模板已保存')">保存</button>`
 },
 
@@ -3882,16 +3788,14 @@ var DLGS = {
 
 'task-edit': {
   title: '编辑任务基本信息',
-  body: `<div class="dlg-note info"><span>仅<b>非运行状态</b>可编辑基础信息。<b>已提交的配置与流程冻结留痕</b>，需要变更请新建任务。</span></div>
+  body: `<div class="dlg-note info"><span>仅<b>非运行状态</b>可编辑基础信息。<b>已提交的配置冻结留痕</b>，需要变更请新建任务。</span></div>
 <div class="dlg-sec">可编辑</div>
 <div class="prop-row"><span class="pl">任务名称</span><input class="input" style="flex:1;" value="城市路口-雨天-批量生成-12"></div>
 <div class="prop-row"><span class="pl">所属项目</span><select class="select" style="flex:1;"><option>城市道路数据项目</option><option>高速场景数据项目</option></select></div>
 <div class="prop-row"><span class="pl">优先级</span><select class="select" style="flex:1;"><option>高</option><option>中</option><option>低</option></select></div>
-<div class="prop-row"><span class="pl">业务标签</span><div class="tags" style="flex:1;padding:0;"><span class="tag">雨天</span><span class="tag">路口</span><span class="tag" onclick="tip('从分类体系选值：数据集与标签集在「数据集管理 → 数据分类管理」维护，此处只能选、不能新建')">+ 添加标签</span></div></div>
 <div class="prop-row"><span class="pl">任务描述</span><input class="input" style="flex:1;" placeholder="选填"></div>
 <div class="dlg-sec">不可编辑（已冻结）</div>
 <div class="dlg-kv"><span class="k">数据来源</span><span class="v" style="color:var(--text-3);">数据集 · 城市道路种子集 v2（864 条）</span></div>
-<div class="dlg-kv"><span class="k">流程配置</span><span class="v" style="color:var(--text-3);">标准生成流程 v5（5 节点）</span></div>
 <div class="dlg-kv"><span class="k">生成参数</span><span class="v" style="color:var(--text-3);">2,000 条 · 10 s · 1920×1080 · 30 fps</span></div>`,
   foot: `<button class="btn" onclick="dlgClose()">取消</button><button class="btn btn-primary" onclick="dlgOk('任务基本信息已保存')">保存</button>`
 },
@@ -3905,17 +3809,17 @@ var DLGS = {
 <div class="dlg-sec">基本信息</div>
 <div class="dlg-kv"><span class="k">场景编号</span><span class="v">SCN-20260914-07</span></div>
 <div class="dlg-kv"><span class="k">所属项目</span><span class="v">城市道路数据项目</span></div>
-<div class="dlg-kv"><span class="k">场景用途</span><span class="v">生成</span></div>
-<div class="dlg-kv"><span class="k">输入数据类型</span><span class="v">带真值标签的种子数据</span></div>
+<div class="dlg-kv"><span class="k">种子形态</span><span class="v">采集型 · scene</span></div>
+<div class="dlg-kv"><span class="k">种子数据</span><span class="v">城市道路种子集 v2 · 片段 0001-0180</span></div>
+<div class="dlg-kv"><span class="k">可承接任务类型</span><span class="v">生成</span></div>
 <div class="dlg-kv"><span class="k">解析状态</span><span class="v">已解析（864 条全部可读）</span></div>
 <div class="dlg-kv"><span class="k">时间轴</span><span class="v">10 s / 300 帧 · 30 fps</span></div>
 <div class="dlg-kv"><span class="k">最近编辑</span><span class="v">李工 · 09-14 09:50</span></div>
 </div>
 <div>
 <div class="dlg-sec">编辑器内已配置内容</div>
-<div class="dlg-kv"><span class="k">路网</span><span class="v">道路 6 条 / 路口 2 个 / 标线 12 段</span></div>
-<div class="dlg-kv"><span class="k">标志</span><span class="v">14 个（6 类标志库）</span></div>
-<div class="dlg-kv"><span class="k">目标物</span><span class="v">自车 1 + 动态目标物 9</span></div>
+<div class="dlg-kv"><span class="k">路网 / 底图</span><span class="v">随种子数据只读加载，不提供路网组件编辑</span></div>
+<div class="dlg-kv"><span class="k">动态目标物</span><span class="v">自车 1 + 动态目标物 9</span></div>
 <div class="dlg-kv"><span class="k">关键帧</span><span class="v">共 27 个（时刻 + 位姿）</span></div>
 <div class="dlg-kv"><span class="k">环境</span><span class="v">雨天 · 夜间 · 城市道路</span></div>
 <div class="dlg-sec">被引用情况</div>
@@ -3923,12 +3827,12 @@ var DLGS = {
 <div class="dlg-kv"><span class="k">跨项目引用</span><span class="v">高速场景数据项目（只读）</span></div>
 </div>
 </div>`,
-  foot: `<button class="btn" onclick="dlgClose()">关闭</button><button class="btn" onclick="tip('复制为一个新场景（新编号、无版本关系）')">复制场景</button><button class="btn btn-primary" onclick="dlgClose();openSceneEditor('场景：城市路口-雨天夜间逆行')">进入场景编辑器 ↗</button>`
+  foot: `<button class="btn" onclick="dlgClose()">关闭</button><button class="btn btn-primary" onclick="dlgClose();go('scene-res')">进入场景编辑器 ↗</button>`
 },
 
 'task-copy': {
   title: '复制任务',
-  body: `<div class="dlg-note info"><span>复制会带上原任务的<b>场景引用 / 流程配置 / 生成参数</b>，但<b>不复制产出</b>；新任务是独立的执行单元。</span></div>
+  body: `<div class="dlg-note info"><span>复制会带上原任务的<b>场景引用 / 生成参数</b>，但<b>不复制产出</b>；新任务是独立的执行单元。</span></div>
 <div class="dlg-sec">源任务</div>
 <div class="dlg-kv"><span class="k">任务</span><span class="v">城市路口-雨天-批量生成-12（GEN-20260914-12）</span></div>
 <div>
@@ -3938,7 +3842,6 @@ var DLGS = {
 </div>
 <div class="dlg-sec">将被复制的内容</div>
 <div class="dlg-kv"><span class="k">✓</span><span class="v">场景引用（同一场景可被多任务引用，E1）</span></div>
-<div class="dlg-kv"><span class="k">✓</span><span class="v">流程编排方案与节点参数</span></div>
 <div class="dlg-kv"><span class="k">✓</span><span class="v">生成参数（条数 / 时长 / 分辨率 / 帧率 / 视角 / 点云）</span></div>
 <div class="dlg-kv"><span class="k">✗</span><span class="v" style="color:var(--text-3);">产出数据与运行记录（不复制）</span></div>
 <div class="dlg-sec">复制后</div>
@@ -4054,665 +3957,56 @@ var DLGS = {
 </script>
 
 <script>
-var NODE_CFG = {
-  n1:{t:'节点配置 · 种子数据输入',h:'<div class="prop-row"><span class="pl">输入来源</span><select class="select" style="flex:1;"><option>数据集 · 城市道路种子集 v2</option><option>分组</option><option>手工选择片段</option></select></div><div class="prop-row"><span class="pl">条目数</span><input class="input" style="flex:1;" value="864"></div><div class="prop-row"><span class="pl">数据模态</span><select class="select" style="flex:1;"><option>视频 + 点云 + 真值</option><option>视频 + 点云</option></select></div>'},
-  n2:{t:'节点配置 · 预处理',h:'<div class="prop-row"><span class="pl">处理项</span><select class="select" style="flex:1;"><option>时间对齐 + 格式标准化</option><option>仅时间对齐</option></select></div><div class="prop-row"><span class="pl">对齐阈值</span><input class="input" style="flex:1;" value="20 ms"></div>'},
-  n3:{t:'节点配置 · 数据生成 ★',h:'<div class="prop-row"><span class="pl">生成条数</span><input class="input" style="flex:1;" value="2,000"></div><div class="prop-row"><span class="pl">生成时长</span><input class="input" style="flex:1;" value="10 s"></div><div class="prop-row"><span class="pl">视角数量</span><select class="select" style="flex:1;"><option>1</option><option>2</option><option>4</option><option>6</option><option>8</option></select></div><div class="prop-row"><span class="pl">生成点云</span><label style="flex:1;display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--text-2);"><input type="checkbox" checked> 随视频一并生成</label></div>'},
-  n4:{t:'节点配置 · 人工质检',h:'<div class="prop-row"><span class="pl">检验清单</span><select class="select" style="flex:1;"><option>生成数据检验清单 v3</option><option>长尾场景检验清单 v2</option></select></div><div class="prop-row"><span class="pl">检验人</span><select class="select" style="flex:1;"><option>按角色分配</option><option>指定人员</option></select></div><div class="prop-row"><span class="pl">抽检比例</span><input class="input" style="flex:1;" value="10%"></div>'},
-  n5:{t:'节点配置 · 合格入库',h:'<div class="prop-row"><span class="pl">目标数据集</span><select class="select" style="flex:1;"><option>DS-0047 城市道路-雨天-合成集</option><option>新建数据集</option></select></div><div class="prop-row"><span class="pl">入库方式</span><select class="select" style="flex:1;"><option>追加到数据集现有成员清单</option></select></div>'+
-  '</div>'}
-};
-function pickNode(el, id){
-  var all = document.querySelectorAll('#gd-flow .node-box');
-  for (var i=0;i<all.length;i++){ all[i].classList.remove('sel'); }
-  el.classList.add('sel');
-  var cfg = NODE_CFG[id];
-  if (cfg){
-    document.getElementById('node-title').textContent = cfg.t;
-    document.getElementById('node-cfg').innerHTML = cfg.h;
-  }
-}
-/* ===== 流程编排画布（v-flow-edit）：数据驱动 + 真实增删连线 ===== */
-var FL_LIB = [
- {key:'N01', kind:'输入', name:'数据配置', desc:'输入 · 数据集', mode:'auto'},
- {key:'N02', kind:'输入', name:'场景资源', desc:'输入 · 已编辑场景', mode:'auto'},
- {key:'N03', kind:'配置', name:'生成配置', desc:'配置 · 生成 / 泛化', mode:'auto'},
- {key:'N04', kind:'执行', name:'数据生成', desc:'执行 · 核心节点', mode:'auto', core:1},
- {key:'N05', kind:'质检', name:'质量判定', desc:'作业面 · 判生成质量', mode:'manual'},
- {key:'N06', kind:'控制', name:'不合格分流', desc:'控制 · 检验结果', mode:'auto'},
- {key:'N07', kind:'处理', name:'标注', desc:'处理 · 标注作业', mode:'manual'},
- {key:'N08', kind:'质检', name:'标注结果检查', desc:'作业面 · 判标注结果', mode:'manual'},
- {key:'N09', kind:'控制', name:'不合格分流', desc:'控制 · 标注质检结果', mode:'auto'},
- {key:'N10', kind:'处理', name:'格式转换', desc:'处理 · 封装编码', mode:'auto'},
- {key:'N11', kind:'处理', name:'入库', desc:'处理 · 写入数据集', mode:'auto'},
- {key:'N12', kind:'质检', name:'人工质检复核', desc:'质检 · 人工判定', mode:'manual'},
- {key:'N13', kind:'处理', name:'人工标注修正', desc:'处理 · 人工修正', mode:'manual'}
-];
-var FL = {nodes:[], edges:[], sel:null, selEdge:-1, zoom:1, link:null};
-var FL_UNDO = [], FL_REDO = [], FL_DRAG = null, FL_CAT = '全部';
-
-function flInit(){
-  FL.nodes = [
-   {id:'n1', key:'N01', name:'数据配置', kind:'输入', desc:'种子 / 生成数据集', mode:'auto', on:1, core:0, x:14, y:24, w:132, h:54, cfg:{数据集:'种子数据集 · 城市道路雨天', 数据范围:'全部', 加载内容:'视频数据,点云数据,真值标签', 完整性校验:1}, map:[]},
-   {id:'n2', key:'N02', name:'场景资源', kind:'输入', desc:'SC-0128 城市路口-雨天', mode:'auto', on:1, core:0, x:168, y:24, w:132, h:54, cfg:{场景:'SC-0128 城市路口-雨天', 覆盖环境参数:0, 道路风格:'中国道路风格', 时段:'白天'}, map:[]},
-   {id:'n3', key:'N03', name:'生成配置', kind:'配置', desc:'生成 · 4 视角 · 含点云', mode:'auto', on:1, core:0, x:322, y:24, w:132, h:54, cfg:{任务类型:'生成', 视角数量:'4', 生成点云:1, 点云抽帧比例:'1/3'}, map:[]},
-   {id:'n4', key:'N04', name:'数据生成', kind:'执行', desc:'执行 · 核心节点', mode:'auto', on:1, core:1, x:476, y:24, w:132, h:54, cfg:{}, map:[]},
-   {id:'n5', key:'N05', name:'质量判定', kind:'质检', desc:'作业面 · 判生成质量', mode:'manual', on:1, core:0, x:630, y:24, w:132, h:54, cfg:{检查项:'作业面检查项 5 项', 作业人:'按场景类型轮派', 不合格原因:'数据分类管理 · 质检不合格原因'}, map:[]},
-   {id:'n6', key:'N06', name:'不合格分流', kind:'控制', desc:'转人工质检复核', mode:'auto', on:1, core:0, x:784, y:24, w:132, h:54, cfg:{处理方式:'转人工处理', 重试次数上限:'2', 重试间隔:'5 分钟', 转人工目标:'人工质检复核', 不合格数据留存:1}, map:[]},
-   {id:'n7', key:'N07', name:'标注', kind:'处理', desc:'标注规范 v2 · 3 类对象', mode:'manual', on:1, core:0, x:630, y:128, w:132, h:54, cfg:{标注规范:'城市道路-通用 v2', 标注范围:'目标框,车道线,可行驶区域', 处理角色:'标注员'}, map:[]},
-   {id:'n8', key:'N08', name:'标注结果检查', kind:'质检', desc:'作业面 · 判标注结果', mode:'manual', on:1, core:0, x:476, y:128, w:132, h:54, cfg:{检查项:'标签完整性,类别正确,框贴合度,跨帧ID一致', 处理角色:'检查员'}, map:[]},
-   {id:'n9', key:'N09', name:'不合格分流', kind:'控制', desc:'转人工标注修正', mode:'auto', on:1, core:0, x:322, y:128, w:132, h:54, cfg:{处理方式:'转人工处理', 重试次数上限:'2', 重试间隔:'5 分钟', 转人工目标:'人工标注修正', 不合格数据留存:1}, map:[]},
-   {id:'n10', key:'N10', name:'格式转换', kind:'处理', desc:'MP4 + PCD · ZIP', mode:'auto', on:1, core:0, x:168, y:128, w:132, h:54, cfg:{封装格式:'MP4 + PCD', 编码标准:'H.264', 压缩标准:'ZIP（级别 6）', 转换范围:'仅新增'}, map:[]},
-   {id:'n11', key:'N11', name:'入库', kind:'处理', desc:'DS-0047 · 追加成员', mode:'auto', on:1, core:0, x:14, y:232, w:132, h:54, cfg:{产出数据路由目标:'DS-0047 城市道路-雨天-合成集', 入库方式:'追加到数据集现有成员清单', 真值标签导出:1, OpenX导出:0}, map:[]},
-   {id:'n12', key:'N12', name:'人工质检复核', kind:'质检', desc:'质检看板 · 质检员', mode:'manual', on:1, core:0, x:784, y:128, w:132, h:54, cfg:{复核范围:'全部不合格', 复核结论影响:'覆盖检验结论', 复核后走向:'标注', 处理角色:'质检员', 分派规则:'角色内轮询', 处理时限:'24 小时', 超时策略:'按默认结论继续', 提交结论:'通过,不通过', 退回走向:'数据生成', 通知方式:'站内,邮件', 处理留痕:1}, map:[]},
-   {id:'n13', key:'N13', name:'人工标注修正', kind:'处理', desc:'标注工作台 · 标注员', mode:'manual', on:1, core:0, x:322, y:232, w:132, h:54, cfg:{修正范围:'全部不合格', 修正内容:'目标框,类别,属性', 修正后复检:1, 血缘记录:1, 处理角色:'标注员', 分派规则:'角色内抢单', 处理时限:'48 小时', 超时策略:'转派', 提交结论:'修正后提交', 退回走向:'标注', 通知方式:'站内', 处理留痕:1}, map:[]}
-  ];
-  FL.edges = [
-   {f:'n1', t:'n2', lb:''}, {f:'n2', t:'n3', lb:''}, {f:'n3', t:'n4', lb:''},
-   {f:'n4', t:'n5', lb:''}, {f:'n5', t:'n6', lb:''},
-   {f:'n6', t:'n7', lb:'合格'}, {f:'n6', t:'n12', lb:'转人工'}, {f:'n12', t:'n7', lb:'复核通过'},
-   {f:'n7', t:'n8', lb:''}, {f:'n8', t:'n9', lb:''},
-   {f:'n9', t:'n10', lb:'合格'}, {f:'n9', t:'n13', lb:'转人工'}, {f:'n13', t:'n10', lb:'修正完成'},
-   {f:'n10', t:'n11', lb:''}
-  ];
-  FL.sel = null; FL.selEdge = -1; FL.zoom = 1; FL.link = null;
-  FL_UNDO = []; FL_REDO = [];
-}
-function flEsc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-function flSvg(){ return document.getElementById('flow-svg'); }
-function flNode(id){ var i; for(i=0;i<FL.nodes.length;i++){ if(FL.nodes[i].id===id){ return FL.nodes[i]; } } return null; }
-function flPath(a, b){
-  var x1 = a.x + a.w, y1 = a.y + a.h/2, x2 = b.x, y2 = b.y + b.h/2, mx = (x1 + x2)/2;
-  if (x2 < x1 - 2 && Math.abs(y1 - y2) < a.h){ var yb = Math.max(a.y + a.h, b.y + b.h) + 16; return 'M' + x1 + ' ' + y1 + 'V' + yb + 'H' + x2 + 'V' + y2; }
-  return 'M' + x1 + ' ' + y1 + 'H' + mx + 'V' + y2 + 'H' + x2;
-}
-/*P43-D14*/
-/*P43-D15*/
-/*P43-D16*/
-function flRender(){
-  var s = flSvg(); if (!s){ return; }
-  var h = '', i, n, e, a, b;
-  h += '<defs><marker id="fl-ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#cbd5e1" stroke-width="1.6"/></marker></defs>';
-  h += '<g transform="scale(' + FL.zoom + ')">';
-  for (i=0;i<FL.edges.length;i++){
-    e = FL.edges[i]; a = flNode(e.f); b = flNode(e.t);
-    if (!a || !b){ continue; }
-    var d = flPath(a, b), on = (FL.selEdge === i);
-    h += '<path d="' + d + '" fill="none" stroke="' + (on ? '#009fe3' : '#cbd5e1') + '" stroke-width="' + (on ? 2 : 1.5) + '" marker-end="url(#fl-ar)"/>';
-    h += '<path class="fl-edge-hit" data-e="' + i + '" d="' + d + '"/>';
-    if (e.lb){
-      h += '<text x="' + ((a.x + a.w + b.x)/2) + '" y="' + ((a.y + a.h/2 + b.y + b.h/2)/2 - 5) + '" font-size="10.5" fill="' + (on ? '#0086c2' : '#94a3b8') + '">' + flEsc(e.lb) + '</text>';
-    }
-  }
-  if (FL.link){
-    a = flNode(FL.link.from);
-    if (a){ h += '<path d="M' + (a.x + a.w) + ' ' + (a.y + a.h/2) + 'L' + FL.link.x + ' ' + FL.link.y + '" stroke="#009fe3" stroke-width="1.6" stroke-dasharray="4 3" fill="none"/>'; }
-  }
-  for (i=0;i<FL.nodes.length;i++){
-    n = FL.nodes[i]; man = (n.mode === 'manual'); off = (n.on === 0); core = n.core ? 1 : 0; sc = man ? '#d97706' : (core ? '#009fe3' : '#cbd5e1');
-    h += '<g class="node-box' + (FL.sel === n.id ? ' sel' : '') + '" data-n="' + n.id + '" transform="translate(' + n.x + ',' + n.y + ')" opacity="' + (off ? 0.45 : 1) + '">'
-      +  '<rect width="' + n.w + '" height="' + n.h + '" rx="8" fill="' + (core ? '#e6f7fd' : (man ? '#fffbeb' : '#fff')) + '" stroke="' + sc + '" stroke-width="' + (core || man ? 2 : 1) + '"' + (man ? ' stroke-dasharray="6 3"' : '') + '"/>'
-      +  '<text x="' + (n.w/2) + '" y="21" text-anchor="middle" font-size="12.5" fill="' + (core ? '#0086c2' : (man ? '#b45309' : '#1f2937')) + '">' + flEsc(n.name) + (core ? ' ★' : '') + '</text>'
-      +  '<text x="' + (n.w/2) + '" y="37" text-anchor="middle" font-size="10.5" fill="#9ca3af">' + flEsc(off ? '已停用' : n.desc) + '</text>'
-      +  (man ? '<text x="' + (n.w/2) + '" y="50" text-anchor="middle" font-size="10" fill="#b45309">人工 · ' + flEsc((n.cfg && n.cfg['处理角色']) || '待指定') + '</text>' : '')
-      +  '<circle class="fl-port" data-p="' + n.id + '" cx="' + n.w + '" cy="' + (n.h/2) + '" r="5" fill="#fff" stroke="' + sc + '" stroke-width="1.5"/></g>';
-  }
-  h += '</g>';
-  s.innerHTML = h;
-}
-function flPt(ev){
-  var s = flSvg(); if (!s || !s.createSVGPoint){ return {x:0, y:0}; }
-  var p = s.createSVGPoint();
-  p.x = ev.clientX; p.y = ev.clientY;
-  var m = s.getScreenCTM();
-  if (!m){ return {x:0, y:0}; }
-  p = p.matrixTransform(m.inverse());
-  return {x: p.x / FL.zoom, y: p.y / FL.zoom};
-}
-function flSnap(){
-  FL_UNDO.push(JSON.stringify({nodes:FL.nodes, edges:FL.edges}));
-  if (FL_UNDO.length > 50){ FL_UNDO.shift(); }
-  FL_REDO = [];
-}
-function flRestore(snap){
-  var o = JSON.parse(snap);
-  FL.nodes = o.nodes; FL.edges = o.edges;
-  FL.sel = null; FL.selEdge = -1; FL.link = null;
-  flRender(); flPanel(); flCheck();
-}
-function flUndo(){
-  if (!FL_UNDO.length){ tip('没有可撤销的操作'); return; }
-  FL_REDO.push(JSON.stringify({nodes:FL.nodes, edges:FL.edges}));
-  flRestore(FL_UNDO.pop());
-  tip('已撤销（剩余可撤销 ' + FL_UNDO.length + ' 步）');
-}
-function flRedo(){
-  if (!FL_REDO.length){ tip('没有可重做的操作'); return; }
-  FL_UNDO.push(JSON.stringify({nodes:FL.nodes, edges:FL.edges}));
-  flRestore(FL_REDO.pop());
-  tip('已重做');
-}
-function flHitNode(p){
-  var i, n, hit = null;
-  for (i=0;i<FL.nodes.length;i++){
-    n = FL.nodes[i];
-    if (p.x >= n.x && p.x <= n.x + n.w && p.y >= n.y && p.y <= n.y + n.h){ hit = n; }
-  }
-  return hit;
-}
-function flDown(ev){
-  var s = flSvg(); if (!s || !s.contains(ev.target)){ return; }
-  var t = ev.target, port = null, g = null, ee = null;
-  if (t.closest){ port = t.closest('[data-p]'); g = t.closest('[data-n]'); ee = t.closest('[data-e]'); }
-  var p = flPt(ev);
-  if (port){
-    FL_DRAG = {mode:'link', from: port.getAttribute('data-p'), sx:p.x, sy:p.y};
-    FL.link = {from: FL_DRAG.from, x:p.x, y:p.y};
-    flRender();
-  } else if (g){
-    var id = g.getAttribute('data-n'), n = flNode(id);
-    FL.sel = id; FL.selEdge = -1;
-    FL_DRAG = {mode:'move', id:id, dx:p.x - n.x, dy:p.y - n.y, sx:p.x, sy:p.y, snapped:false};
-    flRender(); flPanel();
-  } else if (ee){
-    FL.selEdge = +ee.getAttribute('data-e'); FL.sel = null;
-    flRender(); flPanel();
-  } else {
-    FL.sel = null; FL.selEdge = -1;
-    flRender(); flPanel();
-  }
-  ev.preventDefault();
-}
-function flMove(ev){
-  if (!FL_DRAG){ return; }
-  var p = flPt(ev), n;
-  if (FL_DRAG.mode === 'move'){
-    if (!FL_DRAG.snapped && Math.abs(p.x - FL_DRAG.sx) + Math.abs(p.y - FL_DRAG.sy) > 3){ flSnap(); FL_DRAG.snapped = true; }
-    if (!FL_DRAG.snapped){ return; }
-    n = flNode(FL_DRAG.id); if (!n){ return; }
-    n.x = Math.max(4, Math.min(940 - n.w - 4, p.x - FL_DRAG.dx));
-    n.y = Math.max(4, Math.min(420 - n.h - 4, p.y - FL_DRAG.dy));
-    flRender();
-  } else {
-    FL.link = {from: FL_DRAG.from, x:p.x, y:p.y};
-    flRender();
-  }
-}
-function flUp(ev){
-  if (!FL_DRAG){ return; }
-  if (FL_DRAG.mode === 'link'){
-    var p = flPt(ev), hit = flHitNode(p), i, dup = false;
-    if (hit && hit.id === FL_DRAG.from){ tip('不能连到自己'); }
-    else if (hit){
-      for (i=0;i<FL.edges.length;i++){ if (FL.edges[i].f === FL_DRAG.from && FL.edges[i].t === hit.id){ dup = true; } }
-      if (dup){ tip('这两个节点之间已有连线'); }
-      else { flSnap(); FL.edges.push({f:FL_DRAG.from, t:hit.id, lb:''}); tip('已连线：' + flNode(FL_DRAG.from).name + ' → ' + hit.name); }
-    }
-    FL.link = null;
-  }
-  FL_DRAG = null;
-  flRender(); flPanel(); flCheck();
-}
-function flDelete(){
-  var i;
-  if (FL.sel){
-    var id = FL.sel, n = flNode(id);
-    flSnap();
-    FL.edges = FL.edges.filter(function(e){ return e.f !== id && e.t !== id; });
-    FL.nodes = FL.nodes.filter(function(x){ return x.id !== id; });
-    FL.sel = null;
-    flRender(); flPanel(); flCheck();
-    tip('已删除节点「' + (n ? n.name : id) + '」及其连线');
-    return;
-  }
-  if (FL.selEdge >= 0){
-    flSnap();
-    FL.edges.splice(FL.selEdge, 1);
-    FL.selEdge = -1;
-    flRender(); flPanel(); flCheck();
-    tip('已删除连线');
-    return;
-  }
-  tip('请先选中一个节点或一条连线');
-}
-function flRename(v){
-  var n = FL.sel ? flNode(FL.sel) : null;
-  if (!n){ return; }
-  flSnap();
-  n.name = v || n.name;
-  flRender(); flPanel(); flCheck();
-}
-function flCat(v){ FL_CAT = v; flLibRender(); }
-function flLibRender(){
-  var box = document.getElementById('fl-lib'); if (!box){ return; }
-  var h = '', i, it;
-  for (i=0;i<FL_LIB.length;i++){
-    it = FL_LIB[i];
-    if (FL_CAT !== '全部' && it.kind !== FL_CAT){ continue; }
-    h += '<button class="fl-lib-item" onclick="flAdd(' + i + ')">' + flEsc(it.name) + '<span class="k">' + it.kind + ' · ' + flEsc(it.desc) + '</span></button>';
-  }
-  box.innerHTML = h;
-}
-function flFreeSpot(w, h){
-  var x = 24, y = 300, i, n, ok, tries = 0;
-  while (tries < 200){
-    ok = true;
-    for (i=0;i<FL.nodes.length;i++){
-      n = FL.nodes[i];
-      if (x < n.x + n.w + 12 && x + w + 12 > n.x && y < n.y + n.h + 10 && y + h + 10 > n.y){ ok = false; break; }
-    }
-    if (ok){ return {x:x, y:y}; }
-    x += 30;
-    if (x + w > 900){ x = 24; y -= 70; }
-    if (y < 10){ y = 300; }
-    tries++;
-  }
-  return {x:x, y:y};
-}
-function flAdd(idx){
-  var src = FL_LIB[idx]; if (!src){ return; }
-  flSnap();
-  var w = 132, h = 54, sp = flFreeSpot(w, h), id = 'n' + (Date.now() % 1000000);
-  FL.nodes.push({id:id, key:src.key||'', name:src.name, kind:src.kind, desc:src.desc, mode:src.mode||'auto', on:1, core:src.core?1:0, x:sp.x, y:sp.y, w:w, h:h, cfg:{}, map:[]});
-  FL.sel = id; FL.selEdge = -1;
-  flRender(); flPanel(); flCheck();
-  tip('已加入节点「' + src.name + '」，拖动可摆放');
-}
-function flLayout(){
-  if (!FL.nodes.length){ return; }
-  flSnap();
-  var indeg = {}, lv = {}, i, e, k = 0, q = [], id;
-  for (i=0;i<FL.nodes.length;i++){ indeg[FL.nodes[i].id] = 0; lv[FL.nodes[i].id] = 0; }
-  for (i=0;i<FL.edges.length;i++){ if (indeg[FL.edges[i].t] !== undefined){ indeg[FL.edges[i].t]++; } }
-  for (i=0;i<FL.nodes.length;i++){ if (!indeg[FL.nodes[i].id]){ q.push(FL.nodes[i].id); } }
-  while (k < q.length){
-    id = q[k++];
-    for (i=0;i<FL.edges.length;i++){
-      e = FL.edges[i];
-      if (e.f !== id){ continue; }
-      if (lv[e.t] < lv[id] + 1){ lv[e.t] = lv[id] + 1; }
-      indeg[e.t]--;
-      if (indeg[e.t] === 0){ q.push(e.t); }
-    }
-  }
-  var groups = {}, order = [], n;
-  for (i=0;i<FL.nodes.length;i++){ n = FL.nodes[i]; if (!groups[lv[n.id]]){ groups[lv[n.id]] = []; order.push(lv[n.id]); } groups[lv[n.id]].push(n); }
-  order.sort(function(a, b){ return a - b; });
-  for (i=0;i<order.length;i++){
-    var col = groups[order[i]], j, nn;
-    for (j=0;j<col.length;j++){
-      nn = col[j];
-      nn.x = 16 + (i % 6) * 152;
-      nn.y = 20 + Math.floor(i / 6) * 100 + j * 70;
-      if (nn.x + nn.w > 926){ nn.x = 926 - nn.w; }
-      if (nn.y + nn.h > 416){ nn.y = 416 - nn.h; }
-    }
-  }
-  flRender(); flPanel(); flCheck();
-  tip('已按依赖关系重排 ' + FL.nodes.length + ' 个节点');
-}
-function flZoom(d){
-  FL.zoom = Math.max(0.6, Math.min(1.4, Math.round((FL.zoom + d) * 100) / 100));
-  var el = document.getElementById('fl-zoom');
-  if (el){ el.textContent = Math.round(FL.zoom * 100) + '%'; }
-  flRender();
-}
-function flPanel(){
-  var t = document.getElementById('flow-node-title'), ni = document.getElementById('fl-name'), ki = document.getElementById('fl-kind');
-  var cnt = document.getElementById('fl-count'), sc = document.getElementById('fl-sel');
-  var n = FL.sel ? flNode(FL.sel) : null;
-  if (t){ t.textContent = n ? ('节点配置 · ' + n.name) : (FL.selEdge >= 0 ? '连线配置' : '节点配置'); }
-  if (ni){ ni.value = n ? n.name : ''; }
-  if (ki){ ki.textContent = n ? n.kind : '—'; }
-  if (cnt){ cnt.textContent = FL.nodes.length + ' 个节点 · ' + FL.edges.length + ' 条连线'; }
-  if (sc){ sc.textContent = n ? n.name : (FL.selEdge >= 0 ? ('连线 ' + (FL.selEdge + 1)) : '未选中'); }
-}
-/* ===== 节点动态配置表单（R28）+ 启用开关（R26）+ 字段映射（R35） ===== */
-var FL_FIELDS = {
- N01:[['数据集','sel',1,'种子数据集 · 城市道路雨天|系统生成数据集 · DS-0047|混合数据集 · 长尾场景'],
-      ['数据范围','sel',1,'全部|按标签|按批次|按时间区间'],
-      ['加载内容','msel',1,'视频数据|点云数据|真值标签'],
-      ['完整性校验','sw',0,'启动前校验数据完整性',1]],
- N02:[['场景','sel',1,'SC-0128 城市路口-雨天|SC-0131 高速匝道-夜晚|SC-0142 园区道路-白天'],
-      ['场景要素摘要','ro',0,''],
-      ['覆盖环境参数','sw',0,'打开后覆盖场景内既有设定',0],
-      ['雨量','num',0,'','0',':覆盖环境参数:1'],
-      ['雾浓度','num',0,'','0',':覆盖环境参数:1'],
-      ['雪量','num',0,'','0',':覆盖环境参数:1'],
-      ['道路风格','sel',0,'中国道路风格|国外道路风格','中国道路风格',':覆盖环境参数:1'],
-      ['时段','sel',0,'清晨|白天|傍晚|夜晚','白天',':覆盖环境参数:1']],
- N03:[['任务类型','sel',1,'生成|泛化'],
-      ['视角数量','sel',1,'1|2|4|6','4',':任务类型:生成'],
-      ['生成点云','sw',0,'随视频一并生成','1',':任务类型:生成'],
-      ['点云抽帧比例','sel',1,'1/1|1/2|1/3|1/6','1/3',':任务类型:生成'],
-      ['点云帧率','ro',0,'','',':生成点云:1'],
-      ['种子段','sel',1,'SY-0182|SY-0191|SY-0204','',':任务类型:泛化'],
-['泛化范围','sel',1,'全量泛化|指定帧范围|指定片段','',':任务类型:泛化'],
-['环境参数组合','msel',1,'雨夜|雪天|逆光|沙尘','',':任务类型:泛化'],
-      ['数据格式','msel',1,'视频格式|帧序列格式|点云数据格式','',':任务类型:泛化']],
- N04:[],
- N05:[['检验清单','sel',1,'生成数据检验清单 v3|长尾场景检验清单 v2'],
-      ['检验人','sel',1,'按角色分配|指定人员'],
-      ['抽检比例','num',1,'']],
- N06:[['处理方式','sel',1,'重新生成|终止流程|直接丢弃|转人工处理'],
-      ['重试次数上限','num',1,'','2',':处理方式:重新生成'],
-      ['重试间隔','txt',1,'','5 分钟',':处理方式:重新生成'],
-      ['转人工目标','sel',1,'人工质检复核|人工标注修正','人工质检复核',':处理方式:转人工处理'],
-      ['不合格数据留存','sw',0,'不合格片段留存至目标数据集',1]],
- N07:[['标注规范','sel',1,'城市道路-通用 v2|雨天专用 v2'],
-      ['标注范围','msel',1,'目标框|车道线|可行驶区域'],
-      ['处理角色','sel',1,'标注员|质检员','标注员']],
- N08:[['检验项','msel',1,'漏标|误标|标签一致性|框体精度'],
-      ['抽检比例','num',1,''],
-      ['处理角色','sel',1,'质检员|标注员','质检员']],
- N09:[['处理方式','sel',1,'重新生成|终止流程|直接丢弃|转人工处理'],
-      ['重试次数上限','num',1,'','2',':处理方式:重新生成'],
-      ['重试间隔','txt',1,'','5 分钟',':处理方式:重新生成'],
-      ['转人工目标','sel',1,'人工标注修正|人工质检复核','人工标注修正',':处理方式:转人工处理'],
-      ['不合格数据留存','sw',0,'不合格片段留存至目标数据集',1]],
- N10:[['封装格式','sel',1,'MP4 + PCD|MKV + PCD|帧序列 + PCD'],
-      ['编码标准','sel',1,'H.264|H.265'],
-      ['压缩标准','sel',1,'ZIP（级别 6）|ZIP（级别 9）|不压缩'],
-      ['转换范围','sel',1,'全部|仅新增']],
- N11:[['产出数据路由目标','sel',1,'DS-0047 城市道路-雨天-合成集|DS-0051 高速夜间-合成集|新建数据集'],
-      ['入库方式','sel',1,'追加到数据集现有成员清单|覆盖为数据集新版本'],
-      ['真值标签导出','sw',0,'入库时同步导出真值标签',1],
-      ['OpenX导出','sw',0,'同步导出 OpenDRIVE 与 OpenLABEL',0]],
- N12:[['复核范围','sel',1,'全部不合格|按抽样比例'],
-      ['抽样比例','num',1,'','20',':复核范围:按抽样比例'],
-      ['复核结论影响','sel',1,'覆盖检验结论|与检验结论取交集'],
-      ['复核后走向','sel',1,'标注|格式转换|终止流程']],
- N13:[['修正范围','sel',1,'全部不合格|按抽样比例'],
-      ['修正内容','msel',1,'目标框|类别|属性|车道线'],
-      ['修正后复检','sw',0,'修正后重新走标注质检',1],
-      ['血缘记录','sw',0,'修正前后差异记入数据血缘',1]]
-};
-var FL_MANUAL = [
- ['处理角色','sel',1,'质检员|标注员|复核员|项目经理'],
- ['分派规则','sel',1,'指定人员|角色内轮询|角色内抢单'],
- ['处理界面','ro',0,''],
- ['处理时限','txt',1,''],
- ['超时策略','sel',1,'自动按合格放行|转派|终止流程|按默认结论继续'],
- ['提交结论','msel',1,'通过|不通过|修正后提交'],
- ['退回走向','sel',0,'数据生成|标注|标注质检',''],
- ['通知方式','msel',0,'站内|邮件','站内'],
- ['处理留痕','sw',0,'处理人、时间、结论写入审计日志',1]
-];
-function flFieldsOf(n){
-  if (!n){ return []; }
-  var fs = FL_FIELDS[n.key] || [];
-  return n.mode === 'manual' ? fs.concat(FL_MANUAL) : fs;
-}
-function flGrpOn(n, f){
-  var g = f[5]; if (!g){ return true; }
-  var p = String(g).slice(1).split(':');
-  return String((n.cfg || {})[p[0]]) === p[1];
-}
-function flDerived(k, n){
-  var c = n.cfg || {};
-  if (k === '点云帧率'){
-    var r = String(c['点云抽帧比例'] || '1/3').split('/'), d = (r.length > 1 ? +r[1] : 1) || 1;
-    return Math.round(30 / d * 10) / 10 + ' Hz（视频帧率 30 fps ÷ ' + (c['点云抽帧比例'] || '1/3') + '）';
-  }
-  if (k === '场景要素摘要'){ return '路网 12 段 · 目标物 38 · 交通流 5 组 · 传感器 6'; }
-  if (k === '语义标签映射'){ return '3 组：车辆→vehicle / 行人→pedestrian / 车道线→lane'; }
-  if (k === '处理界面'){ return n.key === 'N13' ? '标注工作台' : '质检看板'; }
-  return '—';
-}
-function flJs(s){ return String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'"); }
-function flField(f, n){
-  var lb = f[0], ty = f[1], req = f[2], op = f[3], def = f[4], i, arr, on, sel;
-  var v = (n.cfg && n.cfg[lb] !== undefined) ? n.cfg[lb] : def;
-  var h = '<div class="prop-row"><span class="pl">' + flEsc(lb) + (req ? ' <span class="req">*</span>' : '') + '</span>';
-  if (ty === 'sel'){
-    h += '<select class="select" style="flex:1;" onchange="flSet(\'' + flJs(lb) + '\',this.value)">';
-    arr = String(op || '').split('|');
-    for (i = 0; i < arr.length; i++){ h += '<option' + (String(v) === arr[i] ? ' selected' : '') + '>' + flEsc(arr[i]) + '</option>'; }
-    h += '</select>';
-  } else if (ty === 'msel'){
-    arr = String(op || '').split('|'); sel = String(v || '').split(',');
-    h += '<div style="flex:1;display:flex;flex-wrap:wrap;gap:8px;">';
-    for (i = 0; i < arr.length; i++){
-      on = sel.indexOf(arr[i]) >= 0;
-      h += '<label style="display:flex;align-items:center;gap:4px;font-size:12.5px;color:var(--text-2);"><input type="checkbox"' + (on ? ' checked' : '') + ' onchange="flMset(\'' + flJs(lb) + '\',\'' + flJs(arr[i]) + '\',this.checked)"> ' + flEsc(arr[i]) + '</label>';
-    }
-    h += '</div>';
-  } else if (ty === 'sw'){
-    h += '<label style="flex:1;display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--text-2);"><input type="checkbox"' + (v ? ' checked' : '') + ' onchange="flSet(\'' + flJs(lb) + '\',this.checked?1:0)"> ' + flEsc(op || '启用') + '</label>';
-  } else if (ty === 'num'){
-    h += '<input class="input" style="flex:1;" type="number" value="' + flEsc(v) + '" onchange="flSet(\'' + flJs(lb) + '\',this.value)">';
-  } else if (ty === 'ro'){
-    h += '<span class="badge badge-gray" style="flex:1;">' + flEsc(flDerived(lb, n)) + '</span>';
-  } else {
-    h += '<input class="input" style="flex:1;" value="' + flEsc(v) + '" onchange="flSet(\'' + flJs(lb) + '\',this.value)">';
-  }
-  return h + '</div>';
-}
-function flSet(k, v){
-  var n = FL.sel ? flNode(FL.sel) : null; if (!n){ return; }
-  if (!n.cfg){ n.cfg = {}; }
-  if (String(n.cfg[k]) === String(v)){ return; }
-  flSnap(); n.cfg[k] = v;
-  flRender(); flPanel(); flCheck();
-}
-function flMset(k, opt, on){
-  var n = FL.sel ? flNode(FL.sel) : null; if (!n){ return; }
-  if (!n.cfg){ n.cfg = {}; }
-  var arr = String(n.cfg[k] || '').split(',').filter(function(x){ return x; });
-  var i = arr.indexOf(opt);
-  if (on && i < 0){ arr.push(opt); } else if (!on && i >= 0){ arr.splice(i, 1); }
-  flSnap(); n.cfg[k] = arr.join(',');
-  flRender(); flPanel(); flCheck();
-}
-function flMode(v){
-  var n = FL.sel ? flNode(FL.sel) : null; if (!n){ return; }
-  if (n.mode === (v === '人工' ? 'manual' : 'auto')){ return; }
-  flSnap();
-  n.mode = (v === '人工') ? 'manual' : 'auto';
-  flRender(); flPanel(); flCheck();
-  tip('「' + n.name + '」执行方式已设为' + v);
-}
-function flOn(v){
-  var n = FL.sel ? flNode(FL.sel) : null; if (!n){ return; }
-  flSnap(); n.on = v;
-  flRender(); flPanel(); flCheck();
-  tip(v ? '「' + n.name + '」已启用' : '「' + n.name + '」已停用，执行链将跳过该节点');
-}
-function flMapAdd(){
-  var n = FL.sel ? flNode(FL.sel) : null; if (!n){ return; }
-  if (!n.map){ n.map = []; }
-  flSnap(); n.map.push(['', '']);
-  flPanel(); flCheck();
-}
-function flMapSet(i, w, v){
-  var n = FL.sel ? flNode(FL.sel) : null; if (!n || !n.map[i]){ return; }
-  n.map[i][w] = v;
-}
-function flMapDel(i){
-  var n = FL.sel ? flNode(FL.sel) : null; if (!n || !n.map[i]){ return; }
-  flSnap(); n.map.splice(i, 1);
-  flPanel(); flCheck();
-}
-function flBody(n){
-  var box = document.getElementById('fl-body'); if (!box){ return; }
-  if (!n){ box.innerHTML = '<div class="form-hint">在画布中选中节点后，此处按节点类型展开配置项。</div>'; return; }
-  if (!n.cfg){ n.cfg = {}; }
-  if (!n.map){ n.map = []; }
-  var h = '', fs = flFieldsOf(n), i, f;
-  h += '<div class="prop-row"><span class="pl">执行方式</span><select class="select" style="flex:1;" onchange="flMode(this.value)">'
-     + '<option' + (n.mode !== 'manual' ? ' selected' : '') + '>自动</option><option' + (n.mode === 'manual' ? ' selected' : '') + '>人工</option></select></div>';
-  h += '<div class="prop-row"><span class="pl">启用</span><label style="flex:1;display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--text-2);">'
-     + '<input type="checkbox"' + (n.on === 0 ? '' : ' checked') + ' onchange="flOn(this.checked?1:0)"> 参与执行（关闭后执行链跳过本节点）</label></div>';
-  h += '<div class="prop-row"><span class="pl">节点说明</span><input class="input" style="flex:1;" placeholder="用途描述，展示在节点悬浮提示中" value="'
-     + flEsc(n.cfg['节点说明'] || '') + '" onchange="flSet(\'节点说明\',this.value)"></div>';
-  if (fs.length){
-    h += '<div class="section-title" style="margin-top:14px;">节点配置项 <span class="sub">' + flEsc(n.key || '—') + ' · ' + flEsc(n.kind) + (n.mode === 'manual' ? ' · 人工' : '') + '</span></div>';
-    for (i = 0; i < fs.length; i++){ f = fs[i]; if (flGrpOn(n, f)){ h += flField(f, n); } }
-  } else {
-    h += '<div class="section-title" style="margin-top:14px;">节点配置项 <span class="sub">' + flEsc(n.key || '—') + '</span></div>'
-       + '<div class="form-hint">本节点无独立配置项，用于在画布上标识生成动作。</div>';
-  }
-  h += '<div class="section-title" style="margin-top:14px;">输入字段映射 <span class="sub">上游 → 本节点</span></div>';
-  h += '<table class="fl-mini"><thead><tr><th style="width:45%">上游字段</th><th style="width:45%">本节点字段</th><th></th></tr></thead><tbody>';
-  if (!n.map.length){ h += '<tr><td colspan="3" style="color:var(--text-3);">未配置，默认按字段名直接传递</td></tr>'; }
-  for (i = 0; i < n.map.length; i++){
-    h += '<tr><td><input class="input" value="' + flEsc(n.map[i][0]) + '" onchange="flMapSet(' + i + ',0,this.value)"></td>'
-       + '<td><input class="input" value="' + flEsc(n.map[i][1]) + '" onchange="flMapSet(' + i + ',1,this.value)"></td>'
-       + '<td><button class="btn-text danger" onclick="flMapDel(' + i + ')">删除</button></td></tr>';
-  }
-  h += '</tbody></table><button class="btn btn-sm" style="margin-top:6px;" onclick="flMapAdd()">+ 添加字段映射</button>';
-  h += '<div class="prop-row" style="margin-top:8px;"><span class="pl">输出字段声明</span><input class="input" style="flex:1;" placeholder="逗号分隔，供下游连线做映射" value="'
-     + flEsc(n.cfg['输出字段声明'] || '') + '" onchange="flSet(\'输出字段声明\',this.value)"></div>';
-  box.innerHTML = h;
-}
-function flMissing(){
-  var out = [], i, j, n, fs, f, v;
-  for (i = 0; i < FL.nodes.length; i++){
-    n = FL.nodes[i];
-    if (n.on === 0){ continue; }
-    fs = flFieldsOf(n);
-    for (j = 0; j < fs.length; j++){
-      f = fs[j];
-      if (!f[2] || !flGrpOn(n, f)){ continue; }
-      v = (n.cfg || {})[f[0]];
-      if (v === undefined || v === null || v === ''){ out.push(n.name + ' · ' + f[0]); }
-    }
-  }
-  return out;
-}
-function flOffNodes(){
-  var out = [], i;
-  for (i = 0; i < FL.nodes.length; i++){ if (FL.nodes[i].on === 0){ out.push(FL.nodes[i].name); } }
-  return out;
-}
-function flLevels(){
-  var indeg = {}, lv = {}, i, e, k = 0, q = [], id;
-  for (i = 0; i < FL.nodes.length; i++){ indeg[FL.nodes[i].id] = 0; lv[FL.nodes[i].id] = 0; }
-  for (i = 0; i < FL.edges.length; i++){ if (indeg[FL.edges[i].t] !== undefined){ indeg[FL.edges[i].t]++; } }
-  for (i = 0; i < FL.nodes.length; i++){ if (!indeg[FL.nodes[i].id]){ q.push(FL.nodes[i].id); } }
-  while (k < q.length){
-    id = q[k++];
-    for (i = 0; i < FL.edges.length; i++){
-      e = FL.edges[i];
-      if (e.f !== id){ continue; }
-      if (lv[e.t] < lv[id] + 1){ lv[e.t] = lv[id] + 1; }
-      indeg[e.t]--;
-      if (indeg[e.t] === 0){ q.push(e.t); }
-    }
-  }
-  return lv;
-}
-function flDepCheck(){
-  var pairs = [['N04','N05','数据生成 应在 质量判定 之前'], ['N05','N07','质量判定 应在 标注 之前'],
-               ['N07','N08','标注 应在 标注质检 之前'], ['N08','N11','标注质检 应在 入库 之前']];
-  var lv = flLevels(), out = [], i, a, b, j;
-  function byKey(k){ for (j = 0; j < FL.nodes.length; j++){ if (FL.nodes[j].key === k){ return FL.nodes[j]; } } return null; }
-  for (i = 0; i < pairs.length; i++){
-    a = byKey(pairs[i][0]); b = byKey(pairs[i][1]);
-    if (!a || !b || a.on === 0 || b.on === 0){ continue; }
-    if (lv[a.id] > lv[b.id]){ out.push(pairs[i][2]); }
-  }
-  return out;
-}
-function flPanel(){
-  var t = document.getElementById('flow-node-title'), ni = document.getElementById('fl-name'), ki = document.getElementById('fl-kind');
-  var cnt = document.getElementById('fl-count'), sc = document.getElementById('fl-sel');
-  var n = FL.sel ? flNode(FL.sel) : null;
-  if (t){ t.textContent = n ? ('节点配置 · ' + n.name) : (FL.selEdge >= 0 ? '连线配置' : '节点配置'); }
-  if (ni){ ni.value = n ? n.name : ''; }
-  if (ki){ ki.textContent = n ? (n.kind + ' · ' + (n.mode === 'manual' ? '人工' : '自动') + (n.on === 0 ? ' · 停用' : '')) : '—'; }
-  if (cnt){ cnt.textContent = FL.nodes.length + ' 个节点 · ' + FL.edges.length + ' 条连线'; }
-  if (sc){ sc.textContent = n ? n.name : (FL.selEdge >= 0 ? ('连线 ' + (FL.selEdge + 1)) : '未选中'); }
-  flBody(n);
-}
-function flCycle(){
-  var adj = {}, color = {}, i, k, found = null, stack = [];
-  for (i=0;i<FL.nodes.length;i++){ adj[FL.nodes[i].id] = []; color[FL.nodes[i].id] = 0; }
-  for (i=0;i<FL.edges.length;i++){ if (adj[FL.edges[i].f]){ adj[FL.edges[i].f].push(FL.edges[i].t); } }
-  function dfs(u){
-    var ns, k;
-    if (found){ return; }
-    color[u] = 1; stack.push(u);
-    ns = adj[u] || [];
-    for (k=0;k<ns.length;k++){
-      if (!color[ns[k]]){ dfs(ns[k]); }
-      else if (color[ns[k]] === 1){ found = stack.slice(stack.indexOf(ns[k])).concat([ns[k]]); }
-    }
-    stack.pop(); color[u] = 2;
-  }
-  for (i=0;i<FL.nodes.length;i++){ if (!color[FL.nodes[i].id]){ dfs(FL.nodes[i].id); } }
-  if (!found){ return []; }
-  var names = [], m, nn;
-  for (m=0;m<found.length;m++){ nn = flNode(found[m]); names.push(nn ? nn.name : found[m]); }
-  return names;
-}
-function flRow(ok, title, desc){
-  return '<div class="check ' + (ok ? 'pass' : 'warn') + '"><div class="check-icon">' + (ok ? '✓' : '!') + '</div>'
-    + '<div class="check-body"><div class="check-title">' + title + '</div><div class="check-desc">' + flEsc(desc) + '</div></div></div>';
-}
-function flCheck(){
-  var box = document.getElementById('fl-check'); if (!box){ return; }
-  var indeg = {}, outdeg = {}, i, n, iso = [], noIn = [], noOut = [];
-  for (i=0;i<FL.nodes.length;i++){ indeg[FL.nodes[i].id] = 0; outdeg[FL.nodes[i].id] = 0; }
-  for (i=0;i<FL.edges.length;i++){ if (outdeg[FL.edges[i].f] !== undefined){ outdeg[FL.edges[i].f]++; } if (indeg[FL.edges[i].t] !== undefined){ indeg[FL.edges[i].t]++; } }
-  for (i=0;i<FL.nodes.length;i++){
-    n = FL.nodes[i];
-    if (!indeg[n.id] && !outdeg[n.id]){ iso.push(n.name); }
-    else if (!indeg[n.id]){ noIn.push(n.name); }
-    else if (!outdeg[n.id]){ noOut.push(n.name); }
-  }
-  var cyc = flCycle(), h = '', miss = flMissing(), offs = flOffNodes(), dep = flDepCheck();
-  h += flRow(iso.length === 0, '连接完整性', iso.length ? ('孤立节点 ' + iso.length + ' 个：' + iso.join('、') + '，请连线或删除') : (FL.nodes.length + ' 个节点全部有入边或为起点，无孤立节点'));
-  h += flRow(true, '起止节点', '起点 ' + (noIn.length ? noIn.join('、') : '无') + ' · 终点 ' + (noOut.length ? noOut.join('、') : '无'));
-  h += flRow(cyc.length === 0, '环路检测', cyc.length ? ('发现循环依赖：' + cyc.join(' → ')) : '未发现循环依赖');
-  h += flRow(miss.length === 0, '必填参数', miss.length ? ('待配置 ' + miss.length + ' 项：' + miss.slice(0, 4).join('、') + (miss.length > 4 ? ' 等' : '')) : (FL.nodes.length + ' 个启用节点的必填项均已配置'));
-  h += flRow(true, '启用状态', offs.length ? ('已停用 ' + offs.length + ' 个：' + offs.join('、') + '，执行链已跳过') : (FL.nodes.length + ' 个节点全部启用'));
-  h += flRow(dep.length === 0, '工序依赖', dep.length ? ('工序倒置：' + dep.join('；')) : '生成 → 质检 → 标注 → 入库 顺序正确');
-  box.innerHTML = h;
-}
-function flValidate(){
-  flCheck();
-  var cyc = flCycle(), i, iso = 0, indeg = {}, outdeg = {};
-  for (i=0;i<FL.nodes.length;i++){ indeg[FL.nodes[i].id] = 0; outdeg[FL.nodes[i].id] = 0; }
-  for (i=0;i<FL.edges.length;i++){ if (outdeg[FL.edges[i].f] !== undefined){ outdeg[FL.edges[i].f]++; } if (indeg[FL.edges[i].t] !== undefined){ indeg[FL.edges[i].t]++; } }
-  for (i=0;i<FL.nodes.length;i++){ if (!indeg[FL.nodes[i].id] && !outdeg[FL.nodes[i].id]){ iso++; } }
-  var miss = flMissing();
-  if (miss.length){ tip('校验未通过：' + miss.length + ' 项必填参数未配置，首项「' + miss[0] + '」'); return; }
-
-  if (cyc.length){ tip('校验未通过：存在循环依赖，请先断开 ' + cyc.join(' → ')); return; }
-  if (iso){ tip('校验未通过：有 ' + iso + ' 个孤立节点，请连线或删除'); return; }
-  tip('校验通过：' + FL.nodes.length + ' 个节点 / ' + FL.edges.length + ' 条连线，方案已保存');
-}
-flInit();
-flLibRender();
-flRender(); flPanel(); flCheck();
-(function(){
-  var fs = flSvg();
-  if (fs){ fs.addEventListener('mousedown', flDown); }
-  window.addEventListener('mousemove', flMove);
-  window.addEventListener('mouseup', flUp);
-  document.addEventListener('keydown', function(e){
-    var v = document.getElementById('v-flow-edit');
-    if (!v || !v.classList.contains('active')){ return; }
-    var tag = (e.target && e.target.tagName ? e.target.tagName : '').toLowerCase();
-    if (tag === 'input' || tag === 'textarea' || tag === 'select'){ return; }
-    if (e.key === 'Delete'){ flDelete(); e.preventDefault(); }
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z'){ e.preventDefault(); if (e.shiftKey){ flRedo(); } else { flUndo(); } }
-  });
-})();
-
+function escTxt(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 var curStep = 1;
-var LAST_STEP = 3;
+var LAST_STEP = 2;
+var WB_DONE = false;
+function needWorkbench(){
+  var tt = document.getElementById('f-tasktype');
+  var sm = document.getElementById('f-startmode');
+  return !!(tt && tt.value === 'gen' && sm && sm.value === 'new' && !WB_DONE);
+}
+function syncWorkbenchGate(){
+  var tt = document.getElementById('f-tasktype');
+  var isGen = !!(tt && tt.value === 'gen');
+  var sm = document.getElementById('f-startmode');
+  var isNew = !sm || sm.value === 'new';
+  var gate = (curStep === 1) && needWorkbench();
+  var nb = document.getElementById('btn-next');
+  if (nb){
+    nb.classList.toggle('btn-gate', gate);
+    nb.title = gate ? '新建场景需先进入场景编辑工作台完成编辑并保存返回，才能进入下一步生成配置' : '';
+  }
+  var note = document.getElementById('f-wbnote');
+  if (note){
+    note.style.display = isGen ? '' : 'none';
+    note.innerHTML = isGen
+      ? (isNew
+          ? (WB_DONE ? '场景编辑工作台已完成，可直接进入下一步「生成配置」；如需继续编辑可再次进入工作台。'
+                     : '新建场景必须先进入「场景编辑工作台」完成编辑并保存返回，才能进入下一步「生成配置」；此步不可跳过。')
+          : '已选已有场景资源，场景编辑工作台为可选项，可直接点「下一步」跳过，进入「生成配置」。')
+      : '';
+  }
+  var wb = document.getElementById('gen-cfg-btn');
+  if (wb){ wb.textContent = isGen ? (isNew ? (WB_DONE ? '再次进入场景编辑工作台' : '进入场景编辑工作台（必需）') : '进入场景编辑工作台（可选）') : '进入场景编辑工作台'; }
+}
 function openDrawer(){
   document.getElementById('drawer').classList.add('show');
   document.getElementById('drawer-mask').classList.add('show');
-  curStep = 1; renderStep();
+  curStep = 1; WB_DONE = false; renderStep();
+  if (typeof onTaskType === 'function'){ onTaskType(); }
 }
 function closeDrawer(){
   document.getElementById('drawer').classList.remove('show');
   document.getElementById('drawer-mask').classList.remove('show');
 }
 function stepGo(d){
+  if (d > 0 && curStep === 1 && needWorkbench()){
+    tip('新建场景需先进入「场景编辑工作台」完成编辑并保存返回，才能进入下一步「生成配置」；此步不可跳过。');
+    var wc = document.getElementById('f-workbench');
+    if (wc){ wc.classList.add('wb-flash'); setTimeout(function(){ wc.classList.remove('wb-flash'); }, 1600); }
+    return;
+  }
   curStep = curStep + d;
   if (curStep < 1){ curStep = 1; }
   if (curStep > LAST_STEP){ curStep = LAST_STEP; submitTask(); return; }
@@ -4727,20 +4021,22 @@ function renderStep(){
   }
   document.getElementById('btn-prev').disabled = (curStep === 1);
   document.getElementById('btn-next').textContent = (curStep === LAST_STEP) ? '创建任务' : '下一步';
+  syncWorkbenchGate();
 }
 function submitTask(){
   closeDrawer();
-  tip('任务已创建\n\n已引用所选场景 / 种子数据。\n后续在任务详情里：调试（可选，数据生成调试）→ 执行计划与校验 → 提交生成。');
+  tip('任务已创建\n\n起点与配置行已冻结。\n后续在任务详情里：调试（可选，数据生成调试）→ 执行计划与校验 → 提交生成。');
   go('gen-list');
 }
 document.addEventListener('keydown', function(e){
-  if (e.key === 'Escape'){ closeDrawer(); closeNewScene(); closeImp(); closeShare(); }
+  if (e.key === 'Escape'){ closeDrawer(); closeImp(); closeShare(); }
 });
 bindCheckAll('gnb-all', 'gnb-item', 'gn-batch', 'gnb-count');
 (function(){
+  if (typeof onTaskType === 'function'){ onTaskType(); }
   var p = new URLSearchParams(location.search);
-  if (p.get('created') === 'gan'){
-    var task = p.get('task') || '未命名增强泛化任务';
+  if (p.get('created') === 'gen-fan'){
+    var task = p.get('task') || '未命名泛化任务';
     var project = (p.get('project') || '城市道路数据项目').replace(/（当前项目）$/g, '');
     var seed = p.get('seed') || '—';
     var rows = p.get('rows') || '0';
@@ -4749,52 +4045,99 @@ bindCheckAll('gnb-all', 'gnb-item', 'gn-batch', 'gnb-count');
     if (tbody){
       var tr = document.createElement('tr');
       tr.innerHTML = '<td class="col-check"><input type="checkbox" class="gnb-item"></td>'
-        + '<td><div class="clip-name"><span class="clip-title" onclick="go(\'gen-detail\')">' + flEsc(task) + '</span><span class="clip-id">GAN-' + Date.now().toString().slice(-8) + '</span></div></td>'
-        + '<td><span class="tag tag-prj">' + flEsc(project) + '</span></td>'
-        + '<td><span class="badge badge-purple">泛化</span></td>'
-        + '<td><div class="tags"><span class="tag">增强泛化</span></div></td>'
-        + '<td>种子 · ' + flEsc(seed) + '</td>'
+        + '<td><div class="clip-name"><span class="clip-title" onclick="go(\'gen-detail\')">' + escTxt(task) + '</span><span class="clip-id">GEN-' + Date.now().toString().slice(-8) + '</span></div></td>'
+        + '<td><span class="tag tag-prj">' + escTxt(project) + '</span></td>'
+        + '<td><span class="badge badge-info">泛化</span></td>'
+        + '<td>采集型 · scene ｜ ' + escTxt(seed) + '</td>'
         + '<td><span class="badge badge-info">排队中</span></td>'
         + '<td><span style="color:var(--text-3)">— 队列第 3 位</span></td>'
-        + '<td><span class="badge badge-warning">' + flEsc(priority) + '</span></td>'
+        + '<td><span class="badge badge-warning">' + escTxt(priority) + '</span></td>'
         + '<td>李工</td><td class="time">刚刚</td>'
         + '<td><div class="ops"><button class="btn-text" onclick="go(\'gen-detail\')">详情</button></div></td>';
       tbody.insertBefore(tr, tbody.firstChild);
     }
-    try { sessionStorage.removeItem('m2_gan_seed'); sessionStorage.removeItem('m2_gan_dataset'); } catch (e) {}
+    try { sessionStorage.removeItem('m2_gen_seed'); sessionStorage.removeItem('m2_gen_dataset'); } catch (e) {}
     go('gen-list');
-    setTimeout(function(){ tip('增强泛化任务已创建 · ' + rows + ' 行配置 / ' + rows + ' 个片段'); }, 200);
+    setTimeout(function(){ tip('泛化任务已创建 · ' + rows + ' 行配置 / ' + rows + ' 份数据'); }, 200);
     try { history.replaceState(null, '', location.pathname); } catch (e) {}
     return;
   }
-  if (p.get('from') === 'gan'){
+  if (p.get('from') === 'editor' && p.get('type') === 'gen'){
+    go('gen-list');
+    openDrawer();
+    var tt2 = document.getElementById('f-tasktype');
+    if (tt2){ tt2.value = p.get('type'); onTaskType(); }
+    var n2 = document.getElementById('f-taskname'); if (n2){ n2.value = p.get('task') || ''; }
+    var pr2 = document.getElementById('f-project'); if (pr2){ pr2.value = p.get('project') || ''; }
+    var pri2 = document.getElementById('f-priority'); if (pri2){ pri2.value = p.get('priority') || ''; }
+    var d2 = document.getElementById('f-desc'); if (d2){ d2.value = p.get('desc') || ''; }
+    var st2 = p.get('start') || '';
+    var sm = document.getElementById('f-startmode');
+    if (sm && st2){ sm.value = st2; }
+    onStartMode();
+    if (p.get('lock') === '1'){
+      var fl = document.getElementById('f-lockframes');
+      if (fl){ fl.checked = true; }
+    }
+    onLockFrames();
+    var du = parseFloat(p.get('dur') || ''); if (du > 0){ GEN_DUR_S = du; }
+    var gd = p.get('dataset') || '';
+    if (gd){ var ge = document.getElementById('f-gends'); if (ge){ ge.value = gd; } }
+    var bh = p.get('behavior') || '';
+    if (bh === 'prompt' || bh === 'poses'){
+      GEN_BEHAVIOR = bh;
+      var rs = document.getElementsByName('f-predmode');
+      for (var ri = 0; ri < rs.length; ri++){ rs[ri].checked = (rs[ri].value === bh); }
+      try { sessionStorage.setItem('m2_gen_behavior', bh); } catch (e) {}
+    }
+    syncPredMode();
+    setCfgSummary(parseInt(p.get('rows') || '0', 10), p.get('cfg') || '', p.get('traj') || '', p.get('pdur') || '', p.get('prompts') || '');
+    var sc2 = p.get('scene') || '';
+    if (sc2){
+      var fsc = document.getElementById('f-scene');
+      if (fsc){
+        for (var sk = 0; sk < fsc.options.length; sk++){
+          if (fsc.options[sk].value.split('|')[0] === sc2){ fsc.selectedIndex = sk; break; }
+        }
+      }
+      onScenePick();
+    }
+    var ssd = p.get('seed') || '';
+    if (ssd){
+      var fss = document.getElementById('f-startseed');
+      if (fss){
+        for (var sj2 = 0; sj2 < fss.options.length; sj2++){
+          if (fss.options[sj2].value === ssd){ fss.selectedIndex = sj2; break; }
+        }
+      }
+    }
+    WB_DONE = true;
+    curStep = 2; renderStep();
+    setTimeout(function(){ tip(p.get('saved') === '1' ? '编辑结果已保存到本任务，起点已保留，请配置生成行' : '已返回新建任务，起点已保留，请配置生成行'); }, 200);
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    return;
+  }
+  if (p.get('from') === 'gen-fan'){
     go('gen-list');
     openDrawer();
     var tt = document.getElementById('f-tasktype');
-    if (tt){ tt.value = 'gan'; onTaskType(); }
+    if (tt){ tt.value = 'gen-fan'; onTaskType(); }
     var n = document.getElementById('f-taskname'); if (n){ n.value = p.get('task') || ''; }
     var pr = document.getElementById('f-project'); if (pr){ pr.value = p.get('project') || ''; }
     var pri = document.getElementById('f-priority'); if (pri){ pri.value = p.get('priority') || ''; }
     var d = document.getElementById('f-desc'); if (d){ d.value = p.get('desc') || ''; }
-    var tg = p.get('tags') || '';
-    var box = document.getElementById('f-tags');
-    if (box && tg){
-      var oldChips = box.querySelectorAll('.tag');
-      for (var ci = oldChips.length - 1; ci >= 0; ci--){
-        var ctx = (oldChips[ci].textContent || '').trim();
-        if (ctx && ctx.charAt(0) !== '+'){ oldChips[ci].parentNode.removeChild(oldChips[ci]); }
-      }
-      var add = box.querySelector('.tag[onclick]') || box.lastElementChild;
-      var list = tg.split(/\s+/);
-      for (var li = 0; li < list.length; li++){
-        if (!list[li]){ continue; }
-        var sp = document.createElement('span'); sp.className = 'tag'; sp.textContent = list[li];
-        box.insertBefore(sp, add);
+    var backSeed = p.get('seed') || '';
+    if (backSeed){
+      var fsrc = document.getElementById('f-source');
+      if (fsrc){
+        for (var si = 0; si < fsrc.options.length; si++){
+          if (fsrc.options[si].value === backSeed){ fsrc.selectedIndex = si; break; }
+        }
       }
     }
     try {
-      if (p.get('seed')){ sessionStorage.setItem('m2_gan_seed', p.get('seed')); }
-      if (p.get('dataset')){ sessionStorage.setItem('m2_gan_dataset', p.get('dataset')); }
+      if (backSeed){ sessionStorage.setItem('m2_gen_seed', backSeed); }
+      if (p.get('dataset')){ sessionStorage.setItem('m2_gen_dataset', p.get('dataset')); }
     } catch (e) {}
     setTimeout(function(){ tip('已返回新建泛化任务，任务基础信息与种子已保留'); }, 200);
     try { history.replaceState(null, '', location.pathname); } catch (e) {}

@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>世界模型数据生成系统 · 创建泛化任务</title>
+<style>
+:root{
+  --primary:#009fe3; --primary-hover:#0086c2; --primary-light:#e6f7fd;
+  --bg:#f5f7fa; --card:#ffffff; --border:#e4e8ef; --border-strong:#cbd5e1;
+  --text:#1f2937; --text-2:#6b7280; --text-3:#9ca3af;
+  --success:#10b981; --success-bg:#ecfdf5;
+  --warning:#f59e0b; --warning-bg:#fffbeb;
+  --danger:#ef4444; --danger-bg:#fef2f2;
+  --info:#009fe3; --info-bg:#e6f7fd;
+  --radius:6px; --radius-lg:10px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);font-size:13px;line-height:1.6;-webkit-font-smoothing:antialiased;}
+button{font-family:inherit;font-size:13px;cursor:pointer;border:none;background:none;color:inherit;}
+::-webkit-scrollbar{width:8px;height:8px;}
+::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+.layout{display:flex;min-height:100vh;}
+.main{flex:1;padding:20px 24px 60px;min-width:0;max-width:1440px;}
+.crumb{font-size:12px;color:var(--text-3);margin-bottom:12px;}
+.crumb b{color:var(--text);}
+.crumb-link{color:var(--primary);cursor:pointer;}
+.crumb-link:hover{text-decoration:underline;}
+.page-head{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:16px;gap:16px;}
+.page-title{font-size:19px;font-weight:600;margin-bottom:4px;}
+.page-title .sub{font-size:12px;font-weight:400;color:var(--text-3);margin-left:8px;}
+.page-desc{font-size:12px;color:var(--text-2);}
+.head-actions{display:flex;gap:8px;flex-shrink:0;flex-wrap:wrap;}
+.btn{padding:7px 14px;border-radius:var(--radius);border:1px solid var(--border-strong);background:var(--card);color:var(--text);transition:all .15s;white-space:nowrap;}
+.btn:hover{border-color:var(--primary);color:var(--primary);}
+.btn-primary{background:var(--primary);border-color:var(--primary);color:#fff;}
+.btn-primary:hover{background:var(--primary-hover);border-color:var(--primary-hover);color:#fff;}
+.btn-sm{padding:4px 10px;font-size:12px;}
+.btn:disabled{opacity:.45;cursor:not-allowed;}
+.btn-text{color:var(--primary);padding:2px 4px;font-size:12px;}
+.btn-text:hover{text-decoration:underline;}
+.btn-text.gray{color:var(--text-2);}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-lg);}
+.card-pad{padding:16px;}
+.section{margin-bottom:14px;}
+.section-title{font-size:14px;font-weight:600;margin-bottom:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.section-title .sub{font-size:12px;font-weight:400;color:var(--text-3);}
+.section-title .right{margin-left:auto;display:flex;gap:8px;align-items:center;}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:10px;font-size:11.5px;white-space:nowrap;}
+.badge-success{background:var(--success-bg);color:#047857;}
+.badge-danger{background:var(--danger-bg);color:#b91c1c;}
+.badge-gray{background:#f1f5f9;color:var(--text-2);}
+.badge-info{background:var(--info-bg);color:#0369a1;}
+.badge-warn{background:var(--warning-bg);color:#b45309;}
+.tag{padding:1px 7px;border-radius:3px;background:#f1f5f9;color:var(--text-2);font-size:11px;white-space:nowrap;}
+.tag.c{background:var(--primary-light);color:#0086c2;}
+.tags{display:flex;gap:4px;flex-wrap:wrap;}
+.qa{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;border:1px solid var(--border-strong);color:var(--text-3);font-size:10.5px;cursor:help;position:relative;font-weight:400;flex-shrink:0;}
+.qa:hover{border-color:var(--primary);color:var(--primary);}
+.qa .qa-tip{display:none;position:absolute;top:20px;left:50%;transform:translateX(-50%);width:340px;background:#1f2937;color:#fff;padding:10px 12px;border-radius:6px;font-size:12px;line-height:1.7;z-index:50;font-weight:400;text-align:left;white-space:normal;}
+.qa:hover .qa-tip{display:block;}
+.qa .qa-tip b{color:#7dd3fc;font-weight:600;}
+.seg{display:inline-flex;border:1px solid var(--border-strong);border-radius:var(--radius);overflow:hidden;background:var(--card);}
+.seg button{padding:4px 12px;font-size:12px;color:var(--text-2);border-right:1px solid var(--border);background:transparent;transition:all .12s;}
+.seg button:last-child{border-right:none;}
+.seg button:hover{background:#f8fafc;color:var(--primary);}
+.seg button.on{background:var(--primary);color:#fff;}
+.input,.select{height:32px;border:1px solid var(--border-strong);border-radius:4px;padding:0 9px;font-size:12.5px;color:var(--text);background:var(--card);outline:none;font-family:inherit;}
+.input:focus,.select:focus{border-color:var(--primary);}
+.input:disabled,.select:disabled{background:#f1f5f9;color:var(--text-3);cursor:not-allowed;}
+table{width:100%;border-collapse:collapse;}
+th{text-align:left;font-size:12px;font-weight:500;color:var(--text-2);background:#fafbfc;padding:9px 12px;border-bottom:1px solid var(--border);white-space:nowrap;}
+td{padding:9px 12px;border-bottom:1px solid #f1f5f9;vertical-align:middle;}
+tbody tr:last-child td{border-bottom:none;}
+.num{font-variant-numeric:tabular-nums;}
+.mono{font-family:Consolas,Monaco,monospace;font-size:11.5px;color:#0369a1;}
+.form-hint{font-size:11.5px;color:var(--text-3);margin-top:4px;}
+.req{color:var(--danger);}
+/* 任务信息 */
+.form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 16px;}
+.form-item{display:flex;flex-direction:column;gap:5px;min-width:0;}
+.form-item.full{grid-column:1/-1;}
+.form-label{font-size:12px;color:var(--text-2);display:flex;align-items:center;gap:5px;}
+.form-grid .input,.form-grid .select{width:100%;}
+/* 种子卡 */
+.seed-card{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;}
+.seed-main{flex:1;min-width:320px;}
+.seed-name{font-size:15px;font-weight:600;margin-bottom:3px;}
+.seed-id{font-size:12px;color:var(--text-3);font-family:Consolas,Monaco,monospace;}
+.seed-kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px;}
+.kv{background:#f8fafc;border:1px solid var(--border);border-radius:var(--radius);padding:8px 10px;}
+.kv .k{font-size:11.5px;color:var(--text-3);}
+.kv .v{font-size:13px;font-weight:600;margin-top:2px;}
+.kv .v small{font-size:11px;font-weight:400;color:var(--text-3);margin-left:4px;}
+.seed-side{display:flex;flex-direction:column;gap:8px;align-items:flex-end;}
+.readonly-note{font-size:11.5px;color:var(--text-3);max-width:230px;text-align:right;}
+/* 画布与侧栏 */
+.cv-grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px;}
+.cv-side{display:flex;flex-direction:column;gap:10px;min-width:0;}
+.cv-tabs{display:flex;border-bottom:1px solid var(--border);gap:2px;}
+.cv-tab{padding:6px 10px;font-size:12px;color:var(--text-2);border-bottom:2px solid transparent;}
+.cv-tab.on{color:var(--primary);border-bottom-color:var(--primary);font-weight:600;}
+.cv-pane{display:none;}
+.cv-pane.on{display:block;}
+/* scene 种子：去掉预览画布，仅保留结构化清单并通栏铺满 */
+#prevScene .scene-list{width:100%;gap:0;}
+#prevScene .cv-tab{padding:8px 16px;}
+#prevScene .cv-pane.on{min-height:220px;padding:16px;border:1px solid var(--border);border-top:none;border-radius:0 0 var(--radius) var(--radius);}
+.chk-item{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid #f1f5f9;font-size:12px;}
+.chk-item:last-child{border-bottom:none;}
+.chk-ok{color:var(--success);font-weight:600;flex-shrink:0;}
+.chk-txt{color:var(--text-2);}
+.chk-txt b{color:var(--text);font-weight:600;}
+.frame-bar{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:11.5px;color:var(--text-2);flex-wrap:wrap;}
+.frame-bar input[type=range]{flex:1;min-width:160px;accent-color:var(--primary);}
+.frame-bar .fnum{font-variant-numeric:tabular-nums;font-family:Consolas,Monaco,monospace;color:var(--text);}
+.mini-tb{font-size:11.5px;}
+.mini-tb th,.mini-tb td{padding:6px 8px;}
+/* control 预览 */
+.wsm-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+.wsm-cell{border:1px solid #1e293b;border-radius:var(--radius);overflow:hidden;background:#0e1420;}
+.wsm-cell svg{display:block;width:100%;height:auto;}
+.wsm-cell .lab{display:flex;justify-content:space-between;padding:4px 7px;font-size:10.5px;color:#cbd5e1;background:#131c2b;}
+.wsm-cell .lab .mono{color:#7dd3fc;font-size:10px;}
+.rng-row{display:flex;align-items:center;gap:8px;margin-bottom:7px;font-size:11.5px;}
+.rng-row .rn{width:74px;flex-shrink:0;color:var(--text-2);}
+.rng-bar{display:flex;flex:1;height:14px;border-radius:3px;overflow:hidden;border:1px solid var(--border);}
+.rng-bar i{flex:1;display:block;}
+.rng-meta{font-size:11px;color:var(--text-3);margin-top:2px;}
+/* control · RangeMap BEV 渲染 */
+#prevControl .cv-grid{grid-template-columns:minmax(0,1fr) 400px;}
+.rng-stage{position:relative;border:1px solid #1e293b;border-radius:var(--radius);overflow:hidden;background:#080b10;margin-bottom:12px;}
+.rng-top{position:absolute;left:8px;right:8px;top:8px;display:flex;align-items:center;gap:8px;z-index:2;}
+.rng-seg{display:flex;background:rgba(15,23,42,.88);border:1px solid #334155;border-radius:5px;overflow:hidden;}
+.rng-seg button{padding:3px 9px;font-size:10.5px;color:#94a3b8;background:transparent;border:0;border-right:1px solid #334155;cursor:pointer;}
+.rng-seg button:last-child{border-right:0;}
+.rng-seg button.on{color:#0f172a;background:#7dd3fc;font-weight:600;}
+.rng-chip{margin-left:auto;font-size:10px;color:#cbd5e1;background:rgba(8,11,16,.72);padding:3px 7px;border-radius:3px;font-family:Consolas,Monaco,monospace;}
+.rng-stage svg{display:block;width:100%;height:auto;}
+.rng-legend{display:flex;flex-wrap:wrap;gap:4px 12px;padding:7px 10px;border-top:1px solid #1e293b;font-size:10px;color:#94a3b8;background:#0c111a;}
+.rng-legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px;}
+/* 配置行 */
+.row-toolbar{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap;}
+.row-toolbar .sum{margin-left:auto;font-size:12px;color:var(--text-2);}
+.row-toolbar .sum b{color:var(--text);}
+.row-card{border:1px solid var(--border);border-radius:var(--radius-lg);margin-bottom:10px;overflow:hidden;}
+.row-head{display:flex;align-items:center;gap:10px;padding:9px 14px;background:#fafbfc;border-bottom:1px solid var(--border);flex-wrap:wrap;}
+.row-head .idx{font-size:13px;font-weight:600;}
+.row-head .rid{font-family:Consolas,Monaco,monospace;font-size:11px;color:var(--text-3);}
+.row-head .right{margin-left:auto;display:flex;align-items:center;gap:10px;}
+.n-box{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-2);}
+.n-box input{width:52px;height:28px;text-align:center;border:1px solid var(--border-strong);border-radius:4px;background:#f1f5f9;color:var(--text-3);font-size:12px;}
+.row-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:14px;}
+.rf{min-width:0;}
+.rf.span2{grid-column:span 2;}
+.rf-k{font-size:12px;color:var(--text-2);margin-bottom:6px;display:flex;align-items:center;gap:5px;}
+.rf-k .en{font-family:Consolas,Monaco,monospace;font-size:10.5px;color:var(--text-3);}
+.rf-v{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.res-sync{font-size:11.5px;color:var(--text-2);}
+.res-sync b{color:var(--text);font-variant-numeric:tabular-nums;}
+.int-line{display:flex;align-items:center;gap:9px;width:100%;flex-wrap:wrap;}
+.int-line input[type=range]{flex:1;min-width:110px;accent-color:var(--primary);}
+.int-line input[type=number]{width:54px;height:28px;text-align:center;border:1px solid var(--border-strong);border-radius:4px;outline:none;font-size:12px;color:var(--text);}
+.int-lab{font-size:12px;font-weight:600;color:var(--primary);min-width:92px;}
+.cap-entry{display:flex;align-items:center;gap:9px;flex-wrap:wrap;}
+.cap-entry .stat{font-size:11.5px;color:var(--text-2);}
+.cap-entry .stat b{color:var(--text);}
+/* captions 弹窗 */
+.cap-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+.cap-row{border:1px solid var(--border);border-radius:var(--radius);padding:9px 10px;display:flex;gap:10px;}
+.cap-cam{flex-shrink:0;width:76px;text-align:center;}
+.cap-cam svg{display:block;width:76px;height:44px;}
+.cap-cam .cn{font-size:11px;color:var(--text-2);margin-top:2px;}
+.cap-cam .id{font-size:10.5px;color:var(--text-3);}
+.cap-body{flex:1;min-width:0;}
+.cap-key{font-family:Consolas,Monaco,monospace;font-size:11px;color:#0369a1;word-break:break-all;}
+.cap-ta{width:100%;min-height:56px;border:1px solid var(--border);border-radius:4px;padding:6px 8px;font-size:11.5px;line-height:1.6;color:var(--text);resize:vertical;outline:none;font-family:inherit;margin-top:4px;}
+.cap-ta:focus{border-color:var(--primary);}
+.cap-ta.empty{border-color:#fca5a5;background:#fef2f2;}
+/* 提交条 */
+.submit-bar{display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius-lg);margin-top:14px;flex-wrap:wrap;}
+.submit-sum{font-size:12px;color:var(--text-2);flex:1;min-width:240px;}
+.submit-sum b{color:var(--text);}
+.param-prev{margin-top:10px;padding:10px 12px;background:#f8fafc;border:1px solid var(--border);border-radius:var(--radius);font-family:Consolas,Monaco,monospace;font-size:11.5px;line-height:1.8;color:#334155;white-space:pre-wrap;word-break:break-all;}
+.param-prev b{color:#0369a1;font-family:inherit;font-weight:600;}
+.req-block{border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;margin-bottom:9px;background:#fff;}
+.req-block .rh{font-size:11.5px;color:var(--text-2);margin-bottom:6px;font-family:inherit;}
+.req-block .rh b{color:var(--text);}
+/* 弹窗 */
+.dlg-mask{position:fixed;inset:0;background:rgba(15,23,42,.35);z-index:100;display:none;}
+.dlg{position:fixed;left:50%;top:8%;transform:translateX(-50%);width:640px;max-width:94vw;background:var(--card);border-radius:var(--radius-lg);z-index:101;display:none;box-shadow:0 20px 60px rgba(15,23,42,.18);}
+.dlg.wide{width:860px;}
+.dlg.show,.dlg-mask.show{display:block;}
+.dlg-head{padding:14px 18px;border-bottom:1px solid var(--border);font-weight:600;display:flex;justify-content:space-between;align-items:center;}
+.dlg-body{padding:16px 18px;max-height:70vh;overflow:auto;}
+.dlg-foot{padding:12px 18px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px;align-items:center;}
+.dlg-foot .foot-note{margin-right:auto;font-size:11.5px;color:var(--text-3);}
+.seed-pick{display:grid;grid-template-columns:180px minmax(0,1fr);gap:14px;min-height:300px;}
+.pick-tree{border-right:1px solid var(--border);padding-right:12px;font-size:12px;}
+.pick-tree .gt{color:var(--text-3);font-size:11px;margin:6px 0;}
+.pick-tree .gi{padding:5px 8px;border-radius:4px;cursor:pointer;color:var(--text-2);}
+.pick-tree .gi:hover{background:#f8fafc;}
+.pick-tree .gi.on{background:var(--primary-light);color:#0086c2;}
+.pick-list{overflow:auto;max-height:360px;}
+.pick-row{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--border);border-radius:var(--radius);margin-bottom:8px;cursor:pointer;}
+.pick-row:hover{border-color:var(--primary);}
+.pick-row.on{border-color:var(--primary);background:var(--primary-light);}
+.pick-row .radio{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--border-strong);flex-shrink:0;position:relative;}
+.pick-row.on .radio{border-color:var(--primary);}
+.pick-row.on .radio:after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--primary);}
+.pick-row .pn{flex:1;min-width:0;}
+.pick-row .pn b{display:block;font-size:12.5px;font-weight:600;}
+.pick-row .pn span{font-size:11px;color:var(--text-3);font-family:Consolas,Monaco,monospace;}
+.pick-row .pn .src{font-size:10.5px;color:var(--text-2);font-family:inherit;display:block;margin-top:2px;}
+.pick-row .pm{font-size:11.5px;color:var(--text-2);text-align:right;white-space:nowrap;}
+.toast{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);background:#1f2937;color:#fff;padding:10px 18px;border-radius:6px;font-size:12.5px;z-index:200;opacity:0;pointer-events:none;transition:opacity .25s;}
+.toast.show{opacity:1;}
+.field-tb{width:100%;border-collapse:collapse;font-size:12px;}
+.field-tb th{background:#fafbfc;}
+.field-tb td{vertical-align:top;}
+.field-tb code{font-family:Consolas,Monaco,monospace;font-size:11.5px;color:#0369a1;white-space:nowrap;}
+.tip-line{font-size:11.5px;color:var(--text-2);background:#f8fafc;border:1px solid var(--border);border-radius:var(--radius);padding:8px 10px;margin-top:10px;}
+</style>
+</head>
+<body>
+<div class="layout">
+  <div class="main">
+    <div class="crumb"><span class="crumb-link" onclick="backToGen()">数据生成</span> <span> / </span> <span class="crumb-link" onclick="backToGen()">任务管理</span> <span> / </span> <b>新建泛化任务</b></div>
+    <div class="page-head">
+      <div>
+        <h1 class="page-title">创建泛化任务 <span class="sub">任务类型 · 泛化</span></h1>
+        <p class="page-desc" id="genPageDesc">选定 1 个种子片段，按行配置输出与外观参数；每行配置发起一次请求，产出 1 个新片段。</p>
+      </div>
+      <div class="head-actions">
+        <button class="btn" id="genBack" style="display:none;" onclick="backToGen()">返回数据生成</button>
+        <button class="btn" onclick="showFields()">接口字段说明</button>
+        <button class="btn btn-primary" onclick="submitCreate()">提交创建任务</button>
+      </div>
+    </div>
+
+    <div class="tip-line" id="genSource" style="display:none;margin:0 0 14px;">来源：数据生成 · 新建泛化任务</div>
+
+    <!-- 1. 任务信息 -->
+    <div class="card card-pad section">
+      <div class="section-title">任务信息</div>
+      <div class="form-grid">
+        <div class="form-item"><span class="form-label">任务名称 <span class="req">*</span></span><input class="input" id="taskName" value="城市道路-雨天-泛化-01"></div>
+        <div class="form-item"><span class="form-label">所属项目 <span class="req">*</span></span><select class="select" id="genProject"><option>城市道路数据项目（当前项目）</option><option>高速场景数据项目</option><option>长尾与极端场景项目</option></select></div>
+        <div class="form-item"><span class="form-label">任务类型 <span class="req">*</span>
+          <i class="qa">?<span class="qa-tip">任务类型只分泛化与生成两类：泛化只需种子数据与环境参数，不需要场景资源；生成需要先配置一个场景资源。本页用于创建泛化任务。</span></i>
+        </span><input class="input" value="泛化" disabled></div>
+        <div class="form-item"><span class="form-label">目标数据集 <span class="req">*</span></span><select class="select" id="genDataset"><option>DS-0047 城市道路-雨天-合成集</option><option>DS-0051 长尾天气-泛化集</option><option>新建数据集</option></select></div>
+        <div class="form-item"><span class="form-label">优先级</span><select class="select" id="genPriority"><option>中</option><option>高</option><option>低</option></select></div>
+        <div class="form-item"><span class="form-label">任务描述</span><input class="input" id="genDesc" placeholder="选填，用于说明本批数据的用途"></div>
+      </div>
+    </div>
+
+    <!-- 2. 种子数据 -->
+    <div class="card card-pad section">
+      <div class="section-title">种子数据
+        <span class="sub" id="seedSub">来自数据集管理 / 种子数据 · 只能选择 1 个片段</span>
+        <i class="qa">?<span class="qa-tip">只列出符合泛化数据输入要求的种子片段。片段形态分 <b>scene</b>（原始几何）与 <b>control</b>（控制视频）；control 是 scene 生成合成数据链路上的中间产物，保存下来后也登记为种子数据，可直接作为下次泛化的输入。选中后片段属性同步带出，本页只读。</span></i>
+        <div class="right"><button class="btn btn-sm" id="seedPickBtn" onclick="openSeedPick()">选择种子片段</button></div>
+      </div>
+      <div class="seed-card">
+        <div class="seed-main">
+          <div class="seed-name" id="seedName">—</div>
+          <div class="seed-id" id="seedId">—</div>
+          <div class="tags" style="margin-top:8px;" id="seedTags"></div>
+          <div class="seed-kv" id="seedKv"></div>
+        </div>
+        <div class="seed-side">
+          <button class="btn-text" onclick="showSeedJson()">查看种子装配字段</button>
+          <div class="readonly-note" id="seedReadonlyNote">种子数据只读。时长、几何与控制信号由所选片段带出，不在本页修改。</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. 种子数据预览 -->
+    <div class="card card-pad section">
+      <div class="section-title"><span id="prevTitleText">种子数据预览</span>
+        <span class="sub" id="prevSubText">只读渲染 · 随片段形态切换</span>
+        <div class="right"><span class="badge badge-info" id="entryBadge">entry = scene</span></div>
+      </div>
+
+      <div id="prevScene">
+        <div class="cv-side scene-list">
+          <div class="cv-tabs">
+            <button class="cv-tab on" data-p="p-act" onclick="cvTab('p-act')">目标轨迹</button>
+            <button class="cv-tab" data-p="p-sens" onclick="cvTab('p-sens')">传感器</button>
+            <button class="cv-tab" data-p="p-map" onclick="cvTab('p-map')">地图元素</button>
+            <button class="cv-tab" data-p="p-chk" onclick="cvTab('p-chk')">数据体检</button>
+          </div>
+          <div class="cv-pane on" id="p-act">
+            <table class="mini-tb"><thead><tr><th>目标</th><th>类型</th><th>运动</th><th>尺寸 L/W/H</th></tr></thead><tbody id="actBody"></tbody></table>
+            <div class="form-hint">samples 仅保存有效观测帧，frame 与 ego_poses 帧号对齐。</div>
+          </div>
+          <div class="cv-pane" id="p-sens">
+            <div class="section-title" style="font-size:12.5px;margin-bottom:6px;">6 路固定相机键 <span class="sub">模型身份 ID</span></div>
+            <table class="mini-tb"><thead><tr><th>相机键</th><th>视角</th><th>ID</th><th>内参 / 外参</th></tr></thead><tbody id="sensBody"></tbody></table>
+            <div class="form-hint" style="margin-top:8px;">camera_type=pinhole；intrinsics[6]；camera_to_vehicle[4,4]；lidar_to_vehicle[4,4]。</div>
+          </div>
+          <div class="cv-pane" id="p-map">
+            <table class="mini-tb"><thead><tr><th>元素</th><th>条数</th><th>取值</th></tr></thead><tbody id="mapBody"></tbody></table>
+            <div class="form-hint">可选元素未配置时整段省略，不传空数组。</div>
+          </div>
+          <div class="cv-pane" id="p-chk">
+            <div id="chkBody"></div>
+            <div class="form-hint">提交前由系统复核；不通过时定位到对应字段，任务不可提交。</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="prevControl" style="display:none;">
+        <div class="cv-grid">
+          <div>
+            <div class="wsm-grid" id="wsmGrid"></div>
+            <div class="frame-bar">
+              <span>控制视频 · WSM 4.0.1 · H.264 · 30 Hz</span>
+              <span class="fnum" id="ctlFrameTxt">帧 0 / 594</span>
+              <span>· 六路逐帧同步</span>
+            </div>
+          </div>
+          <div class="cv-side">
+            <div class="cv-tabs">
+              <button class="cv-tab on" data-p="p-rng" onclick="cvTab('p-rng')">RangeMap</button>
+              <button class="cv-tab" data-p="p-ctl" onclick="cvTab('p-ctl')">控制视频</button>
+              <button class="cv-tab" data-p="p-cchk" onclick="cvTab('p-cchk')">数据体检</button>
+            </div>
+            <div class="cv-pane on" id="p-rng">
+              <div class="rng-stage">
+                <div class="rng-top">
+                  <div class="rng-seg" id="rngSeg">
+                    <button class="on" data-c="d" onclick="rngChan('d')">距离</button>
+                    <button data-c="i" onclick="rngChan('i')">强度</button>
+                    <button data-c="v" onclick="rngChan('v')">有效位</button>
+                  </div>
+                  <span class="rng-chip" id="rngChip">BEV · 帧 000 · S = 198</span>
+                </div>
+                <svg id="rngSvg" viewBox="0 0 720 620" preserveAspectRatio="xMidYMid meet"></svg>
+                <div class="rng-legend">
+                  <span><i id="rngLgL" style="background:#6fa8d6"></i>车道线 / 转弯弧</span>
+                  <span><i id="rngLgB" style="background:#e0952f"></i>3D 框</span>
+                  <span><i id="rngLgG" style="background:#3f9c52"></i>目标物回波</span>
+                  <span><i id="rngLgR" style="background:#cf3b34"></i>边界 / 停止线</span>
+                  <span>▼ 自车</span>
+                </div>
+              </div>
+              <div id="rngBody"></div>
+              <div class="form-hint">hdmap_rangemap 按帧 0 / 3 / 6… 对齐播放头，S = 输出帧数 / 3。</div>
+            </div>
+            <div class="cv-pane" id="p-ctl">
+              <table class="mini-tb"><thead><tr><th>相机键</th><th>视角</th><th>ID</th><th>编码</th></tr></thead><tbody id="ctlBody"></tbody></table>
+              <div class="form-hint">controls.wsm 六路 mp4，每路 [F,H,W,3]，F 不少于输出帧数。</div>
+            </div>
+            <div class="cv-pane" id="p-cchk">
+              <div id="cchkBody"></div>
+              <div class="form-hint">提交前由系统复核；不通过时定位到对应字段，任务不可提交。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. 泛化配置（多行） -->
+    <div class="card card-pad section">
+      <div class="section-title">泛化配置
+        <span class="sub">一行配置 = 一次请求 = 1 个新片段</span>
+        <i class="qa">?<span class="qa-tip">同一个任务只使用选定的 <b>1 个种子片段</b>。每行可配不同的分辨率、时段、天气与强度、地域、场景描述和点云开关；时段与天气每行只能单选其一。需要多种参数组合时新增配置行，系统按行拆成多次请求。</span></i>
+      </div>
+      <div class="row-toolbar">
+        <button class="btn btn-sm" onclick="addRow()">+ 添加配置行</button>
+        <span class="sum" id="rowSum"></span>
+      </div>
+      <div id="rowList"></div>
+      <div class="tip-line" id="rowNote"></div>
+    </div>
+
+    <!-- 5. 提交 -->
+    <div class="submit-bar">
+      <div class="submit-sum" id="submitSum"></div>
+      <button class="btn" onclick="showReqJson()">查看逐行入参</button>
+      <button class="btn btn-primary" onclick="submitCreate()">提交创建任务</button>
+    </div>
+  </div>
+</div>
+
+<div class="dlg-mask" id="dlgMask" onclick="dlgClose()"></div>
+
+<!-- 选择种子片段弹窗 -->
+<div class="dlg wide" id="dlgSeed">
+  <div class="dlg-head"><span>从种子数据选择 1 个片段</span><button class="btn-text gray" onclick="dlgClose()">关闭</button></div>
+  <div class="dlg-body">
+    <div class="seed-pick">
+      <div class="pick-tree">
+        <div class="gt">数据分类体系</div>
+        <div class="gi on" onclick="pickTree(this,'all')">全部片段</div>
+        <div class="gt">片段形态</div>
+        <div class="gi" onclick="pickTree(this,'scene')">scene · 原始几何</div>
+        <div class="gi" onclick="pickTree(this,'control')">control · 控制视频</div>
+        <div class="gt">种子数据集</div>
+        <div class="gi" onclick="pickTree(this,'城市道路-雨天')">城市道路-雨天</div>
+        <div class="gi" onclick="pickTree(this,'夜间长尾集')">夜间长尾集</div>
+        <div class="gi" onclick="pickTree(this,'高速场景')">高速场景</div>
+        <div class="gi" onclick="pickTree(this,'复杂路口-机非混行')">复杂路口-机非混行</div>
+      </div>
+      <div>
+        <div style="display:flex;gap:8px;margin-bottom:10px;">
+          <input class="input" style="flex:1;" placeholder="搜索片段名称 / ID">
+          <select class="select" id="kindFilter" onchange="renderPick()"><option value="all">全部形态</option><option value="scene">scene</option><option value="control">control</option></select>
+        </div>
+        <div class="pick-list" id="pickList"></div>
+      </div>
+    </div>
+  </div>
+  <div class="dlg-foot">
+    <span class="foot-note">只列出符合泛化输入要求的片段；一次只能选 1 个。control 为 scene 生成链路的中间产物，已沉淀为种子数据。</span>
+    <button class="btn" onclick="dlgClose()">取消</button><button class="btn btn-primary" onclick="confirmSeed()">确定</button>
+  </div>
+</div>
+
+<!-- 场景描述编辑弹窗 -->
+<div class="dlg wide" id="dlgCap">
+  <div class="dlg-head"><span id="capHead">编辑场景描述</span><button class="btn-text gray" onclick="dlgClose()">关闭</button></div>
+  <div class="dlg-body">
+    <div class="tip-line" style="margin-top:0;margin-bottom:12px;">按 6 个固定相机键各写一段英文，只写该视角可见内容。时段、天气、强度、地域由配置字段传入，不写进正文；相机朝向与视场角由后端按相机键补上。可整段或按 [0.0s-1.0s] 分段。</div>
+    <div class="cap-grid" id="capGrid"></div>
+  </div>
+  <div class="dlg-foot"><span class="foot-note" id="capStat">6 / 6 路已填写</span><button class="btn" onclick="dlgClose()">取消</button><button class="btn btn-primary" onclick="saveCap()">保存该行描述</button></div>
+</div>
+
+<!-- 字段说明弹窗 -->
+<div class="dlg wide" id="dlgFields">
+  <div class="dlg-head"><span>接口字段说明</span><button class="btn-text gray" onclick="dlgClose()">关闭</button></div>
+  <div class="dlg-body">
+    <table class="field-tb">
+      <thead><tr><th>字段</th><th>类型 / 取值</th><th>必填</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td><code>entry</code></td><td>scene / control</td><td>必填</td><td>按种子片段形态自动带出</td></tr>
+        <tr><td><code>duration_s</code></td><td>float，秒</td><td>必填</td><td>由片段帧数按 30 Hz 带出，本页不填</td></tr>
+        <tr><td><code>resolution</code></td><td>480 / 720 / 1080</td><td>必填</td><td>832×480 / 1280×720 / 1920×1080</td></tr>
+        <tr><td><code>request_id</code></td><td>string</td><td>必填</td><td>每行一个，系统生成，可回溯源数据</td></tr>
+        <tr><td><code>appearance.time_of_day</code></td><td>morning / noon / evening / night</td><td>必填</td><td>早晨 / 中午 / 傍晚 / 夜晚，单选</td></tr>
+        <tr><td><code>appearance.weather</code></td><td>clear / rain / snow / fog</td><td>必填</td><td>晴天 / 雨天 / 雪天 / 雾天，单选</td></tr>
+        <tr><td><code>appearance.intensity</code></td><td>0~1，含两端</td><td>必填</td><td>作用于所选天气的强度，晴天也传</td></tr>
+        <tr><td><code>appearance.geographic_setting</code></td><td>China / USA / Europe</td><td>必填</td><td>中国 / 美国 / 欧洲，单选</td></tr>
+        <tr><td><code>appearance.captions</code></td><td>6 固定相机键各一段英文</td><td>必填</td><td>只写视角可见内容；四要素不写正文</td></tr>
+      </tbody>
+    </table>
+    <div class="section-title" style="margin-top:16px;font-size:13px;">种子装配字段（按形态二选一，由片段带出）</div>
+    <table class="field-tb">
+      <thead><tr><th>形态</th><th>字段</th><th>维度 / 说明</th></tr></thead>
+      <tbody>
+        <tr><td>scene</td><td><code>scene.ego_poses</code> / <code>cameras</code> / <code>lidar_to_vehicle</code> / <code>tracks</code> / <code>map.*</code></td><td>[T,4,4] / 6 固定键 / [4,4] / object[] / 8 类地图元素</td></tr>
+        <tr><td>control</td><td><code>controls.wsm</code></td><td>6 路 mp4，[F,H,W,3]，H.264、30 Hz、WSM 4.0.1</td></tr>
+        <tr><td>control</td><td><code>controls.hdmap_rangemap</code></td><td>[3,S,128,1800]，距离 / 强度 / 有效位，S = 输出帧数 / 3</td></tr>
+      </tbody>
+    </table>
+    <div class="tip-line">是否生成点云、生成片段数量是任务侧配置，用于产物回收与任务编排，不下发模型入参。</div>
+  </div>
+  <div class="dlg-foot"><button class="btn" onclick="dlgClose()">关闭</button></div>
+</div>
+
+<!-- 逐行入参预览弹窗 -->
+<div class="dlg wide" id="dlgReq">
+  <div class="dlg-head"><span>逐行入参装配预览</span><button class="btn-text gray" onclick="dlgClose()">关闭</button></div>
+  <div class="dlg-body" id="reqBody"></div>
+  <div class="dlg-foot"><button class="btn" onclick="dlgClose()">关闭</button></div>
+</div>
+
+<!-- 种子装配字段弹窗 -->
+<div class="dlg" id="dlgSeedJson">
+  <div class="dlg-head"><span id="seedJsonHead">种子装配字段</span><button class="btn-text gray" onclick="dlgClose()">关闭</button></div>
+  <div class="dlg-body"><div class="param-prev" id="seedJson" style="margin-top:0;"></div></div>
+  <div class="dlg-foot"><button class="btn" onclick="dlgClose()">关闭</button></div>
+</div>
+
+<!-- 提交确认弹窗 -->
+<div class="dlg wide" id="dlgSubmit">
+  <div class="dlg-head"><span>确认创建泛化任务</span><button class="btn-text gray" onclick="dlgClose()">关闭</button></div>
+  <div class="dlg-body" id="submitBody"></div>
+  <div class="dlg-foot"><button class="btn" onclick="dlgClose()">返回修改</button><button class="btn btn-primary" onclick="doSubmit()">确认创建</button></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---- 数据 ---- */
+var SEED_LIST = [
+  {n:'seed_20260812_cityrain_0047', id:'SD-20260812-0047', kind:'scene', frames:540, dur:18.0, ds:'城市道路-雨天', tracks:4, tags:'雨天 · 城市主干道'},
+  {n:'seed_20260811_night_int_0112', id:'SD-20260811-0112', kind:'scene', frames:360, dur:12.0, ds:'夜间长尾集', tracks:6, tags:'夜间 · 复杂路口'},
+  {n:'seed_20260810_hw_merge_0033', id:'SD-20260810-0033', kind:'scene', frames:720, dur:24.0, ds:'高速场景', tracks:3, tags:'匝道合流'},
+  {n:'seed_20260808_city_day_0074', id:'SD-20260808-0074', kind:'scene', frames:600, dur:20.0, ds:'城市道路-晴天', tracks:5, tags:'晴天 · 主干道'},
+  {n:'ctrl_20260812_cityrain_0047', id:'CT-20260812-0047', kind:'control', from:'SD-20260812-0047', frames:594, dur:19.8, ds:'城市道路-雨天', wsm:6, rng:198, tags:'雨天 · 城市主干道'},
+  {n:'ctrl_20260811_night_int_0112', id:'CT-20260811-0112', kind:'control', from:'SD-20260811-0112', frames:396, dur:13.2, ds:'夜间长尾集', wsm:6, rng:132, tags:'夜间 · 复杂路口'},
+  {n:'ctrl_20260810_hw_merge_0033', id:'CT-20260810-0033', kind:'control', from:'SD-20260810-0033', frames:792, dur:26.4, ds:'高速场景', wsm:6, rng:264, tags:'匝道合流'}
+];
+var CAMS = [
+  {k:'camera_front_wide_120fov', cn:'正前', id:0, fov:120, ang:0},
+  {k:'camera_cross_left_120fov', cn:'左前', id:5, fov:120, ang:-60},
+  {k:'camera_cross_right_120fov', cn:'右前', id:1, fov:120, ang:60},
+  {k:'camera_rear_left_70fov', cn:'左后', id:4, fov:70, ang:-125},
+  {k:'camera_rear_tele_30fov', cn:'正后', id:3, fov:30, ang:180},
+  {k:'camera_rear_right_70fov', cn:'右后', id:2, fov:70, ang:125}
+];
+var CAP_DEFAULT = {
+  'camera_front_wide_120fov':'[0.0s-1.0s]: The ego vehicle drives straight along a wide tree-lined road. Streetlights are evenly spaced.\n\n[1.0s-2.0s]: The road bends slightly and a few distant vehicles appear in the far lane.',
+  'camera_cross_left_120fov':'[0.0s-1.0s]: Looking across the left side, a grassy median with young trees runs beside the road. A silver sedan travels the same direction in the adjacent lane.',
+  'camera_cross_right_120fov':'[0.0s-1.0s]: A green bicycle is parked by the sidewalk next to a utility pole. Dense shrubs and an embankment rise beside a road that curves gently left.',
+  'camera_rear_left_70fov':'[0.0s-1.0s]: Weeping willows overhang a grassy median. A dark car is far away in the parallel lane. The side mirror is partly visible at the upper left.',
+  'camera_rear_tele_30fov':'[0.0s-1.0s]: A telephoto view down a multi-lane road. A low stone wall and parked bicycles line the left sidewalk, with a modern building behind the trees.',
+  'camera_rear_right_70fov':'[0.0s-1.0s]: The right-rear view passes a sidewalk with trees, a utility pole, a low stone wall, and a modern building in the distance.'
+};
+var RES_WH = {'480':'832 × 480','720':'1280 × 720','1080':'1920 × 1080'};
+var TOD_CN = {morning:'早晨',noon:'中午',evening:'傍晚',night:'夜晚'};
+var WEA_CN = {clear:'晴天',rain:'雨天',snow:'雪天',fog:'雾天'};
+var GEO_CN = {'China':'中国','USA':'美国','Europe':'欧洲'};
+var TRACKS = [
+  {id:'V1', type:'Car', moving:true,  lwh:'4.6 / 1.8 / 1.5', color:'#f8fafc', kfs:[{f:0,x:250,y:232},{f:540,x:640,y:230}]},
+  {id:'T1', type:'Truck', moving:true, lwh:'9.2 / 2.5 / 3.4', color:'#cbd5e1', kfs:[{f:0,x:760,y:300},{f:540,x:420,y:300}]},
+  {id:'P1', type:'Pedestrian', moving:true, lwh:'0.6 / 0.6 / 1.7', color:'#fbbf24', kfs:[{f:180,x:520,y:330},{f:300,x:520,y:270}]},
+  {id:'C1', type:'Cyclist', moving:true, lwh:'1.8 / 0.7 / 1.6', color:'#a78bfa', kfs:[{f:0,x:150,y:250},{f:540,x:470,y:250}]}
+];
+
+var SEED = null, PICK_SEL = 0, PICKED = SEED_LIST[0], PICK_TREE = 'all';
+var SEED_LOCKED = false;
+var ROWS = [], NEXT_ID = 1, NEXT_REQ = 1, CAP_ROW = null;
+
+/* ---- 通用 ---- */
+function tip(msg){ var t=document.getElementById('toast'); t.textContent=msg; t.className='toast show'; clearTimeout(t._tm); t._tm=setTimeout(function(){t.className='toast';},2600); }
+function dlgClose(){ var ids=['dlgSeed','dlgCap','dlgFields','dlgReq','dlgSeedJson','dlgSubmit']; for(var i=0;i<ids.length;i++){document.getElementById(ids[i]).classList.remove('show');} document.getElementById('dlgMask').classList.remove('show'); }
+function dlgOpen(id){ dlgClose(); document.getElementById(id).classList.add('show'); document.getElementById('dlgMask').classList.add('show'); }
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function clone(o){ var r={}; for(var k in o){ if(o.hasOwnProperty(k)) r[k]=o[k]; } return r; }
+function findRow(id){ for(var i=0;i<ROWS.length;i++){ if(ROWS[i].id===id) return ROWS[i]; } return null; }
+function segSet(cid,attr,val){ var bs=document.querySelectorAll('#'+cid+' button'); for(var i=0;i<bs.length;i++){ bs[i].classList.toggle('on',bs[i].getAttribute('data-'+attr)===String(val)); } }
+
+/* ---- 种子选择 ---- */
+function openSeedPick(){ if(SEED_LOCKED){ tip('种子在新建任务中已选定，如需更换请返回新建任务'); return; } renderPick(); dlgOpen('dlgSeed'); }
+function pickTree(el,v){ PICK_TREE=v; var all=document.querySelectorAll('.pick-tree .gi'); for(var i=0;i<all.length;i++){all[i].classList.remove('on');} el.classList.add('on'); renderPick(); }
+function pickFilter(kind){ var f=document.getElementById('kindFilter').value; var ds=(PICK_TREE==='all')?'all':PICK_TREE; if(kind!=='all'&&kind!==ds&&ds!=='all') return false; if(f!=='all'&&f!==kind) return false; return true; }
+function pickGroup(d){ if(PICK_TREE==='all') return true; if(PICK_TREE==='scene'||PICK_TREE==='control') return d.kind===PICK_TREE; return d.ds===PICK_TREE; }
+function renderPick(){
+  var f=document.getElementById('kindFilter').value;
+  var h='', cnt=0;
+  for(var i=0;i<SEED_LIST.length;i++){
+    var d=SEED_LIST[i];
+    if(!pickGroup(d)) continue;
+    if(f!=='all'&&f!==d.kind) continue;
+    cnt++;
+    var src=d.kind==='control'?'<span class="src">源自 scene 片段 '+d.from+' · 生成链路中间产物</span>':'';
+    h+='<div class="pick-row'+(i===PICK_SEL?' on':'')+'" onclick="pickSeed('+i+')">'
+      +'<span class="radio"></span>'
+      +'<div class="pn"><b>'+d.n+'</b><span>'+d.id+'</span>'+src+'</div>'
+      +'<div class="pm"><span class="badge '+(d.kind==='scene'?'badge-info':'badge-warn')+'">'+d.kind+'</span><br>'+d.frames+' 帧 · '+d.dur.toFixed(1)+' s<br><span style="color:var(--text-3);">'+d.ds+'</span></div>'
+      +'</div>';
+  }
+  if(!cnt) h='<div class="form-hint" style="padding:16px;text-align:center;">当前筛选条件下没有符合要求的片段</div>';
+  document.getElementById('pickList').innerHTML=h;
+}
+function pickSeed(i){ PICK_SEL=i; PICKED=SEED_LIST[i]; renderPick(); }
+function confirmSeed(){
+  SEED=clone(PICKED); SEED.dsFull='种子数据集 / '+PICKED.ds;
+  renderSeed(); renderPreview(); renderSum();
+  dlgClose(); tip('已选择种子片段 '+SEED.id+'（'+SEED.kind+'），属性已同步带出');
+}
+
+/* ---- 种子属性带出 ---- */
+function renderSeed(){
+  document.getElementById('seedName').textContent=SEED.n;
+  document.getElementById('seedId').textContent=SEED.id+(SEED_LOCKED?' · 由新建任务选定，本页只读':' · 符合泛化输入要求');
+  var kindTag=SEED.kind==='scene'
+    ? '<span class="badge badge-info">scene · 原始几何</span>'
+    : '<span class="badge badge-warn">control · 控制视频</span>';
+  var srcTag=SEED.kind==='control'
+    ? '<span class="tag">源自 '+SEED.from+'</span><span class="tag">scene 生成链路中间产物</span>'
+    : '<span class="tag">含道路信息 / 自车 pose / 目标物属性位姿</span>';
+  document.getElementById('seedTags').innerHTML=kindTag
+    +'<span class="tag c">'+SEED.dsFull+'</span>'+srcTag
+    +'<span class="tag">'+SEED.tags+'</span><span class="badge badge-success">预检可用</span>';
+  var kv;
+  if(SEED.kind==='scene'){
+    kv=[['几何序列帧数',SEED.frames+' <small>帧 @ 30 Hz</small>'],
+        ['时长 duration_s',SEED.dur.toFixed(1)+' <small>秒 · 由片段带出</small>'],
+        ['自车位姿 ego_poses',(SEED.frames+1)+' <small>项 [T,4,4]</small>'],
+        ['目标轨迹 tracks',SEED.tracks+' <small>条</small>']];
+  }else{
+    kv=[['控制视频帧数',SEED.frames+' <small>帧 @ 30 Hz</small>'],
+        ['时长 duration_s',SEED.dur.toFixed(1)+' <small>秒 · 由片段带出</small>'],
+        ['WSM 控制视频',SEED.wsm+' <small>路 mp4</small>'],
+        ['RangeMap S',SEED.rng+' <small>帧 · [3,S,128,1800]</small>']];
+  }
+  var h=''; for(var i=0;i<kv.length;i++){ h+='<div class="kv"><div class="k">'+kv[i][0]+'</div><div class="v">'+kv[i][1]+'</div></div>'; }
+  document.getElementById('seedKv').innerHTML=h;
+  document.getElementById('entryBadge').textContent='entry = '+SEED.kind;
+}
+
+/* ---- 预览切换 ---- */
+function renderPreview(){
+  var isCtl=SEED.kind==='control';
+  document.getElementById('prevScene').style.display=isCtl?'none':'';
+  document.getElementById('prevControl').style.display=isCtl?'':'none';
+  var tt=document.getElementById('prevTitleText'), st=document.getElementById('prevSubText');
+  if(tt) tt.textContent=isCtl?'种子数据预览':'种子数据结构化清单';
+  if(st) st.textContent=isCtl?'只读渲染 · 随片段形态切换':'只读 · 按字段分组';
+  if(isCtl){ renderControl(); } else { renderSide(); }
+}
+/* ---- RangeMap BEV 渲染（hdmap_rangemap 三通道） ---- */
+var RNG_CHAN = 'd';
+var RNG_THEME = {
+  d:{lane:'#6fa8d6',box:'#e0952f',grn:'#3f9c52',red:'#cf3b34',ego:'#ef4444',lab:'距离'},
+  i:{lane:'#7fd6c2',box:'#f2b84b',grn:'#93e06c',red:'#e0704c',ego:'#fbbf24',lab:'强度'},
+  v:{lane:'#98a6b8',box:'#c6ced9',grn:'#7e8c9e',red:'#697487',ego:'#cbd5e1',lab:'有效位'}
+};
+function renderRngMap(){
+  var t = RNG_THEME[RNG_CHAN], h = '';
+  h += '<rect width="720" height="620" fill="#080b10"/>';
+  var gop = RNG_CHAN === 'v' ? '0.15' : '0.05';
+  for(var gx=20;gx<720;gx+=40){ h += '<line x1="'+gx+'" y1="0" x2="'+gx+'" y2="620" stroke="'+t.lane+'" stroke-width="0.5" opacity="'+gop+'"/>'; }
+  for(var gy=20;gy<620;gy+=40){ h += '<line x1="0" y1="'+gy+'" x2="720" y2="'+gy+'" stroke="'+t.lane+'" stroke-width="0.5" opacity="'+gop+'"/>'; }
+  var LV = [[250,0,60],[285,0,205],[320,0,205],[355,0,205],[390,0,205],[425,0,205],[460,0,120],
+            [250,440,620],[285,415,620],[320,415,620],[355,415,620],[390,415,620],[425,415,620],[460,440,620],[490,430,620]];
+  for(var i=0;i<LV.length;i++){ var v=LV[i];
+    h += '<line x1="'+v[0]+'" y1="'+v[1]+'" x2="'+v[0]+'" y2="'+v[2]+'" stroke="'+t.lane+'" stroke-width="2.2" opacity="0.9"/>'; }
+  var LH = [[0,235,215],[0,265,215],[0,295,215],[0,335,215],[0,365,215],[0,395,215],
+            [505,235,720],[505,265,720],[505,295,720],[505,335,720],[505,365,720],[505,395,720]];
+  for(var j=0;j<LH.length;j++){ var q=LH[j];
+    h += '<line x1="'+q[0]+'" y1="'+q[1]+'" x2="'+q[2]+'" y2="'+q[1]+'" stroke="'+t.lane+'" stroke-width="2.2" opacity="0.9"/>'; }
+  var ARC = ['M320,205 C320,280 245,270 200,295','M390,205 C390,280 470,270 515,265',
+             'M285,415 C285,345 215,360 165,350','M425,415 C425,345 495,360 545,365',
+             'M355,205 C355,290 355,330 355,415','M355,205 C355,285 290,325 215,335'];
+  for(var k=0;k<ARC.length;k++){ h += '<path d="'+ARC[k]+'" fill="none" stroke="'+t.lane+'" stroke-width="2.2" opacity="0.85"/>'; }
+  var RED = ['M215,205 L215,235 L245,235','M505,205 L505,235 L475,235',
+             'M215,415 L215,385 L245,385','M505,415 L505,385 L475,385',
+             'M230,440 L230,620','M490,440 L490,620','M355,265 L378,292','M340,430 L340,620'];
+  for(var r=0;r<RED.length;r++){ h += '<path d="'+RED[r]+'" fill="none" stroke="'+t.red+'" stroke-width="2.6" opacity="0.92"/>'; }
+  var BOX = [[265,140,70,42,0],[385,140,58,42,0],[230,145,36,36,45],[470,155,36,36,45],
+             [250,255,38,72,0],[440,250,38,72,0],
+             [265,450,70,42,0],[385,450,70,42,0],[225,465,36,36,45],[470,475,36,36,45],
+             [300,530,32,82,0],[400,535,32,82,0],[245,555,42,42,45],[560,505,36,36,45]];
+  for(var b=0;b<BOX.length;b++){ var o=BOX[b];
+    var tr = o[4] ? ' transform="rotate('+o[4]+' '+(o[0]+o[2]/2)+' '+(o[1]+o[3]/2)+')"' : '';
+    h += '<rect x="'+o[0]+'" y="'+o[1]+'" width="'+o[2]+'" height="'+o[3]+'" fill="none" stroke="'+t.box+'" stroke-width="2.4"'+tr+'/>'; }
+  var GRN = [[300,60,9,18],[345,100,9,16],[400,155,9,20],[520,120,9,18],[540,205,9,18],
+             [270,215,9,18],[200,265,12,10],[470,300,9,20],[500,390,9,20],[240,355,9,20],
+             [360,300,9,20],[360,368,9,20],[410,225,9,18],[300,480,9,20],[455,520,9,20],
+             [520,540,9,20],[200,540,9,18],[360,560,9,20],[340,470,9,16],[430,215,9,16],[590,590,9,18]];
+  for(var m=0;m<GRN.length;m++){ var p=GRN[m];
+    h += '<rect x="'+p[0]+'" y="'+p[1]+'" width="'+p[2]+'" height="'+p[3]+'" rx="1.5" fill="'+t.grn+'" opacity="0.95"/>'; }
+  h += '<polygon points="348,318 372,318 360,342" fill="'+t.ego+'"/>';
+  h += '<polygon points="353,320 367,320 360,332" fill="#080b10" opacity="0.55"/>';
+  var svg = document.getElementById('rngSvg'); if(svg) svg.innerHTML = h;
+  var chip = document.getElementById('rngChip');
+  if(chip) chip.textContent = 'BEV · 帧 000 · S = '+(SEED && SEED.rng ? SEED.rng : 198)+' · '+t.lab+'通道';
+  var lg = [['rngLgL',t.lane],['rngLgB',t.box],['rngLgG',t.grn],['rngLgR',t.red]];
+  for(var z=0;z<lg.length;z++){ var e=document.getElementById(lg[z][0]); if(e) e.style.background=lg[z][1]; }
+  var bs = document.querySelectorAll('#rngSeg button');
+  for(var n=0;n<bs.length;n++){ bs[n].classList.toggle('on', bs[n].getAttribute('data-c')===RNG_CHAN); }
+}
+function rngChan(c){ RNG_CHAN = c; renderRngMap(); }
+function renderControl(){
+  var h='';
+  for(var i=0;i<CAMS.length;i++){
+    var c=CAMS[i], hue=[200,150,25,330,270,95][i];
+    h+='<div class="wsm-cell"><svg viewBox="0 0 200 108">'
+      +'<rect width="200" height="108" fill="hsl('+hue+',18%,12%)"/>'
+      +'<polygon points="60,108 92,34 108,34 140,108" fill="hsl('+hue+',22%,22%)"/>'
+      +'<line x1="92" y1="34" x2="60" y2="108" stroke="#e2e8f0" stroke-width="1.6"/>'
+      +'<line x1="108" y1="34" x2="140" y2="108" stroke="#e2e8f0" stroke-width="1.6"/>'
+      +'<line x1="100" y1="36" x2="100" y2="108" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="9 8"/>'
+      +'<rect x="18" y="20" width="44" height="42" fill="hsl('+hue+',30%,16%)"/>'
+      +'<rect x="140" y="24" width="42" height="38" fill="hsl('+hue+',30%,16%)"/>'
+      +'<rect x="86" y="60" width="28" height="15" rx="2" fill="none" stroke="#f8fafc" stroke-width="1.5"/>'
+      +'<rect x="70" y="40" width="12" height="9" rx="1" fill="none" stroke="#fbbf24" stroke-width="1.2"/>'
+      +'<text x="6" y="12" font-size="8" fill="#94a3b8">WSM · '+c.cn+'</text>'
+      +'</svg><div class="lab"><span>'+c.cn+' '+c.fov+'°</span><span class="mono">ID '+c.id+'</span></div></div>';
+  }
+  document.getElementById('wsmGrid').innerHTML=h;
+  document.getElementById('ctlFrameTxt').textContent='帧 0 / '+SEED.frames;
+  var chans=[['距离','#0ea5e9','#0369a1','#7dd3fc'],['强度','#f59e0b','#b45309','#fcd34d'],['有效位','#10b981','#047857','#6ee7b7']];
+  var rh='';
+  for(var j=0;j<chans.length;j++){
+    var bar='';
+    for(var k=0;k<40;k++){ bar+='<i style="background:'+chans[j][1+(k%3)]+';opacity:'+(0.55+0.4*((k*7)%5)/5).toFixed(2)+'"></i>'; }
+    rh+='<div class="rng-row"><span class="rn">'+chans[j][0]+'</span><span class="rng-bar">'+bar+'</span></div>';
+  }
+  rh+='<div class="rng-meta">[3, '+SEED.rng+', 128, 1800] · float32 · 按帧 0 / 3 / 6… 对齐</div>';
+  document.getElementById('rngBody').innerHTML=rh;
+  var ch='';
+  for(var m=0;m<CAMS.length;m++){ ch+='<tr><td class="mono" style="font-size:10px;">'+CAMS[m].k.replace('camera_','')+'</td><td>'+CAMS[m].cn+'</td><td class="num">'+CAMS[m].id+'</td><td>H.264 / 30 Hz</td></tr>'; }
+  document.getElementById('ctlBody').innerHTML=ch;
+  var ck=[
+    ['控制视频齐备','6 路 WSM mp4，F = '+SEED.frames+'，WSM 4.0.1'],
+    ['编码与帧率','H.264、30 Hz，六路逐帧对齐'],
+    ['RangeMap 维度','[3, '+SEED.rng+', 128, 1800]，S = 输出帧数 / 3'],
+    ['帧对齐','RangeMap 按帧 0 / 3 / 6… 与控制视频对齐'],
+    ['来源血缘','control 由 scene 片段 '+SEED.from+' 生成链路沉淀']
+  ];
+  var cc=''; for(var q=0;q<ck.length;q++){ cc+='<div class="chk-item"><span class="chk-ok">通过</span><span class="chk-txt"><b>'+ck[q][0]+'</b> · '+ck[q][1]+'</span></div>'; }
+  document.getElementById('cchkBody').innerHTML=cc;
+  renderRngMap();
+  cvTab('p-rng');
+}
+
+function cvTab(p){
+  var root=(SEED&&SEED.kind==='control')?'prevControl':'prevScene';
+  var ps=document.querySelectorAll('#'+root+' .cv-pane'); for(var i=0;i<ps.length;i++){ps[i].classList.remove('on');}
+  var pane=document.getElementById(p); if(pane) pane.classList.add('on');
+  var ts=document.querySelectorAll('#'+root+' .cv-tab'); for(var j=0;j<ts.length;j++){ts[j].classList.toggle('on',ts[j].getAttribute('data-p')===p);}
+}
+function renderSide(){
+  var h='';
+  for(var i=0;i<TRACKS.length;i++){ var a=TRACKS[i];
+    h+='<tr><td><b>'+a.id+'</b></td><td>'+a.type+'</td><td>'+(a.moving?'运动':'静止')+'</td><td class="num">'+a.lwh+'</td></tr>';
+  }
+  document.getElementById('actBody').innerHTML=h;
+  var s='';
+  for(var j=0;j<CAMS.length;j++){ var c=CAMS[j];
+    s+='<tr><td class="mono" style="font-size:10.5px;">'+c.k.replace('camera_','')+'</td><td>'+c.cn+' '+c.fov+'°</td><td class="num">'+c.id+'</td><td>intrinsics[6] / [4,4]</td></tr>';
+  }
+  document.getElementById('sensBody').innerHTML=s;
+  var m=[
+    ['车道线 lanelines','8 条','WHITE / YELLOW · 实线、虚线、双线'],
+    ['道路边界 road_boundaries','4 条','curb / barrier'],
+    ['人行横道 crosswalks','2 处','—'],['停止线 wait_lines','2 条','有涂装'],
+    ['杆 poles','4 根','—'],['交通标志 traffic_signs','3 个','停车 / 让行 / 单行'],
+    ['路面标记 road_markings','4 处','直行 / 左转 / 右转箭头'],
+    ['信号灯 traffic_lights','1 组','state[T] 逐帧']
+  ];
+  var mh=''; for(var k=0;k<m.length;k++){ mh+='<tr><td>'+m[k][0]+'</td><td class="num">'+m[k][1]+'</td><td>'+m[k][2]+'</td></tr>'; }
+  document.getElementById('mapBody').innerHTML=mh;
+  var ck=[
+    ['必填字段','ego_poses · cameras · lidar_to_vehicle · tracks · lanelines · road_boundaries 共 6 项齐备'],
+    ['位姿维度','ego_poses [T,4,4]，T = '+(SEED.frames+1)+'，第 0 帧单位阵'],
+    ['相机标定','6 固定键齐备，内参与外参维度合法'],
+    ['目标轨迹',SEED.tracks+' 条，samples 帧号与 ego_poses 对齐'],
+    ['地图元素','车道线 8 条 ≥ 1，道路边界 4 条 ≥ 1'],
+    ['帧率与时长','30 Hz，'+SEED.frames+' 帧 → duration_s = '+SEED.dur.toFixed(1)]
+  ];
+  var ch=''; for(var q=0;q<ck.length;q++){ ch+='<div class="chk-item"><span class="chk-ok">通过</span><span class="chk-txt"><b>'+ck[q][0]+'</b> · '+ck[q][1]+'</span></div>'; }
+  document.getElementById('chkBody').innerHTML=ch;
+  cvTab('p-act');
+}
+
+/* ---- 配置行 ---- */
+function newCaps(){ return clone(CAP_DEFAULT); }
+function newRow(caps){
+  var r={id:NEXT_ID++, req:'REQ-GEN-20261126-'+String(NEXT_REQ++).padStart(3,'0'),
+         res:'1080', tod:'noon', wea:'clear', inten:0.5, geo:'China',
+         pc:true, n:1, caps:caps||newCaps()};
+  return r;
+}
+function weaLabel(wea,v){
+  if(wea==='clear') return '晴天 · 无天气效果';
+  var lv=v<=0.3?0:(v<=0.65?1:2);
+  var map={rain:['小雨','中雨','大雨'],snow:['小雪','中雪','暴雪'],fog:['薄雾','中雾','浓雾']};
+  return map[wea][lv];
+}
+function weaTip(){
+  return '滑块表示当前所选天气的强度，0~1 含两端；一行只能选一种天气。<br>'
+    +'<b>雨天</b> 0.3 小雨 / 0.5 中雨 / 0.9 大雨<br>'
+    +'<b>雪天</b> 0.3 小雪 / 0.5 中雪 / 0.9 暴雪<br>'
+    +'<b>雾天</b> 0.3 薄雾 / 0.5 中雾 / 0.9 浓雾<br>'
+    +'<b>晴天</b> 无天气效果，强度仍按值传入<br>'
+    +'需要多种天气或强度组合时，新增配置行。';
+}
+function capCountOf(r){ var n=0; for(var i=0;i<CAMS.length;i++){ if(r.caps[CAMS[i].k] && r.caps[CAMS[i].k].trim()) n++; } return n; }
+function renderRows(){
+  var h='';
+  for(var i=0;i<ROWS.length;i++){
+    var r=ROWS[i], cn=capCountOf(r);
+    h+='<div class="row-card" id="row-'+r.id+'">'
+      +'<div class="row-head"><span class="idx">配置 '+(i+1)+'</span><span class="rid">'+r.req+'</span>'
+      +'<span class="badge badge-gray">1 次请求 → 1 个新片段</span>'
+      +'<div class="right"><div class="n-box"><span>生成片段数量</span>'
+      +'<input value="1" disabled><i class="qa">?<span class="qa-tip">每行配置默认生成 1 个片段，当前不可修改。需要更多片段时新增配置行，每新增一行即多一次请求、多 1 个片段。</span></i></div>'
+      +'<button class="btn-text" onclick="copyRow('+r.id+')">复制</button>'
+      +'<button class="btn-text gray" onclick="delRow('+r.id+')">删除</button></div></div>'
+      +'<div class="row-fields">'
+      +'<div class="rf"><div class="rf-k">分辨率 <span class="en">resolution</span></div><div class="rf-v">'
+      +'<div class="seg" id="res-'+r.id+'">'
+      +'<button data-r="480" onclick="setRow('+r.id+',\'res\',\'480\')">480P</button>'
+      +'<button data-r="720" onclick="setRow('+r.id+',\'res\',\'720\')">720P</button>'
+      +'<button data-r="1080" onclick="setRow('+r.id+',\'res\',\'1080\')">1080P</button></div>'
+      +'<span class="res-sync"><b id="reswh-'+r.id+'">'+RES_WH[r.res]+'</b></span></div></div>'
+      +'<div class="rf"><div class="rf-k">时段 <span class="en">time_of_day · 单选</span></div><div class="rf-v"><div class="seg" id="tod-'+r.id+'">'
+      +'<button data-v="morning" onclick="setRow('+r.id+',\'tod\',\'morning\')">早晨</button>'
+      +'<button data-v="noon" onclick="setRow('+r.id+',\'tod\',\'noon\')">中午</button>'
+      +'<button data-v="evening" onclick="setRow('+r.id+',\'tod\',\'evening\')">傍晚</button>'
+      +'<button data-v="night" onclick="setRow('+r.id+',\'tod\',\'night\')">夜晚</button></div></div></div>'
+      +'<div class="rf"><div class="rf-k">地域 <span class="en">geographic_setting · 单选</span></div><div class="rf-v"><div class="seg" id="geo-'+r.id+'">'
+      +'<button data-v="China" onclick="setRow('+r.id+',\'geo\',\'China\')">中国</button>'
+      +'<button data-v="USA" onclick="setRow('+r.id+',\'geo\',\'USA\')">美国</button>'
+      +'<button data-v="Europe" onclick="setRow('+r.id+',\'geo\',\'Europe\')">欧洲</button></div></div></div>'
+      +'<div class="rf"><div class="rf-k">天气 <span class="en">weather · 单选</span></div><div class="rf-v"><div class="seg" id="wea-'+r.id+'">'
+      +'<button data-v="clear" onclick="setRow('+r.id+',\'wea\',\'clear\')">晴天</button>'
+      +'<button data-v="rain" onclick="setRow('+r.id+',\'wea\',\'rain\')">雨天</button>'
+      +'<button data-v="snow" onclick="setRow('+r.id+',\'wea\',\'snow\')">雪天</button>'
+      +'<button data-v="fog" onclick="setRow('+r.id+',\'wea\',\'fog\')">雾天</button></div></div></div>'
+      +'<div class="rf span2"><div class="rf-k">天气强度 <span class="en">intensity</span>'
+      +'<i class="qa">?<span class="qa-tip">'+weaTip()+'</span></i></div><div class="rf-v"><div class="int-line">'
+      +'<input type="range" id="int-'+r.id+'" min="0" max="1" step="0.1" value="'+r.inten+'" oninput="setInt('+r.id+',this.value)">'
+      +'<input type="number" id="intv-'+r.id+'" min="0" max="1" step="0.1" value="'+r.inten.toFixed(1)+'" onchange="setInt('+r.id+',this.value)">'
+      +'<span class="int-lab" id="intlab-'+r.id+'">'+weaLabel(r.wea,r.inten)+'</span></div></div></div>'
+      +'<div class="rf"><div class="rf-k">是否生成点云</div><div class="rf-v"><div class="seg" id="pc-'+r.id+'">'
+      +'<button data-v="yes" onclick="setRow('+r.id+',\'pc\',\'yes\')">是</button>'
+      +'<button data-v="no" onclick="setRow('+r.id+',\'pc\',\'no\')">否</button></div>'
+      +'<i class="qa">?<span class="qa-tip">控制该行产物是否回收点云（point_cloud.sweeps[].pcd）。这是任务侧配置，不下发模型入参。</span></i></div></div>'
+      +'<div class="rf span2"><div class="rf-k">6 视角场景描述 <span class="en">captions</span></div><div class="rf-v"><div class="cap-entry">'
+      +'<span class="stat" id="cap-'+r.id+'"><b>'+cn+'/6</b> 路已填写</span>'
+      +'<button class="btn btn-sm" onclick="openCap('+r.id+')">编辑场景描述</button></div></div></div>'
+      +'</div></div>';
+  }
+  document.getElementById('rowList').innerHTML=h;
+  for(var j=0;j<ROWS.length;j++){ syncRow(ROWS[j]); }
+  renderSum();
+}
+function syncRow(r){
+  segSet('res-'+r.id,'r',r.res);
+  segSet('tod-'+r.id,'v',r.tod);
+  segSet('geo-'+r.id,'v',r.geo);
+  segSet('wea-'+r.id,'v',r.wea);
+  segSet('pc-'+r.id,'v',r.pc?'yes':'no');
+  var wh=document.getElementById('reswh-'+r.id); if(wh) wh.textContent=RES_WH[r.res];
+  var lab=document.getElementById('intlab-'+r.id); if(lab) lab.textContent=weaLabel(r.wea,r.inten);
+  var st=document.getElementById('cap-'+r.id); if(st){ var cn=capCountOf(r); st.innerHTML='<b>'+cn+'/6</b> 路已填写'; }
+}
+function setRow(id,k,v){
+  var r=findRow(id); if(!r) return;
+  if(k==='res') r.res=v;
+  else if(k==='tod') r.tod=v;
+  else if(k==='geo') r.geo=v;
+  else if(k==='wea') r.wea=v;
+  else if(k==='pc') r.pc=(v==='yes');
+  syncRow(r); renderSum();
+}
+function setInt(id,v){
+  var r=findRow(id); if(!r) return;
+  var x=Math.max(0,Math.min(1,parseFloat(v)||0));
+  r.inten=Math.round(x*10)/10;
+  var sl=document.getElementById('int-'+id); if(sl) sl.value=r.inten;
+  var nm=document.getElementById('intv-'+id); if(nm) nm.value=r.inten.toFixed(1);
+  syncRow(r); renderSum();
+}
+function addRow(){
+  var caps=ROWS.length?clone(ROWS[0].caps):newCaps();
+  ROWS.push(newRow(caps)); renderRows();
+  tip('已新增配置行，场景描述默认继承首行');
+}
+function copyRow(id){
+  var r=findRow(id); if(!r) return;
+  var c=newRow(clone(r.caps));
+  c.res=r.res; c.tod=r.tod; c.wea=r.wea; c.inten=r.inten; c.geo=r.geo; c.pc=r.pc;
+  ROWS.push(c); renderRows(); tip('已复制配置行');
+}
+function delRow(id){
+  if(ROWS.length<=1){ tip('至少保留 1 行配置'); return; }
+  for(var i=0;i<ROWS.length;i++){ if(ROWS[i].id===id){ ROWS.splice(i,1); break; } }
+  renderRows();
+}
+function renderSum(){
+  var pcN=0, capOK=0;
+  for(var i=0;i<ROWS.length;i++){ if(ROWS[i].pc) pcN++; if(capCountOf(ROWS[i])===6) capOK++; }
+  var n=ROWS.length;
+  document.getElementById('rowSum').innerHTML='共 <b>'+n+'</b> 行配置 → <b>'+n+'</b> 次请求 → <b>'+n+'</b> 个新片段';
+  document.getElementById('rowNote').innerHTML='同一个种子片段 <b>'+(SEED?SEED.id:'—')+'</b> 供全部 '+n+' 行共用；'
+    +'每行时段与天气各单选其一，'+(pcN)+' 行开启点云；场景描述 '+capOK+'/'+n+' 行已填齐 6 路。'
+    +'新增行默认继承首行的 6 路描述，差异行可单独编辑。';
+  document.getElementById('submitSum').innerHTML='种子 <b>'+(SEED?SEED.id:'—')+'</b> · entry <b>'+(SEED?SEED.kind:'—')+'</b> · '
+    +(SEED?SEED.dur.toFixed(1):'—')+' s · 共 <b>'+n+'</b> 行配置 / <b>'+n+'</b> 个片段 · 点云 <b>'+pcN+'</b> 行 · captions <b>'+capOK+'/'+n+'</b>';
+}
+
+/* ---- 场景描述编辑 ---- */
+function camSvg(c){
+  var rad=c.fov*Math.PI/180, r=34, cx=38, cy=40;
+  var a0=(-90+c.ang-rad/2)*Math.PI/180, a1=(-90+c.ang+rad/2)*Math.PI/180;
+  var x0=cx+r*Math.cos(a0), y0=cy+r*Math.sin(a0), x1=cx+r*Math.cos(a1), y1=cy+r*Math.sin(a1);
+  var large=rad>Math.PI?1:0;
+  return '<svg viewBox="0 0 76 46"><path d="M'+cx+' '+cy+' L'+x0.toFixed(1)+' '+y0.toFixed(1)+' A'+r+' '+r+' 0 '+large+' 1 '+x1.toFixed(1)+' '+y1.toFixed(1)+' Z" fill="#e6f7fd" stroke="#009fe3" stroke-width="1"/>'
+    +'<circle cx="'+cx+'" cy="'+cy+'" r="3" fill="#009fe3"/><text x="'+cx+'" y="9" text-anchor="middle" font-size="8" fill="#6b7280">'+c.fov+'°</text></svg>';
+}
+function openCap(id){
+  CAP_ROW=findRow(id); if(!CAP_ROW) return;
+  document.getElementById('capHead').textContent='编辑场景描述 · 配置 '+(ROWS.indexOf(CAP_ROW)+1);
+  var h='';
+  for(var i=0;i<CAMS.length;i++){ var c=CAMS[i];
+    h+='<div class="cap-row"><div class="cap-cam">'+camSvg(c)+'<div class="cn">'+c.cn+'</div><div class="id">ID '+c.id+'</div></div>'
+      +'<div class="cap-body"><div class="cap-key">'+c.k+'</div>'
+      +'<textarea class="cap-ta" id="cap-'+c.k+'" oninput="onCapInput(this)" placeholder="英文描述，按 [0.0s-1.0s] 分段或整段">'+esc(CAP_ROW.caps[c.k])+'</textarea></div></div>';
+  }
+  document.getElementById('capGrid').innerHTML=h;
+  onCapInput(null); dlgOpen('dlgCap');
+}
+function capDlgCount(){ var n=0; for(var i=0;i<CAMS.length;i++){ var t=document.getElementById('cap-'+CAMS[i].k); if(t&&t.value.trim()) n++; } return n; }
+function onCapInput(el){
+  if(el) el.classList.toggle('empty',!el.value.trim());
+  var n=capDlgCount();
+  document.getElementById('capStat').textContent=n+' / 6 路已填写';
+}
+function saveCap(){
+  var n=capDlgCount();
+  if(n<6){ tip('6 路场景描述需全部填写'); return; }
+  for(var i=0;i<CAMS.length;i++){ var t=document.getElementById('cap-'+CAMS[i].k); CAP_ROW.caps[CAMS[i].k]=t.value; }
+  dlgClose(); renderRows(); tip('已保存该行 6 路场景描述');
+}
+
+/* ---- 字段说明 / 种子装配 / 逐行入参 ---- */
+function showFields(){ dlgOpen('dlgFields'); }
+function showSeedJson(){
+  if(!SEED){ tip('请先选择种子片段'); return; }
+  var s;
+  if(SEED.kind==='scene'){
+    s='{\n  <b>"scene"</b>: {\n'
+      +'    <b>"ego_poses"</b>: [T, 4, 4]   // T = '+(SEED.frames+1)+'，30 Hz\n'
+      +'    <b>"cameras"</b>: { 6 个固定相机键 }   // pinhole / intrinsics[6] / [4,4]\n'
+      +'    <b>"lidar_to_vehicle"</b>: [4, 4]\n'
+      +'    <b>"tracks"</b>: [ '+SEED.tracks+' 条 ]\n'
+      +'    <b>"map"</b>: { lanelines / road_boundaries / ... 共 8 类 }\n  }\n}';
+  }else{
+    s='{\n  <b>"controls"</b>: {\n'
+      +'    <b>"wsm"</b>: { 6 路 mp4 }   // [F,H,W,3]，F = '+SEED.frames+'，H.264 / 30 Hz / WSM 4.0.1\n'
+      +'    <b>"hdmap_rangemap"</b>: [3, '+SEED.rng+', 128, 1800]   // 距离 / 强度 / 有效位\n  },\n'
+      +'  <b>"_lineage"</b>: "源自 scene 片段 '+SEED.from+' 的生成链路中间产物"\n}';
+  }
+  document.getElementById('seedJsonHead').textContent='种子装配字段 · '+SEED.kind;
+  document.getElementById('seedJson').innerHTML=s; dlgOpen('dlgSeedJson');
+}
+function rowJson(r,i){
+  var s='<div class="req-block"><div class="rh">配置 '+(i+1)+' · <b>'+r.req+'</b> · 产物片段 1 个 · 点云 '+(r.pc?'开启':'关闭')+'</div>'
+    +'<div class="param-prev" style="margin-top:0;">{\n'
+    +'  <b>"entry"</b>: "'+SEED.kind+'",\n'
+    +'  <b>"duration_s"</b>: '+SEED.dur.toFixed(1)+',\n'
+    +'  <b>"resolution"</b>: "'+r.res+'"  // '+RES_WH[r.res]+'\n'
+    +'  <b>"request_id"</b>: "'+r.req+'",\n'
+    +'  <b>"appearance"</b>: {\n'
+    +'    "time_of_day": "'+r.tod+'",          // '+TOD_CN[r.tod]+'\n'
+    +'    "weather": "'+r.wea+'",              // '+WEA_CN[r.wea]+'\n'
+    +'    "intensity": '+r.inten.toFixed(1)+',               // '+weaLabel(r.wea,r.inten)+'\n'
+    +'    "geographic_setting": "'+r.geo+'",   // '+GEO_CN[r.geo]+'\n'
+    +'    "captions": { /* 6 路 · '+capCountOf(r)+'/6 */ }\n'
+    +'  },\n'
+    +'  <b>"'+SEED.kind+'"</b>: { /* 由种子 '+SEED.id+' 装配，'+ROWS.length+' 行共用 */ }\n'
+    +'}\n'
+    +'// 任务侧：generate_point_cloud = '+(r.pc?'true':'false')+'，clip_count = 1（不下发模型）'
+    +'</div></div>';
+  return s;
+}
+function showReqJson(){
+  if(!SEED){ tip('请先选择种子片段'); return; }
+  var h='<div class="tip-line" style="margin-top:0;margin-bottom:12px;">共 '+ROWS.length+' 行配置 → '+ROWS.length+' 次请求 → '+ROWS.length+' 个新片段；每行各自的 request_id 与 appearance 如下。</div>';
+  for(var i=0;i<ROWS.length;i++){ h+=rowJson(ROWS[i],i); }
+  document.getElementById('reqBody').innerHTML=h; dlgOpen('dlgReq');
+}
+function submitCreate(){
+  if(!SEED){ tip('请先选择种子片段'); return; }
+  if(!document.getElementById('taskName').value.trim()){ tip('请填写任务名称'); return; }
+  var bad=0; for(var i=0;i<ROWS.length;i++){ if(capCountOf(ROWS[i])<6) bad++; }
+  if(bad){ tip('有 '+bad+' 行场景描述未填齐 6 路'); return; }
+  var projectEl=document.getElementById('genProject'), datasetEl=document.getElementById('genDataset');
+  var projectTxt=projectEl?projectEl.options[projectEl.selectedIndex].text:'—';
+  var datasetTxt=datasetEl?datasetEl.options[datasetEl.selectedIndex].text:'—';
+  var h='<div class="tip-line" style="margin-top:0;margin-bottom:12px;">任务名称 <b>'+esc(document.getElementById('taskName').value.trim())+'</b> · 所属项目 <b>'+esc(projectTxt)+'</b> · 目标数据集 <b>'+esc(datasetTxt)+'</b><br>种子 <b>'+SEED.id+'</b>（'+SEED.kind+'）· 共 <b>'+ROWS.length+'</b> 行配置，提交后按行发起 '+ROWS.length+' 次请求，产出 '+ROWS.length+' 个新片段。</div>';
+  h+='<table class="field-tb"><thead><tr><th>行</th><th>分辨率</th><th>时段</th><th>天气 / 强度</th><th>地域</th><th>场景描述</th><th>点云</th><th>片段数</th><th>request_id</th></tr></thead><tbody>';
+  for(var j=0;j<ROWS.length;j++){ var r=ROWS[j];
+    h+='<tr><td>'+(j+1)+'</td><td>'+r.res+'P</td><td>'+TOD_CN[r.tod]+'</td><td>'+WEA_CN[r.wea]+' / '+r.inten.toFixed(1)+' '+weaLabel(r.wea,r.inten)+'</td><td>'+GEO_CN[r.geo]+'</td><td>'+capCountOf(r)+'/6</td><td>'+(r.pc?'是':'否')+'</td><td>1</td><td class="mono">'+r.req+'</td></tr>';
+  }
+  h+='</tbody></table>';
+  document.getElementById('submitBody').innerHTML=h; dlgOpen('dlgSubmit');
+}
+function genBaseParams(){
+  var p=[];
+  p.push('task='+encodeURIComponent(document.getElementById('taskName').value.trim()));
+  var pr=document.getElementById('genProject'); p.push('project='+encodeURIComponent(pr?pr.value:''));
+  var pri=document.getElementById('genPriority'); p.push('priority='+encodeURIComponent(pri?pri.value:''));
+  var ds=document.getElementById('genDataset'); p.push('dataset='+encodeURIComponent(ds?ds.value:''));
+  var de=document.getElementById('genDesc'); p.push('desc='+encodeURIComponent(de?de.value:''));
+  p.push('seed='+encodeURIComponent(SEED.id));
+  return p.join('&');
+}
+function backToGen(){
+  location.href='M2数据生成_原型.html?from=gen-fan&'+genBaseParams();
+}
+function doSubmit(){
+  dlgClose();
+  location.href='M2数据生成_原型.html?created=gen-fan&'+genBaseParams()+'&rows='+ROWS.length;
+}
+
+/* ---- 初始化 ---- */
+function setGenSelect(id, text){
+  var el=document.getElementById(id); if(!el || !text) return;
+  for(var i=0;i<el.options.length;i++){
+    if(el.options[i].value===text || el.options[i].text===text || el.options[i].text.indexOf(text)===0){ el.selectedIndex=i; break; }
+  }
+}
+function readGenParams(){
+  var p=new URLSearchParams(location.search);
+  if(!p.has('from')) return;
+  var src=document.getElementById('genSource');
+  if(src){ src.style.display=''; src.textContent='来源：数据生成 · '+(p.get('from')==='index'?'原型页面索引':'新建泛化任务')+'（任务基础信息已带出）'; }
+  var back=document.getElementById('genBack'); if(back) back.style.display='';
+  var t=p.get('task'); if(t) document.getElementById('taskName').value=t;
+  setGenSelect('genProject', p.get('project'));
+  setGenSelect('genPriority', p.get('priority'));
+  setGenSelect('genDataset', p.get('dataset'));
+  var d=p.get('desc'); if(d) document.getElementById('genDesc').value=d;
+  var sd=p.get('seed');
+  var sl=p.get('seedLabel')||'';
+  var fromGen=p.has('from') && p.get('from')!=='index';
+  if(sd){
+    for(var k=0;k<SEED_LIST.length;k++){
+      if(SEED_LIST[k].id===sd){
+        SEED=clone(SEED_LIST[k]); SEED.dsFull='种子数据集 / '+SEED_LIST[k].ds;
+        PICK_SEL=k; PICKED=SEED_LIST[k];
+        if(fromGen && sl){ SEED.n=sl; }
+        renderSeed(); renderPreview(); break;
+      }
+    }
+  }
+  if(fromGen){
+    SEED_LOCKED=true;
+    var pb=document.getElementById('seedPickBtn'); if(pb){ pb.style.display='none'; }
+    var sb=document.getElementById('seedSub'); if(sb){ sb.textContent='由新建任务选定 · 本页只读，如需更换请返回新建任务'; }
+    var rn=document.getElementById('seedReadonlyNote'); if(rn){ rn.textContent='种子在新建任务中已选定，本页只读；时长、几何与控制信号由所选片段带出。'; }
+    var pd=document.getElementById('genPageDesc'); if(pd){ pd.textContent='种子数据由新建任务带入，本页只配置输出与外观参数；每行配置发起一次请求，产出 1 个新片段。'; }
+    var gs=document.getElementById('genSource'); if(gs){ gs.textContent='来源：数据生成 · 新建泛化任务（任务基础信息与种子数据已带出）'; }
+    renderSeed(); renderSum();
+  }
+}
+function init(){
+  SEED=clone(SEED_LIST[0]); SEED.dsFull='种子数据集 / '+SEED_LIST[0].ds;
+  ROWS.push(newRow());
+  var r2=newRow(clone(ROWS[0].caps));
+  r2.res='720'; r2.tod='night'; r2.wea='rain'; r2.inten=0.5; r2.geo='USA'; r2.pc=false;
+  ROWS.push(r2);
+  renderSeed(); renderPreview(); renderRows(); readGenParams();
+}
+init();
+</script>
+</body>
+</html>
