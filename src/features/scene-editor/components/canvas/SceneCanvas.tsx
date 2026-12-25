@@ -20,35 +20,20 @@ import { computeEntityPoses, entityPoseAt } from '../../hooks/use-entity-poses'
 import { useSceneModel } from '../../hooks/use-scene-model'
 import { useSceneEditorStore } from '../../stores/scene-editor-store'
 import { CanvasToolbar } from './CanvasToolbar'
-import type { CanvasView } from './DynamicLayers'
+import type { CanvasView, WorldBounds } from './canvas-view'
+import { fitView, panViewToTarget, zoomViewAt } from './canvas-view'
 import { DynamicEntitiesLayer, DynamicEntityLabelsLayer } from './DynamicLayers'
 import { isGroundEntity } from './entity-variant'
 import { CANVAS_PALETTE } from './palette'
 import { StaticRoadLayer } from './RoadLayer'
 import { SelectionRotateOverlay } from './RotationHandle'
 import { CanvasStatusBar, LanePickBanner } from './SignalLanesOverlay'
+import { TrafficLightClusterPopover } from './TrafficLightClusterPopover'
 import { TrafficLightsLayer } from './TrafficLightsLayer'
+import { clusterTrafficLights, trafficLightClusterThreshold } from './traffic-light-clusters'
 import { KeyframeHandles, KeyframeTimeLabels } from './TrajectoryLayer'
 
 const EMPTY_CONTROLLERS: readonly TrafficSignalController[] = []
-
-type Bounds = [number, number, number, number]
-
-/**
- * 计算让包围盒铺满画布的视图
- * @param bounds - 世界坐标包围盒
- * @param width - 画布宽
- * @param height - 画布高
- * @returns 视图
- */
-const fitView = ([minX, minY, maxX, maxY]: Bounds, width: number, height: number): CanvasView => {
-  const scale = Math.min(width / Math.max(maxX - minX, 1), height / Math.max(maxY - minY, 1)) * 0.9
-  return {
-    scale,
-    x: width / 2 - ((minX + maxX) / 2) * scale,
-    y: height / 2 + ((minY + maxY) / 2) * scale,
-  }
-}
 
 interface SceneCanvasProps {
   /** 文件被拖到画布上时 */
@@ -81,6 +66,7 @@ export const SceneCanvas = ({ onDropFiles }: SceneCanvasProps) => {
   const [size, setSize] = useState({ width: 0, height: 0 })
   const [view, setView] = useState<CanvasView>({ x: 0, y: 0, scale: 4 })
   const [hovered, setHovered] = useState<LaneMesh>()
+  const [openClusterKey, setOpenClusterKey] = useState<string>()
 
   useEffect(() => {
     const el = containerRef.current
@@ -93,7 +79,7 @@ export const SceneCanvas = ({ onDropFiles }: SceneCanvasProps) => {
   }, [])
 
   /** 内容包围盒：优先路网，否则按当前时刻实体位置计算 */
-  const contentBounds = useCallback((): Bounds | undefined => {
+  const contentBounds = useCallback((): WorldBounds | undefined => {
     if (road?.mesh.bounds) return road.mesh.bounds
     const pts = [...computeEntityPoses(scene, useSceneEditorStore.getState().time).values()]
     if (!pts.length) return undefined
@@ -114,6 +100,7 @@ export const SceneCanvas = ({ onDropFiles }: SceneCanvasProps) => {
     const bounds = contentBounds()
     if (bounds) {
       setFittedFor(fitKey)
+      setOpenClusterKey(undefined)
       setView(fitView(bounds, size.width, size.height))
     }
   }
@@ -138,16 +125,8 @@ export const SceneCanvas = ({ onDropFiles }: SceneCanvasProps) => {
         : { x: canvasFocus.x, y: canvasFocus.y }
       : undefined
     if (target) {
-      const sx = view.x + target.x * view.scale
-      const sy = view.y - target.y * view.scale
-      const margin = 60
-      if (sx < margin || sx > size.width - margin || sy < margin || sy > size.height - margin) {
-        setView({
-          ...view,
-          x: size.width / 2 - target.x * view.scale,
-          y: size.height / 2 + target.y * view.scale,
-        })
-      }
+      const next = panViewToTarget(view, target, size.width, size.height)
+      if (next) setView(next)
     }
   }
 
@@ -162,26 +141,15 @@ export const SceneCanvas = ({ onDropFiles }: SceneCanvasProps) => {
     })
   }, [view, size, setUi])
 
-  /**
-   * 屏幕坐标转世界坐标
-   * @param px - 相对画布左上角的 x
-   * @param py - 相对画布左上角的 y
-   * @returns 世界坐标
-   */
   const toWorld = useCallback(
     (px: number, py: number) => ({ x: (px - view.x) / view.scale, y: (view.y - py) / view.scale }),
     [view],
   )
 
-  /** 以某个屏幕点为中心缩放 */
-  const zoomAt = useCallback((factor: number, px: number, py: number) => {
-    setView((v) => {
-      const scale = Math.min(Math.max(v.scale * factor, 0.02), 400)
-      const wx = (px - v.x) / v.scale
-      const wy = (v.y - py) / v.scale
-      return { scale, x: px - wx * scale, y: py + wy * scale }
-    })
-  }, [])
+  const zoomAt = useCallback(
+    (factor: number, px: number, py: number) => setView((v) => zoomViewAt(v, factor, px, py)),
+    [],
+  )
 
   const handleWheel = (e: Konva.KonvaEventObject<WheelEvent>) => {
     e.evt.preventDefault()
@@ -222,6 +190,7 @@ export const SceneCanvas = ({ onDropFiles }: SceneCanvasProps) => {
     const onRoadItem = e.target.findAncestor?.('.road-item', true)
     const targetName = e.target.name()
     if (!onEntity && !onRoadItem && targetName !== 'keyframe' && targetName !== 'rotate-handle') {
+      setOpenClusterKey(undefined)
       select(undefined)
     }
   }
@@ -295,6 +264,20 @@ export const SceneCanvas = ({ onDropFiles }: SceneCanvasProps) => {
     return egos.length === 1 ? egos[0].name : undefined
   }, [entities])
   const px = 1 / view.scale
+  const lightClusters = useMemo(
+    () =>
+      road?.trafficLights.length
+        ? clusterTrafficLights(road.trafficLights, trafficLightClusterThreshold(px))
+        : [],
+    [road, px],
+  )
+  const openCluster = useMemo(
+    () =>
+      openClusterKey
+        ? lightClusters.find((c) => c.key === openClusterKey && c.items.length > 1)
+        : undefined,
+    [lightClusters, openClusterKey],
+  )
 
   const handleOpenEntityTab = useCallback(() => setUi({ inspectorTab: 'entity' }), [setUi])
   const handleOpenRoadTab = useCallback(() => setUi({ inspectorTab: 'road' }), [setUi])
@@ -402,17 +385,19 @@ export const SceneCanvas = ({ onDropFiles }: SceneCanvasProps) => {
           />
 
           {/* 层 2.5：动态红绿灯（悬臂/立柱位于车辆上方，播放时实时切换灯色） */}
-          {road && road.trafficLights.length > 0 && (
+          {lightClusters.length > 0 && (
             <TrafficLightsLayer
-              lights={road.trafficLights}
+              clusters={lightClusters}
               controllers={scene?.scenario.trafficSignalControllers ?? EMPTY_CONTROLLERS}
               initSignalStates={scene?.scenario.initSignalStates}
               view={view}
               px={px}
               tool={tool}
               selected={selectedRoadItem}
+              openClusterKey={openCluster?.key}
               colors={colors}
               onSelect={selectRoadItem}
+              onOpenCluster={setOpenClusterKey}
               onOpenRoadTab={handleOpenRoadTab}
             />
           )}
@@ -473,6 +458,21 @@ export const SceneCanvas = ({ onDropFiles }: SceneCanvasProps) => {
       <div className="pointer-events-none absolute top-3 left-3">
         <CanvasToolbar onZoom={(f) => zoomAt(f, size.width / 2, size.height / 2)} onFit={fit} />
       </div>
+
+      {openCluster && (
+        <TrafficLightClusterPopover
+          cluster={openCluster}
+          controllers={scene?.scenario.trafficSignalControllers ?? EMPTY_CONTROLLERS}
+          initSignalStates={scene?.scenario.initSignalStates}
+          view={view}
+          canvasWidth={size.width}
+          canvasHeight={size.height}
+          selected={selectedRoadItem}
+          onSelect={selectRoadItem}
+          onOpenRoadTab={handleOpenRoadTab}
+          onClose={() => setOpenClusterKey(undefined)}
+        />
+      )}
 
       {lanePickMode && selectedLight && (
         <LanePickBanner

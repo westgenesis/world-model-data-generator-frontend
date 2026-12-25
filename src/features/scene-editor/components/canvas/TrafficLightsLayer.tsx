@@ -1,25 +1,28 @@
 import { memo } from 'react'
-import { Circle, Group, Layer, Line, Rect } from 'react-konva'
+import { Circle, Group, Layer, Line, Rect, Text } from 'react-konva'
 import type { TrafficLightKind } from '../../core/opendrive/types'
 import { signalStateAt } from '../../core/openscenario/signals'
 import type { SignalLampState, TrafficSignalController } from '../../core/openscenario/types'
 import { moveRoadSignalByWorld } from '../../hooks/road-actions'
-import type { ResolvedTrafficLight } from '../../hooks/use-scene-model'
 import type { CanvasTool, RoadItemSelection } from '../../stores/scene-editor-store'
 import { useSceneEditorStore } from '../../stores/scene-editor-store'
 import type { CanvasView } from './DynamicLayers'
 import type { CanvasColors } from './palette'
+import type { TrafficLightCluster } from './traffic-light-clusters'
+import { hasClusterMember, pickClusterRepresentative } from './traffic-light-clusters'
 
 interface TrafficLightsLayerProps {
-  lights: readonly ResolvedTrafficLight[]
+  clusters: readonly TrafficLightCluster[]
   controllers: readonly TrafficSignalController[]
   initSignalStates?: ReadonlyMap<string, SignalLampState>
   view: CanvasView
   px: number
   tool: CanvasTool
   selected?: RoadItemSelection
+  openClusterKey?: string
   colors: CanvasColors
   onSelect: (item: RoadItemSelection) => void
+  onOpenCluster: (key: string | undefined) => void
   onOpenRoadTab: () => void
 }
 
@@ -67,22 +70,24 @@ const lampArrowPoints = (kind: TrafficLightKind, r: number): number[] | undefine
 
 /**
  * 动态红绿灯层：独立订阅播放时刻 time，播放时实时切换红/黄/绿与黄闪状态，
- * 不触发底层路网重绘。位于实体之上（悬臂/立柱在路面上方）。
+ * 不触发底层路网重绘。同杆或近距离重叠的多个信号灯自动聚合显示数量角标，点击可展开逐个点选。
  */
 export const TrafficLightsLayer = memo(function TrafficLightsLayer({
-  lights,
+  clusters,
   controllers,
   initSignalStates,
   view,
   px,
   tool,
   selected,
+  openClusterKey,
   colors,
   onSelect,
+  onOpenCluster,
   onOpenRoadTab,
 }: TrafficLightsLayerProps) {
   const time = useSceneEditorStore((s) => s.time)
-  if (!lights.length) return null
+  if (!clusters.length) return null
 
   // 保证在任意缩放比例下灯箱与三色灯都清晰可辨
   const lampR = Math.max(0.28, 4.4 * px)
@@ -91,16 +96,19 @@ export const TrafficLightsLayer = memo(function TrafficLightsLayer({
   const boxW = lampR * 2.9
   const poleR = Math.max(0.24, 3.6 * px)
   const armW = Math.max(0.14, 2.2 * px)
+  const badgeOffsetPx = Math.min(28, Math.max(12, boxH * view.scale * 0.42))
 
   return (
     <Layer>
       <Group x={view.x} y={view.y} scaleX={view.scale} scaleY={-view.scale}>
-        {lights.map((item) => {
-          const { roadId, signal: sig, x, y, travelHdg } = item
-          const active =
-            selected?.kind === 'signal' && selected.roadId === roadId && selected.id === sig.id
+        {clusters.map((cluster) => {
+          const item = pickClusterRepresentative(cluster, selected)
+          const { roadId, signal: sig, x, y, travelHdg, headX, headY } = item
+          const isCluster = cluster.items.length > 1
+          const active = hasClusterMember(cluster, selected)
+          const isExpanded = isCluster && openClusterKey === cluster.key
           const state = signalStateAt(controllers, initSignalStates, sig.id, time)
-          const headY = sig.mount === 'cantilever' ? sig.armLength : 0
+          const headYOffset = sig.mount === 'cantilever' ? sig.armLength : 0
 
           const redOn = state.lit && (state.lamp === 'red' || state.lamp === 'red-yellow')
           const yellowOn =
@@ -126,144 +134,201 @@ export const TrafficLightsLayer = memo(function TrafficLightsLayer({
           ]
           const arrowPts = lampArrowPoints(sig.lightKind, lampR)
           const pad = Math.max(0.25, 4 * px)
+          const countLabel = String(cluster.items.length)
+          const badgeR = countLabel.length > 1 ? 11 : 9.5
+
+          const handleActivate = () => {
+            if (isCluster) {
+              onOpenCluster(isExpanded ? undefined : cluster.key)
+              if (!active) onSelect({ kind: 'signal', roadId, id: sig.id })
+              onOpenRoadTab()
+              return
+            }
+            onOpenCluster(undefined)
+            onSelect({ kind: 'signal', roadId, id: sig.id })
+            onOpenRoadTab()
+          }
 
           return (
-            <Group
-              key={`${roadId}/${sig.id}`}
-              name="road-item"
-              x={x}
-              y={y}
-              rotation={(travelHdg * 180) / Math.PI}
-              draggable={tool === 'select'}
-              onMouseDown={(e) => {
-                if (tool === 'select') {
-                  e.cancelBubble = true
+            <Group key={cluster.key} name="road-item">
+              <Group
+                x={x}
+                y={y}
+                rotation={(travelHdg * 180) / Math.PI}
+                draggable={tool === 'select'}
+                onMouseDown={(e) => {
+                  if (tool === 'select') {
+                    e.cancelBubble = true
+                    if (!isCluster || !active) onSelect({ kind: 'signal', roadId, id: sig.id })
+                  }
+                }}
+                onClick={(e) => {
+                  if (tool !== 'draw') {
+                    e.cancelBubble = true
+                    handleActivate()
+                  }
+                }}
+                onDragStart={() => {
+                  onOpenCluster(undefined)
                   onSelect({ kind: 'signal', roadId, id: sig.id })
-                }
-              }}
-              onClick={(e) => {
-                if (tool !== 'draw') {
-                  e.cancelBubble = true
-                  onSelect({ kind: 'signal', roadId, id: sig.id })
-                  onOpenRoadTab()
-                }
-              }}
-              onDragStart={() => onSelect({ kind: 'signal', roadId, id: sig.id })}
-              onDragEnd={(ev) => {
-                const node = ev.target
-                const pos = node.position()
-                node.position({ x, y })
-                moveRoadSignalByWorld(roadId, sig.id, pos.x, pos.y)
-              }}
-            >
-              {/* 悬臂横杆（悬臂式从立柱 (0,0) 伸向灯头 (0, headY)） */}
-              {sig.mount === 'cantilever' && Math.abs(headY) > 0.05 && (
-                <Line
-                  points={[0, 0, 0, headY]}
-                  stroke={colors.signalPole}
-                  strokeWidth={armW}
-                  lineCap="round"
-                  hitStrokeWidth={Math.max(armW * 3, 12 * px)}
-                />
-              )}
-
-              {/* 立柱基座 */}
-              <Circle
-                x={0}
-                y={0}
-                radius={poleR}
-                fill={colors.signalPole}
-                stroke={colors.white}
-                strokeWidth={1}
-                strokeScaleEnabled={false}
-                hitStrokeWidth={Math.max(poleR * 2, 12 * px)}
-              />
-              <Circle
-                x={0}
-                y={0}
-                radius={poleR * 0.42}
-                fill={colors.white}
-                opacity={0.75}
-                listening={false}
-              />
-
-              {/* 信号灯箱（位于 headY，灯面朝向 -x 迎向驶来车辆） */}
-              <Group x={0} y={headY}>
-                {/* 亮灯外光晕，便于远距离一眼识别当前灯色 */}
-                {activeColor && (
-                  <Circle
-                    x={0}
-                    y={0}
-                    radius={boxH * 0.72}
-                    fill={activeColor}
-                    opacity={0.18}
-                    listening={false}
+                }}
+                onDragEnd={(ev) => {
+                  const node = ev.target
+                  const pos = node.position()
+                  node.position({ x, y })
+                  moveRoadSignalByWorld(roadId, sig.id, pos.x, pos.y)
+                }}
+              >
+                {/* 悬臂横杆（悬臂式从立柱 (0,0) 伸向灯头 (0, headYOffset)） */}
+                {sig.mount === 'cantilever' && Math.abs(headYOffset) > 0.05 && (
+                  <Line
+                    points={[0, 0, 0, headYOffset]}
+                    stroke={colors.signalPole}
+                    strokeWidth={armW}
+                    lineCap="round"
+                    hitStrokeWidth={Math.max(armW * 3, 12 * px)}
                   />
                 )}
 
-                {/* 迎车面遮阳檐指示（指向 -x，表示对向来车方向可见） */}
-                <Line
-                  closed
-                  points={[
-                    -boxW / 2,
-                    -boxH * 0.34,
-                    -boxW / 2 - lampR * 1.15,
-                    0,
-                    -boxW / 2,
-                    boxH * 0.34,
-                  ]}
-                  fill={activeColor ?? colors.signalHousing}
-                  opacity={activeColor ? 0.9 : 0.7}
+                {/* 立柱基座 */}
+                <Circle
+                  x={0}
+                  y={0}
+                  radius={poleR}
+                  fill={colors.signalPole}
+                  stroke={colors.white}
+                  strokeWidth={1}
+                  strokeScaleEnabled={false}
+                  hitStrokeWidth={Math.max(poleR * 2, 12 * px)}
+                />
+                <Circle
+                  x={0}
+                  y={0}
+                  radius={poleR * 0.42}
+                  fill={colors.white}
+                  opacity={0.75}
                   listening={false}
                 />
 
-                {/* 黑色灯箱外壳 */}
-                <Rect
-                  x={-boxW / 2}
-                  y={-boxH / 2}
-                  width={boxW}
-                  height={boxH}
-                  cornerRadius={boxW * 0.36}
-                  fill={colors.signalHousing}
-                  stroke={active ? colors.selected : colors.white}
-                  strokeWidth={active ? 2 : 1.2}
-                  strokeScaleEnabled={false}
-                />
-
-                {/* 三色灯珠 */}
-                {lamps.map((lamp, idx) => (
-                  <Group key={idx} x={0} y={lamp.offset} listening={false}>
+                {/* 信号灯箱（位于 headYOffset，灯面朝向 -x 迎向驶来车辆） */}
+                <Group x={0} y={headYOffset}>
+                  {/* 亮灯外光晕，便于远距离一眼识别当前灯色 */}
+                  {activeColor && (
                     <Circle
-                      radius={lampR}
-                      fill={lamp.on ? lamp.color : colors.signalOff}
-                      shadowColor={lamp.on ? lamp.color : undefined}
-                      shadowBlur={lamp.on ? 10 : 0}
-                      shadowOpacity={lamp.on ? 0.85 : 0}
+                      x={0}
+                      y={0}
+                      radius={boxH * 0.72}
+                      fill={activeColor}
+                      opacity={0.18}
+                      listening={false}
                     />
-                    {arrowPts && lamp.on && (
-                      <Line closed points={arrowPts} fill={colors.signalHousing} opacity={0.9} />
-                    )}
-                  </Group>
-                ))}
+                  )}
 
-                {/* 选中外框 */}
-                {active && (
-                  <Rect
-                    x={-boxW / 2 - pad}
-                    y={-boxH / 2 - pad}
-                    width={boxW + pad * 2}
-                    height={boxH + pad * 2}
-                    cornerRadius={boxW * 0.45}
-                    stroke={colors.selected}
-                    strokeWidth={2}
-                    strokeScaleEnabled={false}
-                    shadowColor={colors.selected}
-                    shadowBlur={10}
-                    shadowOpacity={0.65}
+                  {/* 迎车面遮阳檐指示（指向 -x，表示对向来车方向可见） */}
+                  <Line
+                    closed
+                    points={[
+                      -boxW / 2,
+                      -boxH * 0.34,
+                      -boxW / 2 - lampR * 1.15,
+                      0,
+                      -boxW / 2,
+                      boxH * 0.34,
+                    ]}
+                    fill={activeColor ?? colors.signalHousing}
+                    opacity={activeColor ? 0.9 : 0.7}
                     listening={false}
                   />
-                )}
+
+                  {/* 黑色灯箱外壳 */}
+                  <Rect
+                    x={-boxW / 2}
+                    y={-boxH / 2}
+                    width={boxW}
+                    height={boxH}
+                    cornerRadius={boxW * 0.36}
+                    fill={colors.signalHousing}
+                    stroke={active || isExpanded ? colors.selected : colors.white}
+                    strokeWidth={active || isExpanded ? 2 : 1.2}
+                    strokeScaleEnabled={false}
+                  />
+
+                  {/* 三色灯珠 */}
+                  {lamps.map((lamp, idx) => (
+                    <Group key={idx} x={0} y={lamp.offset} listening={false}>
+                      <Circle
+                        radius={lampR}
+                        fill={lamp.on ? lamp.color : colors.signalOff}
+                        shadowColor={lamp.on ? lamp.color : undefined}
+                        shadowBlur={lamp.on ? 10 : 0}
+                        shadowOpacity={lamp.on ? 0.85 : 0}
+                      />
+                      {arrowPts && lamp.on && (
+                        <Line closed points={arrowPts} fill={colors.signalHousing} opacity={0.9} />
+                      )}
+                    </Group>
+                  ))}
+
+                  {/* 选中或展开外框 */}
+                  {(active || isExpanded) && (
+                    <Rect
+                      x={-boxW / 2 - pad}
+                      y={-boxH / 2 - pad}
+                      width={boxW + pad * 2}
+                      height={boxH + pad * 2}
+                      cornerRadius={boxW * 0.45}
+                      stroke={colors.selected}
+                      strokeWidth={2}
+                      strokeScaleEnabled={false}
+                      shadowColor={colors.selected}
+                      shadowBlur={10}
+                      shadowOpacity={0.65}
+                      listening={false}
+                    />
+                  )}
+                </Group>
               </Group>
+
+              {/* 同杆/重叠聚合数量角标（以 1:1 屏幕像素正向绘制，不随灯箱旋转倒置） */}
+              {isCluster && (
+                <Group
+                  x={headX}
+                  y={headY}
+                  scaleX={px}
+                  scaleY={-px}
+                  onMouseDown={(e) => {
+                    if (tool === 'select') e.cancelBubble = true
+                  }}
+                  onClick={(e) => {
+                    if (tool !== 'draw') {
+                      e.cancelBubble = true
+                      handleActivate()
+                    }
+                  }}
+                >
+                  <Circle
+                    x={badgeOffsetPx}
+                    y={-badgeOffsetPx}
+                    radius={badgeR}
+                    fill={active || isExpanded ? colors.selected : colors.vehicle}
+                    stroke={colors.white}
+                    strokeWidth={1.8}
+                    shadowColor="rgba(0,0,0,0.35)"
+                    shadowBlur={4}
+                  />
+                  <Text
+                    x={badgeOffsetPx - badgeR}
+                    y={-badgeOffsetPx - 5.5}
+                    width={badgeR * 2}
+                    align="center"
+                    text={countLabel}
+                    fontSize={11}
+                    fontStyle="bold"
+                    fill={colors.white}
+                    listening={false}
+                  />
+                </Group>
+              )}
             </Group>
           )
         })}

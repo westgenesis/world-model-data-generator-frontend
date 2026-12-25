@@ -211,8 +211,16 @@ export const updateRoadObject = (
   }
   if (patch.crosswalkStyle) {
     const existing = children(el, 'userData').find((u) => strAttr(u, 'code') === 'wmdg:crosswalk')
-    const curW = Number(existing?.getAttribute('stripeWidth') ?? 0.45) || 0.45
-    const curG = Number(existing?.getAttribute('stripeGap') ?? 0.45) || 0.45
+    const marking = children(el, 'markings')
+      .flatMap((c) => children(c, 'marking'))
+      .find((m) => m.hasAttribute('lineLength') || m.hasAttribute('spaceLength'))
+    const curW =
+      Number(
+        existing?.getAttribute('stripeWidth') ?? marking?.getAttribute('lineLength') ?? 0.45,
+      ) || 0.45
+    const curG =
+      Number(existing?.getAttribute('stripeGap') ?? marking?.getAttribute('spaceLength') ?? 0.45) ||
+      0.45
     upsertUserData(next, el, 'wmdg:crosswalk', {
       stripeWidth: patch.crosswalkStyle.stripeWidth ?? curW,
       stripeGap: patch.crosswalkStyle.stripeGap ?? curG,
@@ -431,12 +439,15 @@ export const updateRoadSignal = (
       (u) => strAttr(u, 'code') === 'wmdg:trafficLight',
     )
     const curKind = existing?.getAttribute('lightKind') ?? 'standard'
-    const curMount = existing?.getAttribute('mount') ?? 'cantilever'
-    const curArm = Number(existing?.getAttribute('armLength') ?? 4.5)
+    const nextMount = patch.mount ?? existing?.getAttribute('mount') ?? 'pole'
+    const rawArm = existing?.getAttribute('armLength')
+    const curArm = rawArm !== null && rawArm !== undefined ? Number(rawArm) : 0
     upsertUserData(next, el, 'wmdg:trafficLight', {
       lightKind: patch.lightKind ?? curKind,
-      mount: patch.mount ?? curMount,
-      armLength: patch.armLength ?? (Number.isFinite(curArm) ? curArm : 4.5),
+      mount: nextMount,
+      armLength:
+        patch.armLength ??
+        (Number.isFinite(curArm) ? curArm : nextMount === 'cantilever' ? 4.5 : 0),
     })
   }
   return next

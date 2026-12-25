@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import type { NetworkMesh } from '../core/opendrive/lanes'
 import { buildNetworkMesh, roadToWorld } from '../core/opendrive/lanes'
-import type { ResolvedObjectOutline } from '../core/opendrive/object-geometry'
+import type { ResolvedMarkingEdge, ResolvedObjectOutline } from '../core/opendrive/object-geometry'
 import { resolveRoadObjectGeometry } from '../core/opendrive/object-geometry'
 import { parseOpenDrive } from '../core/opendrive/parse'
 import type { Road, RoadNetwork, RoadObject, RoadSignal } from '../core/opendrive/types'
@@ -37,6 +37,8 @@ export interface ResolvedRoadObject {
   localOutlines?: ResolvedObjectOutline[]
   /** 首个轮廓的局部坐标系顶点 [u0, v0, …]（兼容字段） */
   localPolygon?: number[]
+  /** 斑马线 2 点参考边与标线宽度信息 */
+  markingEdge?: ResolvedMarkingEdge
 }
 
 /** 解析后的红绿灯信号，含立柱与灯头世界坐标 */

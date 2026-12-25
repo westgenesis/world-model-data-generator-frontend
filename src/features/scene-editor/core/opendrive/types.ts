@@ -104,17 +104,35 @@ export interface CrosswalkStyle {
 
 /** 物体多边形顶点（相对物体局部坐标系 u/v 或道路坐标系 s/t） */
 export type ObjectOutlineCorner =
-  { kind: 'local'; u: number; v: number } | { kind: 'road'; s: number; t: number }
+  | { kind: 'local'; id?: string; u: number; v: number }
+  | { kind: 'road'; id?: string; s: number; t: number }
 
 /** 物体多边形轮廓（对应 OpenDRIVE 1.4 <outline> 或 1.6+ <outlines><outline>） */
 export interface ObjectOutline {
   id?: string
   fillType?: string
-  /** 是否闭合多边形（OpenDRIVE 默认 true） */
+  /** 是否闭合多边形（OpenDRIVE 默认 true，少于 3 个顶点时自动视为非闭合） */
   closed: boolean
   /** 是否外轮廓（false 表示内孔，OpenDRIVE 默认 true） */
   outer: boolean
   corners: ObjectOutlineCorner[]
+}
+
+/** 物体标线定义（对应 OpenDRIVE <markings><marking>） */
+export interface ObjectMarking {
+  color?: string
+  /** 标线宽度（垂直于参考边，m） */
+  width?: number
+  /** 虚线单段实线长（沿参考边，m） */
+  lineLength?: number
+  /** 虚线单段间隔长（沿参考边，m） */
+  spaceLength?: number
+  /** 起点缩进（m） */
+  startOffset?: number
+  /** 终点缩进（m） */
+  stopOffset?: number
+  /** 引用的轮廓顶点 id 列表（<cornerReference id="..."/>） */
+  cornerRefs?: string[]
 }
 
 /** 道路物体语义分类：斑马线、导向箭头、通用路面标线（如 subtype="other"） */
@@ -141,6 +159,8 @@ export interface RoadObject {
   outline?: ObjectOutlineCorner[]
   /** 全部多边形轮廓（支持 OpenDRIVE 1.6+ 多 <outline>、closed 与 outer 内孔属性） */
   outlines?: ObjectOutline[]
+  /** 物体标线配置（来自 <markings><marking>） */
+  markings?: ObjectMarking[]
   /** 标线颜色（来自 <markings><marking color="..."/> 或 <material roadMarkColor="..."/>，缺省按白色处理） */
   markingColor?: string
   /** 语义分类（解析后供渲染与编辑识别） */

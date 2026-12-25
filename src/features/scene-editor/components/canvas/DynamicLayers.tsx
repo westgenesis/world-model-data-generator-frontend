@@ -6,16 +6,12 @@ import { moveEntity } from '../../hooks/scene-actions'
 import { useEntityPoses } from '../../hooks/use-entity-poses'
 import type { SceneModel } from '../../hooks/use-scene-model'
 import type { CanvasTool } from '../../stores/scene-editor-store'
+import type { CanvasView } from './canvas-view'
 import { SensorCoverage, SensorMounts } from './EgoSensors'
 import { EntityShape } from './EntityShape'
 import type { CanvasColors } from './palette'
 
-/** 画布视图变换 */
-export interface CanvasView {
-  x: number
-  y: number
-  scale: number
-}
+export type { CanvasView }
 
 interface DynamicEntitiesLayerProps {
   scene: SceneModel | undefined

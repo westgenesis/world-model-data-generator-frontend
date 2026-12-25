@@ -1,6 +1,9 @@
 import { memo } from 'react'
 import { Group, Line, Rect, Shape } from 'react-konva'
-import type { ResolvedObjectOutline } from '../../core/opendrive/object-geometry'
+import type {
+  ResolvedMarkingEdge,
+  ResolvedObjectOutline,
+} from '../../core/opendrive/object-geometry'
 import { computeCrosswalkLayout } from '../../core/opendrive/object-geometry'
 import { DEFAULT_CROSSWALK_STYLE } from '../../core/opendrive/parse'
 import type { TurnArrowType } from '../../core/opendrive/types'
@@ -53,12 +56,25 @@ export const RoadObjectsLayer = memo(function RoadObjectsLayer({
   onOpenRoadTab,
 }: RoadObjectsLayerProps) {
   return items.map((item) => {
-    const { roadId, object: obj, x, y, hdg, length, width, centerU, centerV, localOutlines } = item
+    const {
+      roadId,
+      object: obj,
+      x,
+      y,
+      hdg,
+      length,
+      width,
+      centerU,
+      centerV,
+      localOutlines,
+      markingEdge,
+    } = item
     const active =
       selected?.kind === 'object' && selected.roadId === roadId && selected.id === obj.id
     const pad = Math.max(0.25, 4 * px)
     const hitL = Math.max(length, 16 * px)
     const hitW = Math.max(width, 16 * px)
+    const boxAngleDeg = markingEdge ? (markingEdge.angleRad * 180) / Math.PI : 0
     const fill = markingFill(obj.markingColor, colors)
 
     return (
@@ -91,13 +107,9 @@ export const RoadObjectsLayer = memo(function RoadObjectsLayer({
         }}
       >
         {/* 点击与拖拽命中区 */}
-        <Rect
-          x={centerU - hitL / 2}
-          y={centerV - hitW / 2}
-          width={hitL}
-          height={hitW}
-          fill="transparent"
-        />
+        <Group x={centerU} y={centerV} rotation={boxAngleDeg}>
+          <Rect x={-hitL / 2} y={-hitW / 2} width={hitL} height={hitW} fill="transparent" />
+        </Group>
 
         {obj.semantic === 'crosswalk' && (
           <CrosswalkGraphic
@@ -106,6 +118,7 @@ export const RoadObjectsLayer = memo(function RoadObjectsLayer({
             centerU={centerU}
             centerV={centerV}
             localOutlines={localOutlines}
+            markingEdge={markingEdge}
             stripeWidth={obj.crosswalkStyle?.stripeWidth ?? DEFAULT_CROSSWALK_STYLE.stripeWidth}
             stripeGap={obj.crosswalkStyle?.stripeGap ?? DEFAULT_CROSSWALK_STYLE.stripeGap}
             fill={fill}
@@ -136,20 +149,22 @@ export const RoadObjectsLayer = memo(function RoadObjectsLayer({
         )}
 
         {active && (
-          <Rect
-            x={centerU - length / 2 - pad}
-            y={centerV - width / 2 - pad}
-            width={length + pad * 2}
-            height={width + pad * 2}
-            cornerRadius={pad * 0.6}
-            stroke={colors.selected}
-            strokeWidth={2}
-            strokeScaleEnabled={false}
-            shadowColor={colors.selected}
-            shadowBlur={8}
-            shadowOpacity={0.55}
-            listening={false}
-          />
+          <Group x={centerU} y={centerV} rotation={boxAngleDeg} listening={false}>
+            <Rect
+              x={-length / 2 - pad}
+              y={-width / 2 - pad}
+              width={length + pad * 2}
+              height={width + pad * 2}
+              cornerRadius={pad * 0.6}
+              stroke={colors.selected}
+              strokeWidth={2}
+              strokeScaleEnabled={false}
+              shadowColor={colors.selected}
+              shadowBlur={8}
+              shadowOpacity={0.55}
+              listening={false}
+            />
+          </Group>
         )}
       </Group>
     )
@@ -305,6 +320,7 @@ const CrosswalkGraphic = ({
   centerU,
   centerV,
   localOutlines,
+  markingEdge,
   stripeWidth,
   stripeGap,
   fill,
@@ -314,6 +330,7 @@ const CrosswalkGraphic = ({
   centerU: number
   centerV: number
   localOutlines?: readonly ResolvedObjectOutline[]
+  markingEdge?: ResolvedMarkingEdge
   stripeWidth: number
   stripeGap: number
   fill: string
@@ -324,6 +341,7 @@ const CrosswalkGraphic = ({
     centerU,
     centerV,
     localOutlines,
+    markingEdge,
     stripeWidth,
     stripeGap,
   })

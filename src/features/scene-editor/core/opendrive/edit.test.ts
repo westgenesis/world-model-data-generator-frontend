@@ -102,7 +102,8 @@ describe('OpenDRIVE objects & signals 解析与投影', () => {
       id: '20',
       isTrafficLight: true,
       lightKind: 'left',
-      mount: 'cantilever',
+      mount: 'pole',
+      armLength: 0,
       validities: [{ fromLane: -1, toLane: -1 }],
     })
     expect(road.signals[1].isTrafficLight).toBe(false)

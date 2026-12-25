@@ -5,6 +5,7 @@
 import { child, children, numAttr, strAttr } from '../xml'
 import type {
   CrosswalkStyle,
+  ObjectMarking,
   ObjectOutline,
   ObjectOutlineCorner,
   RoadObject,
@@ -101,6 +102,7 @@ const readOrientation = (el: Element): '+' | '-' | 'none' => {
 
 /**
  * 读取 object 的全部 outline 轮廓（支持 OpenDRIVE 1.4 的 <outline> 与 1.6+ 的 <outlines><outline>）
+ * 允许 2 顶点参考边轮廓（如斑马线 centerline + <marking>），顶点少于 3 个时自动标记为非闭合。
  * @param el - object 元素
  * @returns 轮廓列表；无有效轮廓时返回 undefined
  */
@@ -112,21 +114,32 @@ const readOutlines = (el: Element): ObjectOutline[] | undefined => {
   if (!outlineEls.length) return undefined
   const outlines: ObjectOutline[] = []
   for (const outlineEl of outlineEls) {
-    const closed = strAttr(outlineEl, 'closed').toLowerCase() !== 'false'
+    const rawClosed = strAttr(outlineEl, 'closed').toLowerCase() !== 'false'
     const outer = strAttr(outlineEl, 'outer').toLowerCase() !== 'false'
     const corners: ObjectOutlineCorner[] = []
     for (const c of children(outlineEl)) {
+      const cornerId = strAttr(c, 'id') || undefined
       if (c.tagName === 'cornerLocal') {
-        corners.push({ kind: 'local', u: numAttr(c, 'u'), v: numAttr(c, 'v') })
+        corners.push({
+          kind: 'local',
+          ...(cornerId ? { id: cornerId } : {}),
+          u: numAttr(c, 'u'),
+          v: numAttr(c, 'v'),
+        })
       } else if (c.tagName === 'cornerRoad') {
-        corners.push({ kind: 'road', s: numAttr(c, 's'), t: numAttr(c, 't') })
+        corners.push({
+          kind: 'road',
+          ...(cornerId ? { id: cornerId } : {}),
+          s: numAttr(c, 's'),
+          t: numAttr(c, 't'),
+        })
       }
     }
-    if (corners.length >= (closed ? 3 : 2)) {
+    if (corners.length >= 2) {
       outlines.push({
         id: strAttr(outlineEl, 'id') || undefined,
         fillType: strAttr(outlineEl, 'fillType') || undefined,
-        closed,
+        closed: rawClosed && corners.length >= 3,
         outer,
         corners,
       })
@@ -135,8 +148,40 @@ const readOutlines = (el: Element): ObjectOutline[] | undefined => {
   return outlines.length > 0 ? outlines : undefined
 }
 
+/** 读取物体 <markings><marking> 列表 */
+const readMarkings = (el: Element): ObjectMarking[] | undefined => {
+  const markingEls = children(el, 'markings').flatMap((container) => children(container, 'marking'))
+  if (!markingEls.length) return undefined
+  const markings: ObjectMarking[] = markingEls.map((m) => {
+    const color = strAttr(m, 'color').trim().toLowerCase() || undefined
+    const width = m.hasAttribute('width') ? numAttr(m, 'width') : undefined
+    const lineLength = m.hasAttribute('lineLength') ? numAttr(m, 'lineLength') : undefined
+    const spaceLength = m.hasAttribute('spaceLength') ? numAttr(m, 'spaceLength') : undefined
+    const startOffset = m.hasAttribute('startOffset') ? numAttr(m, 'startOffset') : undefined
+    const stopOffset = m.hasAttribute('stopOffset') ? numAttr(m, 'stopOffset') : undefined
+    const refs = children(m, 'cornerReference')
+      .map((r) => strAttr(r, 'id'))
+      .filter(Boolean)
+    return {
+      ...(color ? { color } : {}),
+      ...(width !== undefined && width > 0 ? { width } : {}),
+      ...(lineLength !== undefined && lineLength > 0 ? { lineLength } : {}),
+      ...(spaceLength !== undefined && spaceLength > 0 ? { spaceLength } : {}),
+      ...(startOffset !== undefined && startOffset > 0 ? { startOffset } : {}),
+      ...(stopOffset !== undefined && stopOffset > 0 ? { stopOffset } : {}),
+      ...(refs.length > 0 ? { cornerRefs: refs } : {}),
+    }
+  })
+  return markings.length > 0 ? markings : undefined
+}
+
 /** 读取物体标线颜色（支持 <markings><marking color="..."/> 与 <material roadMarkColor="..."/>） */
-const readMarkingColor = (el: Element): string | undefined => {
+const readMarkingColor = (
+  el: Element,
+  markings: readonly ObjectMarking[] | undefined,
+): string | undefined => {
+  const fromMarkings = markings?.find((m) => m.color)?.color
+  if (fromMarkings) return fromMarkings
   for (const m of children(child(el, 'markings'), 'marking')) {
     const color = strAttr(m, 'color').trim().toLowerCase()
     if (color) return color
@@ -168,6 +213,10 @@ export const readRoadObject = (el: Element): RoadObject => {
   const resolvedArrowType =
     parseTurnArrowType(strAttr(arrowData, 'arrowType')) ?? subtypeArrow ?? parseTurnArrowType(name)
 
+  const outlines = readOutlines(el)
+  const markings = readMarkings(el)
+  const cwMarking = markings?.find((m) => m.lineLength !== undefined || m.spaceLength !== undefined)
+
   let semantic: RoadObjectSemantic | undefined
   let arrowType: TurnArrowType | undefined
   let crosswalkStyle: CrosswalkStyle | undefined
@@ -184,9 +233,16 @@ export const readRoadObject = (el: Element): RoadObject => {
     crosswalkStyle = {
       stripeWidth: Math.max(
         0.1,
-        numAttr(cwData, 'stripeWidth', DEFAULT_CROSSWALK_STYLE.stripeWidth),
+        numAttr(
+          cwData,
+          'stripeWidth',
+          cwMarking?.lineLength ?? DEFAULT_CROSSWALK_STYLE.stripeWidth,
+        ),
       ),
-      stripeGap: Math.max(0.1, numAttr(cwData, 'stripeGap', DEFAULT_CROSSWALK_STYLE.stripeGap)),
+      stripeGap: Math.max(
+        0.1,
+        numAttr(cwData, 'stripeGap', cwMarking?.spaceLength ?? DEFAULT_CROSSWALK_STYLE.stripeGap),
+      ),
     }
   } else if (
     typeLower === 'arrow' ||
@@ -208,8 +264,6 @@ export const readRoadObject = (el: Element): RoadObject => {
     semantic = 'roadMark'
   }
 
-  const outlines = readOutlines(el)
-
   return {
     id,
     name,
@@ -225,7 +279,8 @@ export const readRoadObject = (el: Element): RoadObject => {
     orientation: readOrientation(el),
     outline: outlines?.[0]?.corners,
     outlines,
-    markingColor: readMarkingColor(el),
+    markings,
+    markingColor: readMarkingColor(el, markings),
     semantic,
     arrowType,
     crosswalkStyle,
@@ -305,8 +360,9 @@ export const readRoadSignal = (el: Element): RoadSignal => {
         name.includes('信号灯')))
 
   const udMount = strAttr(tlData, 'mount')
-  const mount: TrafficLightMount =
-    udMount === 'cantilever' || udMount === 'pole' ? udMount : zOffset >= 4 ? 'cantilever' : 'pole'
+  // 仅在显式配置 wmdg:trafficLight mount="cantilever" 时按悬臂渲染；
+  // 外部标准 OpenDRIVE <signal> 的 (s, t) 本身就是信号灯坐标，不再按 zOffset 凭空附加 4.5 m 偏移
+  const mount: TrafficLightMount = udMount === 'cantilever' ? 'cantilever' : 'pole'
 
   const defaultArm = mount === 'cantilever' ? 4.5 : 0
   const armLength = tlData?.hasAttribute('armLength')
