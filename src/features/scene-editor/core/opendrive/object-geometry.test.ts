@@ -1,8 +1,16 @@
 import Konva from 'konva'
+import type { ReactElement } from 'react'
 import { describe, expect, it } from 'vitest'
+import { objectParts } from '../../components/canvas/object-shapes'
+import { CANVAS_PALETTE } from '../../components/canvas/palette'
+import { createShapeKit } from '../../components/canvas/shape-kit'
 import { parseXml } from '../xml'
 import { moveRoadObject, updateRoadObject } from './edit'
-import { localCornerToWorld, resolveRoadObjectGeometry } from './object-geometry'
+import {
+  computeCrosswalkLayout,
+  localCornerToWorld,
+  resolveRoadObjectGeometry,
+} from './object-geometry'
 import { parseOpenDrive, parseTurnArrowType } from './parse'
 
 describe('OpenDRIVE 地面标记箭头与 outline/hdg 规范校验', () => {
@@ -293,5 +301,113 @@ describe('OpenDRIVE 地面标记箭头与 outline/hdg 规范校验', () => {
     expect(parseTurnArrowType('直行左转右转')).toBe('straight-left-right')
     expect(parseTurnArrowType('调头')).toBe('u-turn')
     expect(parseTurnArrowType('turnaround')).toBe('u-turn')
+  })
+})
+
+describe('斑马线条纹长轴排布规范（OpenDRIVE 与 OpenSCENARIO）', () => {
+  it('无轮廓且 length > width（37 m × 5.98 m）时，条纹沿 u 长轴重复排列、单根沿 v 短轴延伸', () => {
+    const layout = computeCrosswalkLayout({
+      length: 37,
+      width: 5.98,
+      centerU: 0,
+      centerV: 0,
+      stripeWidth: 0.45,
+      stripeGap: 0.45,
+    })
+    expect(layout.angleRad).toBeCloseTo(0, 6)
+    expect(layout.repeatSpan).toBeCloseTo(37, 6)
+    expect(layout.stripeLength).toBeCloseTo(5.98, 6)
+    expect(layout.count).toBe(41)
+  })
+
+  it('无轮廓且 width >= length（4 m × 14 m）时，兼容沿 v 长轴重复排列、单根沿 u 短轴延伸', () => {
+    const layout = computeCrosswalkLayout({
+      length: 4,
+      width: 14,
+      centerU: 0,
+      centerV: 0,
+      stripeWidth: 0.45,
+      stripeGap: 0.45,
+    })
+    expect(layout.angleRad).toBeCloseTo(Math.PI / 2, 6)
+    expect(layout.repeatSpan).toBeCloseTo(14, 6)
+    expect(layout.stripeLength).toBeCloseTo(4, 6)
+    expect(layout.count).toBe(16)
+  })
+
+  it('带斜向 <outline> 的斑马线按最小面积外接矩形的长轴方向排列条纹', () => {
+    const theta = Math.PI / 6 // 30°
+    const cos = Math.cos(theta)
+    const sin = Math.sin(theta)
+    const cx = 3
+    const cy = -2
+    const halfL = 37 / 2
+    const halfW = 5.98 / 2
+    const corners: [number, number][] = [
+      [-halfL, -halfW],
+      [halfL, -halfW],
+      [halfL, halfW],
+      [-halfL, halfW],
+    ].map(([lu, lv]) => [cx + lu * cos - lv * sin, cy + lu * sin + lv * cos])
+
+    const xodr = `<?xml version="1.0" encoding="UTF-8"?>
+<OpenDRIVE>
+  <header revMajor="1" revMinor="6"/>
+  <road id="1" length="100" junction="-1">
+    <planView><geometry s="0" x="0" y="0" hdg="0" length="100"><line/></geometry></planView>
+    <lanes>
+      <laneSection s="0">
+        <center><lane id="0" type="none"/></center>
+        <right><lane id="-1" type="driving"><width sOffset="0" a="3.5" b="0" c="0" d="0"/></lane></right>
+      </laneSection>
+    </lanes>
+    <objects>
+      <object id="501" name="Crosswalk_Oblique" type="crosswalk" s="50" t="0" hdg="0" length="0" width="0">
+        <outline>
+          ${corners.map(([u, v]) => `<cornerLocal u="${u}" v="${v}"/>`).join('\n          ')}
+        </outline>
+      </object>
+    </objects>
+  </road>
+</OpenDRIVE>`
+
+    const net = parseOpenDrive(parseXml(xodr).doc)
+    const geom = resolveRoadObjectGeometry(net.roads[0], net.roads[0].objects[0])!
+    const layout = computeCrosswalkLayout({
+      length: geom.length,
+      width: geom.width,
+      centerU: geom.centerU,
+      centerV: geom.centerV,
+      localOutlines: geom.localOutlines,
+      stripeWidth: 0.45,
+      stripeGap: 0.45,
+    })
+
+    expect(layout.angleRad).toBeCloseTo(theta, 6)
+    expect(layout.repeatSpan).toBeCloseTo(37, 5)
+    expect(layout.stripeLength).toBeCloseTo(5.98, 5)
+    expect(layout.originU).toBeCloseTo(cx, 5)
+    expect(layout.originV).toBeCloseTo(cy, 5)
+    expect(layout.count).toBe(41)
+  })
+
+  it('OpenSCENARIO MiscObject 斑马线同样按长轴重复排列条纹', () => {
+    const ctxLongU = { cx: 0, L: 37, W: 5.98, colors: CANVAS_PALETTE.light, body: '#fff', px: 0.1 }
+    const stripesU = objectParts(createShapeKit(ctxLongU), ctxLongU, 'crosswalk') as ReactElement<{
+      width: number
+      height: number
+    }>[]
+    expect(stripesU).toHaveLength(41)
+    expect(stripesU[0].props.width).toBeCloseTo(0.45, 4)
+    expect(stripesU[0].props.height).toBeCloseTo(5.98, 4)
+
+    const ctxLongV = { cx: 0, L: 4, W: 14, colors: CANVAS_PALETTE.light, body: '#fff', px: 0.1 }
+    const stripesV = objectParts(createShapeKit(ctxLongV), ctxLongV, 'crosswalk') as ReactElement<{
+      width: number
+      height: number
+    }>[]
+    expect(stripesV).toHaveLength(16)
+    expect(stripesV[0].props.width).toBeCloseTo(4, 4)
+    expect(stripesV[0].props.height).toBeCloseTo(0.45, 4)
   })
 })

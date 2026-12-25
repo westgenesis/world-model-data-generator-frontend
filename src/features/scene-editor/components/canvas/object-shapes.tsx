@@ -212,10 +212,18 @@ const OBJECT_PARTS: Partial<Record<ShapeVariant, Parts>> = {
       k.circle(`blob-${i}`, u, v, r, colors.tree, { opacity: 0.85, ...k.outline }),
     )
   },
-  crosswalk: (k, { W, colors }) => {
-    // 斑马线：条纹平行于行车方向，宽 0.45 m、间距 0.45 m，横跨宽度方向
+  crosswalk: (k, { L, W, colors }) => {
+    // 斑马线：条纹沿长轴重复排列（宽 0.45 m、间距 0.45 m），单根条纹沿短轴延伸
+    if (L > W) {
+      const n = repeat(L, 0.9, 1)
+      const stripe = Math.min(1, 0.45 / L)
+      return Array.from({ length: n }, (_, i) => {
+        const u = -0.5 + (i + 0.5) / n
+        return k.rect(`stripe-${i}`, u - stripe / 2, u + stripe / 2, -0.5, 0.5, colors.marking)
+      })
+    }
     const n = repeat(W, 0.9, 1)
-    const stripe = 0.45 / W
+    const stripe = Math.min(1, 0.45 / W)
     return Array.from({ length: n }, (_, i) => {
       const v = -0.5 + (i + 0.5) / n
       return k.rect(`stripe-${i}`, -0.5, 0.5, v - stripe / 2, v + stripe / 2, colors.marking)

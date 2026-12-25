@@ -1,6 +1,7 @@
 import { memo } from 'react'
 import { Group, Line, Rect, Shape } from 'react-konva'
 import type { ResolvedObjectOutline } from '../../core/opendrive/object-geometry'
+import { computeCrosswalkLayout } from '../../core/opendrive/object-geometry'
 import { DEFAULT_CROSSWALK_STYLE } from '../../core/opendrive/parse'
 import type { TurnArrowType } from '../../core/opendrive/types'
 import { moveRoadObjectByWorld } from '../../hooks/road-actions'
@@ -295,8 +296,8 @@ const RoadMarkGraphic = ({
 }
 
 /**
- * 斑马线图形：按条纹宽与间距沿横跨方向（v 轴）均匀排布白色矩形条纹。
- * 当原对象带 outline 时同时绘制淡色边界提示。
+ * 斑马线图形：按条纹宽与间距沿长轴方向均匀重复排列白色条纹，单根条纹沿短轴延伸。
+ * 当原对象带闭合 outline 时，沿轮廓最小面积外接矩形的长轴排布并将条纹裁剪在轮廓多边形内，同时绘制淡色边界提示。
  */
 const CrosswalkGraphic = ({
   length,
@@ -317,12 +318,17 @@ const CrosswalkGraphic = ({
   stripeGap: number
   fill: string
 }) => {
-  const sw = Math.max(0.1, stripeWidth)
-  const sg = Math.max(0.05, stripeGap)
-  const pitch = sw + sg
-  const count = Math.max(1, Math.floor((width + sg) / pitch))
-  const totalSpan = count * sw + (count - 1) * sg
-  const startV = centerV - totalSpan / 2
+  const layout = computeCrosswalkLayout({
+    length,
+    width,
+    centerU,
+    centerV,
+    localOutlines,
+    stripeWidth,
+    stripeGap,
+  })
+  const closedOutlines = localOutlines?.filter((o) => o.closed && o.points.length >= 6) ?? []
+  const hasHole = closedOutlines.some((o) => !o.outer)
 
   return (
     <Group listening={false}>
@@ -339,17 +345,39 @@ const CrosswalkGraphic = ({
           perfectDrawEnabled={false}
         />
       ))}
-      {Array.from({ length: count }, (_, i) => (
-        <Rect
-          key={i}
-          x={centerU - length / 2}
-          y={startV + i * pitch}
-          width={length}
-          height={sw}
-          fill={fill}
-          perfectDrawEnabled={false}
-        />
-      ))}
+      <Shape
+        fill={fill}
+        perfectDrawEnabled={false}
+        sceneFunc={(ctx, shape) => {
+          ctx.save()
+          if (closedOutlines.length > 0) {
+            ctx.beginPath()
+            for (const o of closedOutlines) {
+              const pts = o.points
+              ctx.moveTo(pts[0], pts[1])
+              for (let i = 2; i < pts.length; i += 2) {
+                ctx.lineTo(pts[i], pts[i + 1])
+              }
+              ctx.closePath()
+            }
+            ctx.clip(hasHole ? 'evenodd' : 'nonzero')
+          }
+          ctx.translate(layout.originU, layout.originV)
+          ctx.rotate(layout.angleRad)
+          ctx.beginPath()
+          const halfLen = layout.stripeLength / 2
+          for (let i = 0; i < layout.count; i++) {
+            ctx.rect(
+              layout.start + i * layout.pitch,
+              -halfLen,
+              layout.stripeWidth,
+              layout.stripeLength,
+            )
+          }
+          ctx.fillShape(shape)
+          ctx.restore()
+        }}
+      />
     </Group>
   )
 }

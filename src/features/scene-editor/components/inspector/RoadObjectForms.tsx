@@ -59,22 +59,22 @@ export const CrosswalkProps = ({
           />
         </Field>
 
-        <Field label="长度 m" hint="沿行车方向的纵深">
+        <Field label="长度 m" hint="沿局部 u 轴尺寸（条纹自动沿长轴重复排列）">
           <NumberField
             value={length}
             min={0.5}
-            max={30}
+            max={100}
             step={0.5}
             onCommit={(v) =>
               run(() => patchRoadObject(roadId, obj.id, { length: v, width }, '修改斑马线长度'))
             }
           />
         </Field>
-        <Field label="宽度 m" hint="横跨道路的总宽度">
+        <Field label="宽度 m" hint="沿局部 v 轴尺寸（条纹自动沿长轴重复排列）">
           <NumberField
             value={width}
-            min={1}
-            max={80}
+            min={0.5}
+            max={100}
             step={0.5}
             onCommit={(v) =>
               run(() => patchRoadObject(roadId, obj.id, { length, width: v }, '修改斑马线宽度'))
