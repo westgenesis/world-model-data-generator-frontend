@@ -71,10 +71,12 @@ export interface OscEntity {
   height: number
   /** 包围盒中心相对参考点（后轴中心）的纵向偏移 */
   centerX: number
-  /** 角色（OpenSCENARIO 1.2+，如 police / ambulance）；未设置时为 undefined */
+  /** 角色（OpenSCENARIO 1.2+，仅 Vehicle；如 police / ambulance）；未设置时为 undefined */
   role?: string
   /** 是否标记为自车（Vehicle/Properties 中 type=ego_vehicle，CARLA 约定） */
   ego?: boolean
+  /** 从 Vehicle/@name 或 Properties/color 提取的外观颜色提示（如 red / white / #336699） */
+  colorHint?: string
   /** 来自目录引用时的目录名与条目名 */
   catalog?: { catalogName: string; entryName: string }
 }
@@ -82,20 +84,47 @@ export interface OscEntity {
 /** 编辑器管理的 Story 名称：其下的轨迹由编辑器生成，可放心整体改写 */
 export const EDITOR_STORY = 'WMDG_EditorStory'
 
-/** 折线轨迹 */
+/** Clothoid 轨迹形状原始定义 */
+export interface OscClothoidShape {
+  curvature: number
+  curvatureDot: number
+  length: number
+  startTime?: number
+  stopTime?: number
+  position: OscPosition
+}
+
+/** NURBS 轨迹形状原始定义 */
+export interface OscNurbsShape {
+  order: number
+  controlPoints: { position: OscPosition; weight: number; time?: number }[]
+  knots: number[]
+}
+
+/** 折线 / Clothoid / NURBS 轨迹 */
 export interface OscTrajectory {
   name: string
   /** 在文档全部 <Trajectory> 中的序号，用于定位回 DOM */
   index: number
   /** 是否位于编辑器管理的 Story 中 */
   managed: boolean
+  /** 轨迹是否首尾闭合（Trajectory/@closed="true"） */
+  closed?: boolean
   /** 使用该轨迹的实体（来自所在 ManeuverGroup 的 Actors） */
   actors: string[]
   /** 顶点时刻是否为仿真绝对时间（Timing domainAbsoluteRelative="absolute"） */
   absoluteTiming: boolean
+  /** Timing/@scale（默认 1） */
+  timingScale: number
+  /** Timing/@offset（默认 0，秒） */
+  timingOffset: number
   /** 所在事件是否在仿真开始时触发（无触发条件或 SimulationTimeCondition ≤ 0） */
   startsAtZero: boolean
+  /** 形状类型 */
+  shapeKind: 'polyline' | 'clothoid' | 'nurbs'
   vertices: { time?: number; position: OscPosition }[]
+  clothoid?: OscClothoidShape
+  nurbs?: OscNurbsShape
 }
 
 /** 解析中遇到但当前未支持的内容 */
@@ -163,6 +192,13 @@ export type OscStoryAction =
       dynamics: OscDynamics
     }
   | {
+      kind: 'laneOffset'
+      target:
+        { kind: 'absolute'; value: number } | { kind: 'relative'; entityRef: string; value: number }
+      shape: OscDynamics['shape']
+      maxLateralAcc?: number
+    }
+  | {
       kind: 'assignRoute'
       name: string
       waypoints: OscPosition[]
@@ -177,6 +213,12 @@ export type OscConditionDetail =
   | { kind: 'simTime'; value: number; rule: OscRule }
   | { kind: 'trafficSignal'; signalId: string; rawState: string; lamp: SignalLampState }
   | {
+      kind: 'storyboardState'
+      elementType: string
+      elementRef: string
+      state: string
+    }
+  | {
       kind: 'reachPosition'
       entities: string[]
       rule: 'any' | 'all'
@@ -184,6 +226,7 @@ export type OscConditionDetail =
       tolerance: number
     }
   | { kind: 'traveledDistance'; entities: string[]; rule: 'any' | 'all'; value: number }
+  | { kind: 'standStill'; entities: string[]; rule: 'any' | 'all'; duration: number }
   | { kind: 'speed'; entities: string[]; rule: 'any' | 'all'; value: number; cmp: OscRule }
   | {
       kind: 'distance'

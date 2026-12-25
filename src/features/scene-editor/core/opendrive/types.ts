@@ -42,13 +42,27 @@ export type Geometry =
       pRange: 'arcLength' | 'normalized'
     })
 
+/** 车道标线中的显式子线定义（OpenDRIVE <roadMark><type><line .../></type></roadMark>） */
+export interface RoadMarkLine {
+  sOffset: number
+  tOffset: number
+  /** 实线段长度（m）；0 表示仅间隔 */
+  length: number
+  /** 间隔长度（m）；0 表示连续实线 */
+  space: number
+  width?: number
+  color?: string
+}
+
 /** 车道标线 */
 export interface RoadMark {
   sOffset: number
-  /** solid / broken / solid solid / none 等 */
+  /** solid / broken / solid solid / broken broken / solid broken / broken solid / curb / botts dots / none 等 */
   type: string
   color: string
   width: number
+  /** 显式 <type><line .../> 定义（存在时优先于 type 默认线型） */
+  lines?: RoadMarkLine[]
 }
 
 /** 道路 / 车道的前驱或后继 */
@@ -135,14 +149,32 @@ export interface ObjectMarking {
   cornerRefs?: string[]
 }
 
+/** 道路物体重复定义（OpenDRIVE <object><repeat .../>） */
+export interface ObjectRepeat {
+  s: number
+  length: number
+  /** 间距（m）；0 表示连续拉伸（如护栏、隔音墙），>0 表示离散重复（如路灯、行道树） */
+  distance: number
+  tStart: number
+  tEnd: number
+  widthStart?: number
+  widthEnd?: number
+  lengthStart?: number
+  lengthEnd?: number
+  heightStart?: number
+  heightEnd?: number
+  radiusStart?: number
+  radiusEnd?: number
+}
+
 /** 道路物体语义分类：斑马线、导向箭头、通用路面标线（如 subtype="other"） */
 export type RoadObjectSemantic = 'crosswalk' | 'arrow' | 'roadMark'
 
-/** 道路物体（<objects><object>）：斑马线、地面箭头、通用路面标线等 */
+/** 道路物体（<objects><object>）：斑马线、地面箭头、通用路面标线及路侧建筑/树木/护栏等 */
 export interface RoadObject {
   id: string
   name: string
-  /** OpenDRIVE object@type，如 crosswalk / roadMark */
+  /** OpenDRIVE object@type，如 crosswalk / roadMark / building / tree / barrier / pole */
   type: string
   /** OpenDRIVE object@subtype，如 left / straight-left / other */
   subtype?: string
@@ -154,11 +186,15 @@ export interface RoadObject {
   length: number
   width: number
   height: number
+  /** 圆形物体半径（OpenDRIVE object@radius，m，常用于杆/树/柱） */
+  radius?: number
   orientation: '+' | '-' | 'none'
   /** 首个多边形轮廓顶点（兼容字段，等价于 outlines?.[0]?.corners） */
   outline?: ObjectOutlineCorner[]
   /** 全部多边形轮廓（支持 OpenDRIVE 1.6+ 多 <outline>、closed 与 outer 内孔属性） */
   outlines?: ObjectOutline[]
+  /** 重复布置定义（<repeat>） */
+  repeats?: ObjectRepeat[]
   /** 物体标线配置（来自 <markings><marking>） */
   markings?: ObjectMarking[]
   /** 标线颜色（来自 <markings><marking color="..."/> 或 <material roadMarkColor="..."/>，缺省按白色处理） */
@@ -170,6 +206,9 @@ export interface RoadObject {
   /** 当 semantic === 'crosswalk' 时的条纹样式 */
   crosswalkStyle?: CrosswalkStyle
 }
+
+/** 静态交通标志分类（OpenDRIVE/StVO/MUTCD 常见标志） */
+export type TrafficSignKind = 'speedLimit' | 'stop' | 'yield' | 'noEntry' | 'crosswalk' | 'generic'
 
 /** 信号灯灯型 */
 export type TrafficLightKind = 'standard' | 'straight' | 'left' | 'right'
@@ -216,6 +255,8 @@ export interface RoadSignal {
   isTrafficLight: boolean
   /** 是否识别为停止线（如 OpenDRIVE/StVO type="294"） */
   isStopLine?: boolean
+  /** 静态交通标志分类（非红绿灯且非停止线时填充） */
+  signKind?: TrafficSignKind
   /** 红绿灯灯型（圆盘三灯或方向箭头灯） */
   lightKind: TrafficLightKind
   /** 安装方式（悬臂式或立柱式） */

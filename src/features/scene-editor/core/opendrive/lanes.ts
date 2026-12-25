@@ -28,10 +28,12 @@ export interface LaneMesh {
 
 /** 车道标线折线 */
 export interface MarkLine {
-  /** solid / broken / solid solid 等 */
+  /** solid / broken / curb / botts dots 等单线类型 */
   type: string
   color: string
   width: number
+  /** 虚线样式 [实线长, 间隔长]（米）；缺省由 type 推断 */
+  dash?: number[]
   points: number[]
 }
 
@@ -70,14 +72,15 @@ export const laneSpansAt = (road: Road, section: LaneSection, s: number): Map<nu
   let t = base
   for (const lane of section.left) {
     const e = laneExtent(lane, ds)
-    const outer = e.kind === 'width' ? t + e.value : base + e.value
+    // OpenDRIVE 规范：border 为相对参考线的带符号绝对 t 坐标（左侧为正、右侧为负）
+    const outer = e.kind === 'width' ? t + e.value : e.value
     spans.set(lane.id, { inner: t, outer })
     t = outer
   }
   t = base
   for (const lane of section.right) {
     const e = laneExtent(lane, ds)
-    const outer = e.kind === 'width' ? t - e.value : base - e.value
+    const outer = e.kind === 'width' ? t - e.value : e.value
     spans.set(lane.id, { inner: t, outer })
     t = outer
   }
@@ -85,18 +88,29 @@ export const laneSpansAt = (road: Road, section: LaneSection, s: number): Map<nu
 }
 
 /**
- * 生成 [s0, s1] 区间的采样站点：均匀步长 + 几何段分界点，保证首尾都在内
+ * 生成 [s0, s1] 区间的采样站点：均匀步长 + 几何段 / laneOffset / 宽度与标线分段点，保证首尾都在内
  * @param road - 道路
  * @param s0 - 起点
  * @param s1 - 终点
  * @param step - 采样步长（米）
+ * @param extraBreaks - 附加断点（如 roadMark / width 的 s 位置）
  * @returns 升序站点
  */
-export const sampleStations = (road: Road, s0: number, s1: number, step: number): number[] => {
+export const sampleStations = (
+  road: Road,
+  s0: number,
+  s1: number,
+  step: number,
+  extraBreaks?: Iterable<number>,
+): number[] => {
   const set = new Set<number>([s0, s1])
   const n = Math.max(1, Math.ceil((s1 - s0) / step))
   for (let i = 1; i < n; i++) set.add(s0 + ((s1 - s0) * i) / n)
   for (const g of road.geometries) if (g.s > s0 && g.s < s1) set.add(g.s)
+  for (const o of road.laneOffsets) if (o.sOffset > s0 && o.sOffset < s1) set.add(o.sOffset)
+  if (extraBreaks) {
+    for (const s of extraBreaks) if (s > s0 && s < s1) set.add(s)
+  }
   return [...set].sort((a, b) => a - b)
 }
 
@@ -128,6 +142,93 @@ const offsetPolyline = (pts: number[], delta: number): number[] => {
   return out
 }
 
+/** 根据 OpenDRIVE roadMark 类型与显式子线定义生成待渲染标线列表 */
+const emitRoadMarkLines = (
+  laneId: number,
+  mark: Lane['roadMarks'][number],
+  points: number[],
+  out: MarkLine[],
+) => {
+  if (mark.lines?.length) {
+    for (const line of mark.lines) {
+      const width = Math.max(line.width ?? mark.width, 0.08)
+      const color = line.color || mark.color
+      const pts = Math.abs(line.tOffset) > 1e-6 ? offsetPolyline(points, line.tOffset) : points
+      const isBroken = line.space > 0 && line.length > 0
+      out.push({
+        type: isBroken ? 'broken' : 'solid',
+        color,
+        width,
+        ...(isBroken ? { dash: [line.length, line.space] } : {}),
+        points: pts,
+      })
+    }
+    return
+  }
+
+  const normalized = mark.type.trim().toLowerCase()
+  const dualMap: Record<string, [string, string]> = {
+    'solid solid': ['solid', 'solid'],
+    'broken broken': ['broken', 'broken'],
+    'solid broken': ['solid', 'broken'],
+    'broken solid': ['broken', 'solid'],
+  }
+  const dual = dualMap[normalized]
+  if (dual) {
+    const half = Math.max(mark.width, 0.12) * 0.9
+    // ASAM OpenDRIVE 规范：非中心车道按“内侧 → 外侧”排列；中心车道（id=0）沿 +s 按“左(+t) → 右(-t)”排列
+    // offsetPolyline 正 delta 沿 +t（左侧），故左车道（id>0）内侧为 -half、外侧为 +half；其余内/左为 +half、外/右为 -half
+    const firstOffset = laneId > 0 ? -half : half
+    const secondOffset = -firstOffset
+    out.push(
+      {
+        type: dual[0],
+        color: mark.color,
+        width: mark.width,
+        ...(dual[0] === 'broken' ? { dash: [3, 6] } : {}),
+        points: offsetPolyline(points, firstOffset),
+      },
+      {
+        type: dual[1],
+        color: mark.color,
+        width: mark.width,
+        ...(dual[1] === 'broken' ? { dash: [3, 6] } : {}),
+        points: offsetPolyline(points, secondOffset),
+      },
+    )
+    return
+  }
+
+  if (normalized === 'botts dots') {
+    out.push({
+      type: 'broken',
+      color: mark.color,
+      width: Math.max(mark.width, 0.14),
+      dash: [0.16, 1.2],
+      points,
+    })
+    return
+  }
+
+  if (normalized === 'curb') {
+    out.push({
+      type: 'curb',
+      color: mark.color,
+      width: Math.max(mark.width, 0.18),
+      points,
+    })
+    return
+  }
+
+  out.push({
+    type: mark.type,
+    color: mark.color,
+    width: mark.width,
+    ...(normalized.includes('broken') ? { dash: [3, 6] } : {}),
+    points,
+  })
+}
+
 /**
  * 采样单条道路的所有车道与标线
  * @param road - 道路
@@ -137,8 +238,14 @@ const offsetPolyline = (pts: number[], delta: number): number[] => {
 const meshRoad = (road: Road, step: number, out: NetworkMesh) => {
   road.laneSections.forEach((section, sectionIndex) => {
     if (section.sEnd <= section.s) return
-    const stations = sampleStations(road, section.s, section.sEnd, step)
     const lanes = [...section.left, section.center, ...section.right]
+    const extraBreaks: number[] = []
+    for (const l of lanes) {
+      for (const w of l.widths) if (w.sOffset > 0) extraBreaks.push(section.s + w.sOffset)
+      for (const b of l.borders) if (b.sOffset > 0) extraBreaks.push(section.s + b.sOffset)
+      for (const m of l.roadMarks) if (m.sOffset > 0) extraBreaks.push(section.s + m.sOffset)
+    }
+    const stations = sampleStations(road, section.s, section.sEnd, step, extraBreaks)
     const inner = new Map<number, number[]>(lanes.map((l) => [l.id, []]))
     const outer = new Map<number, number[]>(lanes.map((l) => [l.id, []]))
     const center = new Map<number, number[]>(lanes.map((l) => [l.id, []]))
@@ -183,25 +290,7 @@ const meshRoad = (road: Road, step: number, out: NetworkMesh) => {
           if (s >= from - 1e-9 && s <= to + 1e-9) points.push(o[k * 2], o[k * 2 + 1])
         })
         if (points.length >= 4) {
-          if (mark.type === 'solid solid') {
-            const half = Math.max(mark.width, 0.12) * 0.9
-            out.marks.push(
-              {
-                type: 'solid',
-                color: mark.color,
-                width: mark.width,
-                points: offsetPolyline(points, half),
-              },
-              {
-                type: 'solid',
-                color: mark.color,
-                width: mark.width,
-                points: offsetPolyline(points, -half),
-              },
-            )
-          } else {
-            out.marks.push({ type: mark.type, color: mark.color, width: mark.width, points })
-          }
+          emitRoadMarkLines(lane.id, mark, points, out.marks)
         }
       })
     }

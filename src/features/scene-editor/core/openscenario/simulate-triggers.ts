@@ -16,6 +16,14 @@ export interface TriggerEntityView {
   hdg: number
   speed: number
   traveled: number
+  /** 连续静止时长（秒，供 StandStillCondition 使用） */
+  standStillTime: number
+}
+
+/** 故事板元素生命周期快照（供 StoryboardElementStateCondition 使用） */
+export interface StoryboardStateView {
+  running: ReadonlySet<string>
+  complete: ReadonlySet<string>
 }
 
 /** 单个条件的边沿与延迟追踪器 */
@@ -102,6 +110,7 @@ const evalConditionRaw = (
   network: RoadNetwork | undefined,
   entities: ReadonlyMap<string, TriggerEntityView>,
   poseSnapshot: ReadonlyMap<string, ResolvedPose>,
+  storyboardStates?: StoryboardStateView,
 ): boolean => {
   const d = cond.detail
   switch (d.kind) {
@@ -116,6 +125,25 @@ const evalConditionRaw = (
       )
       return state.lamp === d.lamp
     }
+    case 'storyboardState': {
+      if (!storyboardStates || !d.elementRef) return false
+      const st = d.state
+      if (st === 'startTransition' || st === 'runningState') {
+        return (
+          storyboardStates.running.has(d.elementRef) || storyboardStates.complete.has(d.elementRef)
+        )
+      }
+      if (st === 'endTransition' || st === 'completeState') {
+        return storyboardStates.complete.has(d.elementRef)
+      }
+      if (st === 'standbyState') {
+        return (
+          !storyboardStates.running.has(d.elementRef) &&
+          !storyboardStates.complete.has(d.elementRef)
+        )
+      }
+      return false
+    }
     case 'reachPosition': {
       const target = resolvePosition(d.position, network, poseSnapshot)
       if (!target || !d.entities.length) return false
@@ -128,6 +156,11 @@ const evalConditionRaw = (
     case 'traveledDistance': {
       if (!d.entities.length) return false
       const check = (name: string) => (entities.get(name)?.traveled ?? 0) >= d.value - 1e-6
+      return d.rule === 'all' ? d.entities.every(check) : d.entities.some(check)
+    }
+    case 'standStill': {
+      if (!d.entities.length) return false
+      const check = (name: string) => (entities.get(name)?.standStillTime ?? 0) >= d.duration - 1e-6
       return d.rule === 'all' ? d.entities.every(check) : d.entities.some(check)
     }
     case 'speed': {
@@ -179,6 +212,7 @@ export const evalTrigger = (
   network: RoadNetwork | undefined,
   entities: ReadonlyMap<string, TriggerEntityView>,
   poseSnapshot: ReadonlyMap<string, ResolvedPose>,
+  storyboardStates?: StoryboardStateView,
 ): boolean => {
   if (!trigger || !trigger.length) return true
   let triggerHit = false
@@ -189,7 +223,15 @@ export const evalTrigger = (
     for (let ci = 0; ci < group.length; ci++) {
       const cond = group[ci]
       const tr = trackers[gi][ci]
-      const raw = evalConditionRaw(cond, t, scenario, network, entities, poseSnapshot)
+      const raw = evalConditionRaw(
+        cond,
+        t,
+        scenario,
+        network,
+        entities,
+        poseSnapshot,
+        storyboardStates,
+      )
 
       let condActive = false
       if (cond.edge === 'none') {

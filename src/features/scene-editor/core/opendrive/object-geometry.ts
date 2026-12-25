@@ -12,8 +12,8 @@
  *     y = pose.y + u * sin(worldHdg) + v * cos(worldHdg)
  * - <cornerRoad s t> 直接定义在道路坐标系 (s, t) 中，不随 object/@hdg 旋转。
  */
-import { roadToWorld } from './lanes'
-import type { ObjectOutline, ObjectOutlineCorner, Road, RoadObject } from './types'
+import { roadToWorld, sampleStations } from './lanes'
+import type { ObjectOutline, ObjectOutlineCorner, ObjectRepeat, Road, RoadObject } from './types'
 
 /** 解析后的单条物体轮廓（同时提供物体局部坐标与世界坐标） */
 export interface ResolvedObjectOutline {
@@ -217,10 +217,11 @@ export const resolveRoadObjectGeometry = (
   const cos = Math.cos(worldHdg)
   const sin = Math.sin(worldHdg)
 
+  const radiusDia = obj.radius && obj.radius > 0 ? obj.radius * 2 : 0
   const defaultLength = obj.semantic === 'crosswalk' ? 3.5 : obj.semantic === 'roadMark' ? 3 : 6
   const defaultWidth = obj.semantic === 'crosswalk' ? 7 : obj.semantic === 'roadMark' ? 1.5 : 1.8
-  let length = obj.length > 0 ? obj.length : defaultLength
-  let width = obj.width > 0 ? obj.width : defaultWidth
+  let length = obj.length > 0 ? obj.length : radiusDia > 0 ? radiusDia : defaultLength
+  let width = obj.width > 0 ? obj.width : radiusDia > 0 ? radiusDia : defaultWidth
   let centerU = 0
   let centerV = 0
   let localOutlines: ResolvedObjectOutline[] | undefined
@@ -303,6 +304,113 @@ export const resolveRoadObjectGeometry = (
     localPolygon: localOutlines?.[0]?.points,
     markingEdge,
   }
+}
+
+/** 展开后的重复道路物体实例（离散布置或连续带状护栏/隔音墙） */
+export type ResolvedRepeatInstance =
+  | {
+      kind: 'discrete'
+      x: number
+      y: number
+      hdg: number
+      length: number
+      width: number
+      height: number
+    }
+  | {
+      kind: 'continuous'
+      /** 世界坐标系闭合多边形 [x0, y0, x1, y1, …] */
+      polygon: number[]
+      /** 中心线采样点 [x0, y0, …] */
+      centerLine: number[]
+      width: number
+      height: number
+    }
+
+const lerp = (a: number, b: number, r: number) => a + (b - a) * r
+
+/**
+ * 按 OpenDRIVE 规范展开单个 <object> 下的全部 <repeat> 子节点：
+ * - distance > 0：沿 [s, s + length] 等距放置离散副本（如行道树、路灯、立柱）
+ * - distance === 0：沿 [s, s + length] 采样生成连续带状几何（如护栏、栏杆、隔音墙）
+ * @param road - 所属道路
+ * @param obj - 道路物体
+ * @returns 展开实例列表
+ */
+export const expandRoadObjectRepeats = (road: Road, obj: RoadObject): ResolvedRepeatInstance[] => {
+  if (!obj.repeats?.length) return []
+  const out: ResolvedRepeatInstance[] = []
+  const baseL = obj.length > 0 ? obj.length : obj.radius ? obj.radius * 2 : 1
+  const baseW = obj.width > 0 ? obj.width : obj.radius ? obj.radius * 2 : 0.4
+  const baseH = obj.height > 0 ? obj.height : 1
+
+  const evalRepeat = (r: ObjectRepeat) => {
+    const sStart = Math.max(0, r.s)
+    const sEnd = Math.min(road.length, r.s + r.length)
+    const span = sEnd - sStart
+    if (span <= 1e-4) return
+
+    const w0 = r.widthStart ?? (r.radiusStart ? r.radiusStart * 2 : baseW)
+    const w1 = r.widthEnd ?? (r.radiusEnd ? r.radiusEnd * 2 : w0)
+    const l0 = r.lengthStart ?? (r.radiusStart ? r.radiusStart * 2 : baseL)
+    const l1 = r.lengthEnd ?? (r.radiusEnd ? r.radiusEnd * 2 : l0)
+    const h0 = r.heightStart ?? baseH
+    const h1 = r.heightEnd ?? h0
+
+    if (r.distance > 1e-4) {
+      // 限制单条 repeat 最大实例数，防止恶意超大文件拖垮渲染
+      const count = Math.min(200, Math.floor(span / r.distance) + 1)
+      for (let i = 0; i < count; i++) {
+        const s = Math.min(sEnd, sStart + i * r.distance)
+        const ratio = span > 0 ? (s - sStart) / span : 0
+        const t = lerp(r.tStart, r.tEnd, ratio)
+        const pose = roadToWorld(road, s, t)
+        if (!pose) continue
+        out.push({
+          kind: 'discrete',
+          x: pose.x,
+          y: pose.y,
+          hdg: pose.hdg + obj.hdg,
+          length: Math.max(0.1, lerp(l0, l1, ratio)),
+          width: Math.max(0.1, lerp(w0, w1, ratio)),
+          height: Math.max(0.01, lerp(h0, h1, ratio)),
+        })
+      }
+      return
+    }
+
+    // distance === 0：连续拉伸物体（护栏/隔音墙/栏杆等）
+    const stations = sampleStations(road, sStart, sEnd, Math.max(1, span / 80))
+    const leftPts: number[] = []
+    const rightPts: number[] = []
+    const centerLine: number[] = []
+    for (const s of stations) {
+      const ratio = span > 0 ? (s - sStart) / span : 0
+      const t = lerp(r.tStart, r.tEnd, ratio)
+      const halfW = Math.max(0.08, lerp(w0, w1, ratio) / 2)
+      const c = roadToWorld(road, s, t)
+      const lp = roadToWorld(road, s, t + halfW)
+      const rp = roadToWorld(road, s, t - halfW)
+      if (!c || !lp || !rp) continue
+      centerLine.push(c.x, c.y)
+      leftPts.push(lp.x, lp.y)
+      rightPts.push(rp.x, rp.y)
+    }
+    if (leftPts.length >= 4) {
+      const revRight: number[] = []
+      for (let k = rightPts.length - 2; k >= 0; k -= 2) revRight.push(rightPts[k], rightPts[k + 1])
+      out.push({
+        kind: 'continuous',
+        polygon: [...leftPts, ...revRight],
+        centerLine,
+        width: (w0 + w1) / 2,
+        height: (h0 + h1) / 2,
+      })
+    }
+  }
+
+  for (const r of obj.repeats) evalRepeat(r)
+  return out
 }
 
 export { type CrosswalkLayout, computeCrosswalkLayout } from './crosswalk-layout'

@@ -316,7 +316,8 @@ export const SceneCanvas = ({ onDropFiles }: SceneCanvasProps) => {
     <div
       ref={containerRef}
       data-tour="canvas"
-      className={`relative size-full overflow-hidden bg-[#eef1f5] dark:bg-[#0b0f17] ${
+      style={{ backgroundColor: colors.bg }}
+      className={`relative size-full overflow-hidden ${
         tool === 'draw' || (lanePickMode && selectedLight)
           ? 'cursor-crosshair'
           : tool === 'pan'

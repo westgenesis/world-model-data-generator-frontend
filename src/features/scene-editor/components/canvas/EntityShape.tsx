@@ -4,8 +4,9 @@ import type { OscEntity } from '../../core/openscenario/types'
 import { shapeVariant } from './entity-variant'
 import { objectParts } from './object-shapes'
 import type { CanvasColors } from './palette'
+import { resolveVehicleBodyColor } from './palette'
 import { createShapeKit } from './shape-kit'
-import { roleBody, vehicleParts } from './vehicle-shapes'
+import { vehicleParts } from './vehicle-shapes'
 
 interface EntityShapeProps {
   entity: OscEntity
@@ -16,7 +17,7 @@ interface EntityShapeProps {
 }
 
 /**
- * 目标物的俯视轮廓：按类别与角色选择画法，按包围盒尺寸缩放，车头朝 +x。
+ * 目标物的俯视轮廓：按类别、角色与颜色提示选择真实俯视画法，按包围盒尺寸缩放，车头朝 +x。
  * 坐标系与父级实体 Group 一致（原点为参考点，包围盒中心位于 x = centerX）。
  */
 export const EntityShape = memo(function EntityShape({
@@ -26,7 +27,7 @@ export const EntityShape = memo(function EntityShape({
   px,
 }: EntityShapeProps) {
   const { length: L, width: W, centerX: cx } = entity
-  const body = roleBody(entity.role, colors) ?? colors[entity.kind]
+  const body = resolveVehicleBodyColor(entity, colors)
   const ctx = { cx, L, W, colors, body, px }
   const kit = createShapeKit(ctx)
   const variant = shapeVariant(entity)
@@ -37,7 +38,7 @@ export const EntityShape = memo(function EntityShape({
   return (
     <Group listening={false}>
       {parts}
-      {/* 自车：常驻的虚线外框，与选中框区分 */}
+      {/* 自车：常驻的蓝色虚线外框，与选中框区分 */}
       {entity.ego && !active && (
         <Rect
           x={cx - L / 2 - pad}

@@ -179,68 +179,113 @@ export const TrafficLightsLayer = memo(function TrafficLightsLayer({
                   moveRoadSignalByWorld(roadId, sig.id, pos.x, pos.y)
                 }}
               >
-                {/* 悬臂横杆（悬臂式从立柱 (0,0) 伸向灯头 (0, headYOffset)） */}
+                {/* 悬臂横杆（悬臂式从立柱 (0,0) 伸向灯头 (0, headYOffset)，带投影与金属质感） */}
                 {sig.mount === 'cantilever' && Math.abs(headYOffset) > 0.05 && (
-                  <Line
-                    points={[0, 0, 0, headYOffset]}
-                    stroke={colors.signalPole}
-                    strokeWidth={armW}
-                    lineCap="round"
-                    hitStrokeWidth={Math.max(armW * 3, 12 * px)}
-                  />
+                  <>
+                    <Line
+                      points={[0.14, -0.14, 0.14, headYOffset - 0.14]}
+                      stroke={colors.shadow}
+                      strokeWidth={armW * 1.25}
+                      lineCap="round"
+                      listening={false}
+                    />
+                    <Line
+                      points={[0, 0, 0, headYOffset]}
+                      stroke={colors.signalPole}
+                      strokeWidth={armW}
+                      lineCap="round"
+                      hitStrokeWidth={Math.max(armW * 3, 12 * px)}
+                    />
+                    <Line
+                      points={[0, 0, 0, headYOffset]}
+                      stroke={colors.metalLight}
+                      strokeWidth={armW * 0.36}
+                      lineCap="round"
+                      opacity={0.75}
+                      listening={false}
+                    />
+                  </>
                 )}
 
-                {/* 立柱基座 */}
+                {/* 法兰立柱基座与投影 */}
+                <Circle
+                  x={0.12}
+                  y={-0.12}
+                  radius={poleR * 1.35}
+                  fill={colors.shadow}
+                  listening={false}
+                />
+                <Rect
+                  x={-poleR * 1.1}
+                  y={-poleR * 1.1}
+                  width={poleR * 2.2}
+                  height={poleR * 2.2}
+                  cornerRadius={poleR * 0.25}
+                  fill={colors.metalDark}
+                  stroke={colors.chassisStroke}
+                  strokeWidth={1}
+                  strokeScaleEnabled={false}
+                  listening={false}
+                />
                 <Circle
                   x={0}
                   y={0}
                   radius={poleR}
                   fill={colors.signalPole}
-                  stroke={colors.white}
+                  stroke={colors.metalLight}
                   strokeWidth={1}
                   strokeScaleEnabled={false}
                   hitStrokeWidth={Math.max(poleR * 2, 12 * px)}
                 />
                 <Circle
-                  x={0}
-                  y={0}
-                  radius={poleR * 0.42}
+                  x={-poleR * 0.2}
+                  y={poleR * 0.2}
+                  radius={poleR * 0.36}
                   fill={colors.white}
-                  opacity={0.75}
+                  opacity={0.65}
                   listening={false}
                 />
 
                 {/* 信号灯箱（位于 headYOffset，灯面朝向 -x 迎向驶来车辆） */}
                 <Group x={0} y={headYOffset}>
-                  {/* 亮灯外光晕，便于远距离一眼识别当前灯色 */}
+                  {/* 灯箱投影与亮灯外光晕 */}
+                  <Rect
+                    x={-boxW / 2 + 0.14}
+                    y={-boxH / 2 - 0.14}
+                    width={boxW}
+                    height={boxH}
+                    cornerRadius={boxW * 0.36}
+                    fill={colors.shadow}
+                    listening={false}
+                  />
                   {activeColor && (
                     <Circle
                       x={0}
                       y={0}
-                      radius={boxH * 0.72}
+                      radius={boxH * 0.78}
                       fill={activeColor}
                       opacity={0.18}
                       listening={false}
                     />
                   )}
 
-                  {/* 迎车面遮阳檐指示（指向 -x，表示对向来车方向可见） */}
+                  {/* 迎车面遮阳檐与来车方向指示 */}
                   <Line
                     closed
                     points={[
                       -boxW / 2,
                       -boxH * 0.34,
-                      -boxW / 2 - lampR * 1.15,
+                      -boxW / 2 - lampR * 1.2,
                       0,
                       -boxW / 2,
                       boxH * 0.34,
                     ]}
                     fill={activeColor ?? colors.signalHousing}
-                    opacity={activeColor ? 0.9 : 0.7}
+                    opacity={activeColor ? 0.92 : 0.75}
                     listening={false}
                   />
 
-                  {/* 黑色灯箱外壳 */}
+                  {/* 深色哑光灯箱外壳 */}
                   <Rect
                     x={-boxW / 2}
                     y={-boxH / 2}
@@ -248,23 +293,48 @@ export const TrafficLightsLayer = memo(function TrafficLightsLayer({
                     height={boxH}
                     cornerRadius={boxW * 0.36}
                     fill={colors.signalHousing}
-                    stroke={active || isExpanded ? colors.selected : colors.white}
+                    stroke={active || isExpanded ? colors.selected : colors.metalLight}
                     strokeWidth={active || isExpanded ? 2 : 1.2}
                     strokeScaleEnabled={false}
                   />
 
-                  {/* 三色灯珠 */}
+                  {/* 三色灯珠：圆盘灯全亮、方向箭头灯按真实信号灯为暗底自发光彩色箭头 */}
                   {lamps.map((lamp, idx) => (
                     <Group key={idx} x={0} y={lamp.offset} listening={false}>
                       <Circle
                         radius={lampR}
-                        fill={lamp.on ? lamp.color : colors.signalOff}
+                        fill={
+                          arrowPts
+                            ? lamp.on
+                              ? colors.tire
+                              : colors.signalOff
+                            : lamp.on
+                              ? lamp.color
+                              : colors.signalOff
+                        }
+                        stroke={arrowPts && lamp.on ? lamp.color : undefined}
+                        strokeWidth={arrowPts && lamp.on ? 1 : 0}
+                        strokeScaleEnabled={false}
                         shadowColor={lamp.on ? lamp.color : undefined}
-                        shadowBlur={lamp.on ? 10 : 0}
-                        shadowOpacity={lamp.on ? 0.85 : 0}
+                        shadowBlur={lamp.on ? 12 : 0}
+                        shadowOpacity={lamp.on ? 0.9 : 0}
                       />
-                      {arrowPts && lamp.on && (
-                        <Line closed points={arrowPts} fill={colors.signalHousing} opacity={0.9} />
+                      {!arrowPts && lamp.on && (
+                        <Circle
+                          x={-lampR * 0.22}
+                          y={lampR * 0.22}
+                          radius={lampR * 0.34}
+                          fill={colors.white}
+                          opacity={0.42}
+                        />
+                      )}
+                      {arrowPts && (
+                        <Line
+                          closed
+                          points={arrowPts}
+                          fill={lamp.on ? lamp.color : colors.signalOff}
+                          opacity={lamp.on ? 1 : 0.45}
+                        />
                       )}
                     </Group>
                   ))}

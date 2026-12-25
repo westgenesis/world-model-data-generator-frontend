@@ -12,6 +12,7 @@ import {
   Car,
   CarFront,
   Caravan,
+  Construction,
   Container,
   CornerUpLeft,
   CornerUpRight,
@@ -34,6 +35,7 @@ import {
   TrafficCone,
   TrainFront,
   TramFront,
+  Trash2,
   TreeDeciduous,
   Truck,
   Van,
@@ -188,6 +190,16 @@ export const SCENE_ELEMENTS: SceneElement[] = [
   special('military', '军车', Shield, 'truck', [7, 2.5, 3.0], {
     role: 'military',
     maxSpeed: 25,
+  }),
+  special('garbage', '环卫车', Trash2, 'truck', [8.0, 2.5, 3.2], {
+    role: 'garbageCollection',
+    maxSpeed: 22.2,
+    keywords: '垃圾车 清扫车',
+  }),
+  special('construction', '工程车', Construction, 'truck', [7.8, 2.5, 3.2], {
+    role: 'roadConstruction',
+    maxSpeed: 25,
+    keywords: '施工车 作业车',
   }),
 
   rider('motorbike', '摩托车', Motorbike, 'motorbike', [2, 0.8, 1.5], {
@@ -360,10 +372,11 @@ export const CATEGORY_OPTIONS: Record<EntityKind, { value: string; label: string
   ],
 }
 
-/** 角色可选值（OpenSCENARIO 1.2 Role 枚举）；空串表示不设置 */
+/** 角色可选值（ASAM OpenSCENARIO 1.2 Role 完整枚举，仅用于 Vehicle）；空串表示不设置 */
 export const ROLE_OPTIONS: { value: string; label: string }[] = [
   { value: '', label: '不设置' },
   { value: 'none', label: '无 none' },
+  { value: 'other', label: '其他 other' },
   { value: 'civil', label: '民用 civil' },
   { value: 'police', label: '警车 police' },
   { value: 'ambulance', label: '救护 ambulance' },
@@ -371,4 +384,6 @@ export const ROLE_OPTIONS: { value: string; label: string }[] = [
   { value: 'roadAssistance', label: '道路救援 roadAssistance' },
   { value: 'military', label: '军用 military' },
   { value: 'publicTransport', label: '公共交通 publicTransport' },
+  { value: 'garbageCollection', label: '环卫车 garbageCollection' },
+  { value: 'roadConstruction', label: '道路施工 roadConstruction' },
 ]

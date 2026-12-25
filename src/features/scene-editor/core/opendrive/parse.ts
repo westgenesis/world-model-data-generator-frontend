@@ -10,6 +10,7 @@ import type {
   Poly3,
   Road,
   RoadMark,
+  RoadMarkLine,
   RoadNetwork,
 } from './types'
 
@@ -111,6 +112,26 @@ const readGeometry = (
 }
 
 /**
+ * 读取 roadMark 下的显式 <type><line .../></type> 线型定义
+ * @param markEl - roadMark 元素
+ * @returns 显式子线列表；不存在时返回 undefined
+ */
+const readRoadMarkLines = (markEl: Element): RoadMarkLine[] | undefined => {
+  const typeEl = child(markEl, 'type')
+  if (!typeEl) return undefined
+  const lineEls = children(typeEl, 'line')
+  if (!lineEls.length) return undefined
+  return lineEls.map((l) => ({
+    sOffset: numAttr(l, 'sOffset'),
+    tOffset: numAttr(l, 'tOffset'),
+    length: numAttr(l, 'length'),
+    space: numAttr(l, 'space'),
+    width: l.hasAttribute('width') ? numAttr(l, 'width') : undefined,
+    color: strAttr(l, 'color') || undefined,
+  }))
+}
+
+/**
  * 读取车道
  * @param el - lane 元素
  * @returns 车道
@@ -130,12 +151,16 @@ const readLane = (el: Element): Lane => {
       .map((b) => readPoly3(b))
       .sort(bySOffset),
     roadMarks: children(el, 'roadMark')
-      .map((m): RoadMark => ({
-        sOffset: numAttr(m, 'sOffset'),
-        type: strAttr(m, 'type', 'none'),
-        color: strAttr(m, 'color', 'standard'),
-        width: numAttr(m, 'width', 0.12),
-      }))
+      .map((m): RoadMark => {
+        const lines = readRoadMarkLines(m)
+        return {
+          sOffset: numAttr(m, 'sOffset'),
+          type: strAttr(m, 'type', 'none'),
+          color: strAttr(m, 'color', 'standard'),
+          width: numAttr(m, 'width', 0.12),
+          ...(lines ? { lines } : {}),
+        }
+      })
       .sort(bySOffset),
     predecessor: pred ? numAttr(pred, 'id') : undefined,
     successor: succ ? numAttr(succ, 'id') : undefined,
@@ -163,26 +188,62 @@ const readRoad = (el: Element, warnings: OdrWarning[]): Road => {
     .map((ls) => ({ el: ls, s: numAttr(ls, 's') }))
     .sort((a, b) => a.s - b.s)
 
-  const laneSections = sectionEls.map(({ el: ls, s }, i): LaneSection => {
-    if (ls.getAttribute('singleSide') === 'true') {
-      warnings.push({ roadId: id, message: 'laneSection singleSide 未支持，按双侧处理' })
-    }
+  const laneSections: LaneSection[] = []
+  sectionEls.forEach(({ el: ls, s }, i) => {
+    const singleSide = ls.getAttribute('singleSide') === 'true'
+    const hasLeft = !!child(ls, 'left')
+    const hasRight = !!child(ls, 'right')
     const side = (tag: string) => children(child(ls, tag), 'lane').map(readLane)
-    const center = side('center')[0] ?? {
-      id: 0,
-      type: 'none',
-      widths: [],
-      borders: [],
-      roadMarks: [],
+    const prev = laneSections[i - 1]
+    const shiftSide = (lanes: readonly Lane[], deltaS: number): Lane[] =>
+      lanes.map((l) => ({
+        ...l,
+        widths: l.widths.map((w) => ({ ...w, sOffset: w.sOffset - deltaS })),
+        borders: l.borders.map((b) => ({ ...b, sOffset: b.sOffset - deltaS })),
+        roadMarks: l.roadMarks.map((m) => ({ ...m, sOffset: m.sOffset - deltaS })),
+      }))
+    if (singleSide && !prev) {
+      warnings.push({ roadId: id, message: '首段 laneSection 使用 singleSide，缺少前序车道延续' })
     }
-    return {
+    const center = side('center')[0] ??
+      prev?.center ?? {
+        id: 0,
+        type: 'none',
+        widths: [],
+        borders: [],
+        roadMarks: [],
+      }
+    const deltaS = prev ? s - prev.s : 0
+    const left =
+      singleSide && !hasLeft && prev
+        ? shiftSide(prev.left, deltaS)
+        : side('left').sort((a, b) => a.id - b.id)
+    const right =
+      singleSide && !hasRight && prev
+        ? shiftSide(prev.right, deltaS)
+        : side('right').sort((a, b) => b.id - a.id)
+    laneSections.push({
       s,
       sEnd: sectionEls[i + 1]?.s ?? length,
-      left: side('left').sort((a, b) => a.id - b.id),
+      left,
       center,
-      right: side('right').sort((a, b) => b.id - a.id),
-    }
+      right,
+    })
   })
+
+  const laneOffsets = children(lanesEl, 'laneOffset')
+    .map((o) => readPoly3(o, 's'))
+    .sort((a, b) => a.sOffset - b.sOffset)
+
+  if (
+    laneOffsets.length > 0 &&
+    laneSections.some((sec) => [...sec.left, ...sec.right].some((l) => l.borders.length > 0))
+  ) {
+    warnings.push({
+      roadId: id,
+      message: '道路同时定义了 laneOffset 与 lane/border（OpenDRIVE 规范要求互斥）',
+    })
+  }
 
   if (children(child(el, 'lateralProfile'), 'shape').length > 0) {
     warnings.push({ roadId: id, message: 'lateralProfile/shape 未支持，已忽略' })
@@ -197,9 +258,7 @@ const readRoad = (el: Element, warnings: OdrWarning[]): Road => {
     predecessor: readLink(child(link, 'predecessor')),
     successor: readLink(child(link, 'successor')),
     geometries,
-    laneOffsets: children(lanesEl, 'laneOffset')
-      .map((o) => readPoly3(o, 's'))
-      .sort((a, b) => a.sOffset - b.sOffset),
+    laneOffsets,
     laneSections,
     objects: children(child(el, 'objects'), 'object').map(readRoadObject),
     signals: children(child(el, 'signals'), 'signal').map(readRoadSignal),

@@ -1,10 +1,23 @@
 import { useMemo } from 'react'
 import type { NetworkMesh } from '../core/opendrive/lanes'
 import { buildNetworkMesh, roadToWorld } from '../core/opendrive/lanes'
-import type { ResolvedMarkingEdge, ResolvedObjectOutline } from '../core/opendrive/object-geometry'
-import { resolveRoadObjectGeometry } from '../core/opendrive/object-geometry'
+import type {
+  ResolvedMarkingEdge,
+  ResolvedObjectOutline,
+  ResolvedRepeatInstance,
+} from '../core/opendrive/object-geometry'
+import {
+  expandRoadObjectRepeats,
+  resolveRoadObjectGeometry,
+} from '../core/opendrive/object-geometry'
 import { parseOpenDrive } from '../core/opendrive/parse'
-import type { Road, RoadNetwork, RoadObject, RoadSignal } from '../core/opendrive/types'
+import type {
+  Road,
+  RoadNetwork,
+  RoadObject,
+  RoadSignal,
+  TrafficSignKind,
+} from '../core/opendrive/types'
 import type { EntityMotion } from '../core/openscenario/motion'
 import { buildMotions } from '../core/openscenario/motion'
 import { parseOpenScenario } from '../core/openscenario/parse'
@@ -55,53 +68,112 @@ export interface ResolvedTrafficLight {
   headY: number
 }
 
+/** 解析后的 OpenDRIVE 静态道路物体（建筑、行道树、护栏、路灯、停车位等，含 <repeat> 展开） */
+export interface ResolvedStaticRoadObject {
+  roadId: string
+  object: RoadObject
+  x: number
+  y: number
+  hdg: number
+  length: number
+  width: number
+  centerU: number
+  centerV: number
+  localOutlines?: ResolvedObjectOutline[]
+  repeats?: ResolvedRepeatInstance[]
+}
+
+/** 解析后的 OpenDRIVE 静态交通标志（限速、停车让行、减速让行、禁入、人行横道等） */
+export interface ResolvedTrafficSign {
+  roadId: string
+  signal: RoadSignal
+  x: number
+  y: number
+  travelHdg: number
+  signKind: TrafficSignKind
+}
+
 /** 路网派生数据 */
 export interface RoadModel {
   network: RoadNetwork
   mesh: NetworkMesh
-  /** 可渲染与编辑的道路物体（斑马线、转弯箭头） */
+  /** 可渲染与编辑的道路物体（斑马线、转弯箭头、通用路面标线） */
   roadObjects: ResolvedRoadObject[]
+  /** 可渲染的静态道路物体（建筑、树木、护栏、路灯、repeat 设施等） */
+  staticObjects: ResolvedStaticRoadObject[]
   /** 可渲染与编辑的红绿灯 */
   trafficLights: ResolvedTrafficLight[]
+  /** 可渲染的静态交通标志（限速、让行、禁止驶入等） */
+  trafficSigns: ResolvedTrafficSign[]
   /** 解析与采样耗时（毫秒） */
   timings: { parse: number; mesh: number }
 }
 
-/** 解析单条道路的物体与红绿灯到世界坐标 */
+/** 解析单条道路的物体、静态设施、红绿灯与静态交通标志到世界坐标 */
 const resolveRoadItems = (
   road: Road,
   roadObjects: ResolvedRoadObject[],
+  staticObjects: ResolvedStaticRoadObject[],
   trafficLights: ResolvedTrafficLight[],
+  trafficSigns: ResolvedTrafficSign[],
 ) => {
   for (const obj of road.objects) {
-    if (!obj.semantic) continue
+    if (obj.semantic) {
+      const geom = resolveRoadObjectGeometry(road, obj)
+      if (!geom) continue
+      roadObjects.push({
+        roadId: road.id,
+        object: obj,
+        ...geom,
+      })
+      continue
+    }
+    const repeats = obj.repeats?.length ? expandRoadObjectRepeats(road, obj) : undefined
     const geom = resolveRoadObjectGeometry(road, obj)
-    if (!geom) continue
-    roadObjects.push({
+    if (!geom && !repeats?.length) continue
+    staticObjects.push({
       roadId: road.id,
       object: obj,
-      ...geom,
+      x: geom?.x ?? 0,
+      y: geom?.y ?? 0,
+      hdg: geom?.hdg ?? 0,
+      length: geom?.length ?? 1,
+      width: geom?.width ?? 1,
+      centerU: geom?.centerU ?? 0,
+      centerV: geom?.centerV ?? 0,
+      localOutlines: geom?.localOutlines,
+      repeats,
     })
   }
 
   for (const sig of road.signals) {
-    if (!sig.isTrafficLight) continue
     const pose = roadToWorld(road, sig.s, sig.t)
     if (!pose) continue
     const travelHdg =
       sig.orientation === '-' ? pose.hdg + Math.PI + sig.hOffset : pose.hdg + sig.hOffset
-    const arm = sig.mount === 'cantilever' ? sig.armLength : 0
-    const headX = pose.x - arm * Math.sin(travelHdg)
-    const headY = pose.y + arm * Math.cos(travelHdg)
-    trafficLights.push({
-      roadId: road.id,
-      signal: sig,
-      x: pose.x,
-      y: pose.y,
-      travelHdg,
-      headX,
-      headY,
-    })
+    if (sig.isTrafficLight) {
+      const arm = sig.mount === 'cantilever' ? sig.armLength : 0
+      const headX = pose.x - arm * Math.sin(travelHdg)
+      const headY = pose.y + arm * Math.cos(travelHdg)
+      trafficLights.push({
+        roadId: road.id,
+        signal: sig,
+        x: pose.x,
+        y: pose.y,
+        travelHdg,
+        headX,
+        headY,
+      })
+    } else if (!sig.isStopLine && sig.signKind) {
+      trafficSigns.push({
+        roadId: road.id,
+        signal: sig,
+        x: pose.x,
+        y: pose.y,
+        travelHdg,
+        signKind: sig.signKind,
+      })
+    }
   }
 }
 
@@ -129,13 +201,19 @@ export const deriveRoad = (source: XmlSource): RoadModel => {
   const t1 = performance.now()
   const mesh = buildNetworkMesh(network)
   const roadObjects: ResolvedRoadObject[] = []
+  const staticObjects: ResolvedStaticRoadObject[] = []
   const trafficLights: ResolvedTrafficLight[] = []
-  for (const road of network.roads) resolveRoadItems(road, roadObjects, trafficLights)
+  const trafficSigns: ResolvedTrafficSign[] = []
+  for (const road of network.roads) {
+    resolveRoadItems(road, roadObjects, staticObjects, trafficLights, trafficSigns)
+  }
   const model: RoadModel = {
     network,
     mesh,
     roadObjects,
+    staticObjects,
     trafficLights,
+    trafficSigns,
     timings: { parse: t1 - t0, mesh: performance.now() - t1 },
   }
   roadCache.set(source, model)

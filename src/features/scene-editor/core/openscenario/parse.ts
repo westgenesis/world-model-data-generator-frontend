@@ -152,19 +152,64 @@ const readPosition = (posEl: Element | undefined, params: ParamTable): OscPositi
   }
 }
 
+/** 车辆/目录名称中的颜色关键字提示（用于按语义渲染更真实的车身涂装） */
+const COLOR_KEYWORDS: [RegExp, string][] = [
+  [/\bwhite\b|_(?:white|pearl)|白色|白车/i, 'white'],
+  [/\bblack\b|_(?:black|dark)|黑色|黑车/i, 'black'],
+  [/\bsilver\b|_(?:silver|grey|gray)|银色|灰色/i, 'silver'],
+  [/\bred\b|_(?:red|crimson|maroon)|红色|红车/i, 'red'],
+  [/\bblue\b|_(?:blue|navy|cobalt)|蓝色|蓝车/i, 'blue'],
+  [/\byellow\b|_(?:yellow|gold|taxi)|黄色|黄车/i, 'yellow'],
+  [/\bgreen\b|_(?:green|emerald|olive)|绿色|绿车/i, 'green'],
+  [/\borange\b|_orange|橙色/i, 'orange'],
+  [/\bbrown\b|_(?:brown|beige|tan)|棕色|褐色/i, 'brown'],
+]
+
+/** 从 Vehicle/@name、CatalogReference/@entryName 或 Properties/Property[@name="color"] 提取颜色提示 */
+const extractColorHint = (def: Element | undefined, params: ParamTable): string | undefined => {
+  if (!def) return undefined
+  const propColor = children(child(def, 'Properties'), 'Property').find(
+    (p) => (p.getAttribute('name') ?? '').toLowerCase() === 'color',
+  )
+  if (propColor) {
+    const val = paramStr(propColor, 'value', params).trim()
+    if (val) return val
+  }
+  const sourceName =
+    def.tagName === 'CatalogReference'
+      ? paramStr(def, 'entryName', params)
+      : paramStr(def, 'name', params)
+  if (!sourceName) return undefined
+  for (const [re, color] of COLOR_KEYWORDS) {
+    if (re.test(sourceName)) return color
+  }
+  return undefined
+}
+
 /**
  * 读取实体
  * @param so - ScenarioObject 元素
  * @param params - 参数表
+ * @param warnings - 告警收集器
  * @returns 实体
  */
-const readEntity = (so: Element, params: ParamTable): OscEntity => {
+const readEntity = (so: Element, params: ParamTable, warnings: OscWarning[]): OscEntity => {
   const name = so.getAttribute('name') ?? ''
   const def = so.firstElementChild ?? undefined
+  const colorHint = extractColorHint(def, params)
   const sized = (kind: EntityKind, category: string): OscEntity => {
     const [length, width, height, centerX] =
       DEFAULT_SIZE[category] ?? DEFAULT_SIZE[kind === 'vehicle' ? 'car' : kind]
-    return { name, kind, category, length, width, height, centerX }
+    return {
+      name,
+      kind,
+      category,
+      length,
+      width,
+      height,
+      centerX,
+      ...(colorHint ? { colorHint } : {}),
+    }
   }
 
   if (def?.tagName === 'CatalogReference') {
@@ -201,7 +246,15 @@ const readEntity = (so: Element, params: ParamTable): OscEntity => {
           : 'miscObjectCategory',
       params,
     ) || kind
-  const role = kind === 'misc' ? undefined : paramStr(def, 'role', params) || undefined
+  // ASAM OpenSCENARIO 1.2 XSD：role 仅属于 Vehicle 元素，Pedestrian/MiscObject 无此属性
+  const rawRole = paramStr(def, 'role', params) || undefined
+  if (rawRole && kind === 'pedestrian') {
+    warnings.push({
+      entity: name,
+      message: 'OpenSCENARIO 1.2 规范中 Pedestrian 不支持 role 属性（仅 Vehicle 支持），已忽略',
+    })
+  }
+  const role = kind === 'vehicle' ? rawRole : undefined
   const bb = child(def, 'BoundingBox')
   if (!bb) return { ...sized(kind, category), role }
   const dim = child(bb, 'Dimensions')
@@ -211,6 +264,7 @@ const readEntity = (so: Element, params: ParamTable): OscEntity => {
     kind,
     category,
     role,
+    ...(colorHint ? { colorHint } : {}),
     length: paramNum(dim, 'length', params, 1),
     width: paramNum(dim, 'width', params, 1),
     height: paramNum(dim, 'height', params, 1),
@@ -237,35 +291,87 @@ const readTrajectories = (
     const params = scopeParams(traj, global, cache)
     const shape = child(traj, 'Shape')?.firstElementChild
     const name = traj.getAttribute('name') ?? ''
-    if (shape?.tagName !== 'Polyline') {
-      warnings.push({ message: `轨迹「${name}」的 ${shape?.tagName ?? '空'} 形状暂未支持显示` })
-      return
-    }
     const group = traj.closest('ManeuverGroup') ?? undefined
     const actors = children(child(group, 'Actors'), 'EntityRef').map((r) =>
       paramStr(r, 'entityRef', scopeParams(r, global, cache)),
     )
     const timing = child(child(traj.closest('FollowTrajectoryAction'), 'TimeReference'), 'Timing')
+    const timingParams = timing ? scopeParams(timing, global, cache) : params
+    const rawScale = timing?.hasAttribute('scale') ? paramNum(timing, 'scale', timingParams, 1) : 1
+    const timingScale = Number.isFinite(rawScale) && rawScale > 0 ? rawScale : 1
+    const rawOffset = timing?.hasAttribute('offset')
+      ? paramNum(timing, 'offset', timingParams, 0)
+      : 0
+    const timingOffset = Number.isFinite(rawOffset) ? rawOffset : 0
     const timeConds = Array.from(
       traj.closest('Event')?.querySelectorAll(':scope > StartTrigger SimulationTimeCondition') ??
         [],
     )
     const anyCondition = traj.closest('Event')?.querySelector(':scope > StartTrigger Condition')
-    result.push({
+    const base = {
       name,
       index,
       managed: traj.closest('Story')?.getAttribute('name') === EDITOR_STORY,
+      closed: paramStr(traj, 'closed', params).toLowerCase() === 'true',
       actors,
       absoluteTiming: timing?.getAttribute('domainAbsoluteRelative') === 'absolute',
+      timingScale,
+      timingOffset,
       startsAtZero:
         !anyCondition ||
         (timeConds.length > 0 &&
           timeConds.every((c) => paramNum(c, 'value', scopeParams(c, global, cache)) <= 0)),
-      vertices: children(shape, 'Vertex').map((v) => ({
-        time: v.hasAttribute('time') ? paramNum(v, 'time', params) : undefined,
-        position: readPosition(child(v, 'Position'), params),
-      })),
-    })
+    }
+
+    if (shape?.tagName === 'Polyline') {
+      result.push({
+        ...base,
+        shapeKind: 'polyline',
+        vertices: children(shape, 'Vertex').map((v) => ({
+          time: v.hasAttribute('time') ? paramNum(v, 'time', params) : undefined,
+          position: readPosition(child(v, 'Position'), params),
+        })),
+      })
+      return
+    }
+    if (shape?.tagName === 'Clothoid') {
+      result.push({
+        ...base,
+        shapeKind: 'clothoid',
+        vertices: [],
+        clothoid: {
+          curvature: paramNum(shape, 'curvature', params, 0),
+          curvatureDot: paramNum(shape, 'curvatureDot', params, 0),
+          length: paramNum(shape, 'length', params, 0),
+          startTime: shape.hasAttribute('startTime')
+            ? paramNum(shape, 'startTime', params)
+            : undefined,
+          stopTime: shape.hasAttribute('stopTime')
+            ? paramNum(shape, 'stopTime', params)
+            : undefined,
+          position: readPosition(child(shape, 'Position'), params),
+        },
+      })
+      return
+    }
+    if (shape?.tagName === 'Nurbs') {
+      result.push({
+        ...base,
+        shapeKind: 'nurbs',
+        vertices: [],
+        nurbs: {
+          order: paramNum(shape, 'order', params, 3),
+          controlPoints: children(shape, 'ControlPoint').map((cp) => ({
+            position: readPosition(child(cp, 'Position'), params),
+            weight: cp.hasAttribute('weight') ? paramNum(cp, 'weight', params, 1) : 1,
+            time: cp.hasAttribute('time') ? paramNum(cp, 'time', params) : undefined,
+          })),
+          knots: children(shape, 'Knot').map((k) => paramNum(k, 'value', params, 0)),
+        },
+      })
+      return
+    }
+    warnings.push({ message: `轨迹「${name}」的 ${shape?.tagName ?? '空'} 形状暂未支持显示` })
   })
   return result
 }
@@ -322,7 +428,7 @@ export const parseOpenScenario = (doc: XMLDocument): Scenario => {
 
   const egos = new Set(getEgoNames(doc))
   const entities = children(child(root, 'Entities'), 'ScenarioObject').map((so) => {
-    const entity = readEntity(so, global)
+    const entity = readEntity(so, global, warnings)
     return egos.has(entity.name) ? { ...entity, ego: true } : entity
   })
   if (children(child(root, 'Entities'), 'EntitySelection').length) {

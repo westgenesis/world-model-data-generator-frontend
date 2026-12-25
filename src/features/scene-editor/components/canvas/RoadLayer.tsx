@@ -6,8 +6,9 @@ import type { ResolvedTrafficLight, RoadModel, SceneModel } from '../../hooks/us
 import type { CanvasTool, Layers, RoadItemSelection } from '../../stores/scene-editor-store'
 import type { CanvasView } from './DynamicLayers'
 import type { CanvasColors } from './palette'
-import { laneFill } from './palette'
+import { laneFill, resolveMarkColor } from './palette'
 import { RoadObjectsLayer } from './RoadObjectsLayer'
+import { RoadStaticExtras } from './RoadStaticExtras'
 import { SignalLanesOverlay } from './SignalLanesOverlay'
 import { TrajectoryLines } from './TrajectoryLayer'
 
@@ -47,6 +48,10 @@ export const LaneShapes = memo(function LaneShapes({
           points={lane.polygon}
           closed
           fill={laneFill(lane, colors)}
+          stroke={
+            lane.type === 'sidewalk' || lane.type === 'median' ? colors.sidewalkEdge : undefined
+          }
+          strokeWidth={lane.type === 'sidewalk' || lane.type === 'median' ? 0.14 : undefined}
           perfectDrawEnabled={false}
           shadowForStrokeEnabled={false}
           onMouseEnter={() => onHover(lane)}
@@ -82,9 +87,9 @@ export const LaneMarks = memo(function LaneMarks({
     <Line
       key={i}
       points={m.points}
-      stroke={m.color === 'yellow' ? colors.yellow : colors.white}
+      stroke={m.type === 'curb' ? colors.curb : resolveMarkColor(m.color, colors)}
       strokeWidth={Math.max(m.width, 0.1)}
-      dash={m.type.includes('broken') ? [3, 6] : undefined}
+      dash={m.dash ?? (m.type.includes('broken') ? [3, 6] : undefined)}
       listening={false}
       perfectDrawEnabled={false}
     />
@@ -162,6 +167,14 @@ export const StaticRoadLayer = ({
             onOpenRoadTab={onOpenRoadTab}
           />
         </Group>
+      )}
+      {layers.lanes && road && (road.staticObjects.length > 0 || road.trafficSigns.length > 0) && (
+        <RoadStaticExtras
+          staticObjects={road.staticObjects}
+          trafficSigns={road.trafficSigns}
+          colors={colors}
+          px={px}
+        />
       )}
       {layers.trajectories && (
         <TrajectoryLines

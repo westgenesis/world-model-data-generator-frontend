@@ -1,6 +1,6 @@
 import { App } from 'antd'
 import type { PointerEvent as ReactPointerEvent } from 'react'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Keyframe } from '../core/openscenario/edit'
 import { snapToFrame } from '../core/openscenario/motion'
 import { countTimedSignals } from '../core/openscenario/signals'
@@ -20,13 +20,13 @@ import {
   tickStep,
   visibleTicks,
 } from './timeline-utils'
+import { useTimelineEffects } from './use-timeline-controls'
 
 const NAME_COL = 132
 const ROW_HEIGHT = 28
 const RULER_HEIGHT = 24
 const ROW_OVERSCAN = 4
 const ZOOM_BUTTON_FACTOR = 1.6
-const MAX_FRAME_DT = 0.1
 const EMPTY_KEYS: readonly Required<Keyframe>[] = []
 
 type HoverInfo = {
@@ -64,7 +64,6 @@ export const Timeline = () => {
   const dragRef = useRef<{ name: string; index: number; t: number } | undefined>(undefined)
   const [hover, setHover] = useState<HoverInfo>()
 
-  // 监听滚动容器可视区尺寸（供缩放与虚拟滚动使用）
   useEffect(() => {
     const el = scrollRef.current
     if (!el) return
@@ -107,73 +106,13 @@ export const Timeline = () => {
   const effectiveZoom = metrics.zoom
   const step = tickStep(pxPerSec)
 
-  // 用 ref 保存最新视图参数，供原生 wheel 监听和播放头订阅零重渲染读取
   const viewState = useMemo(
     () => ({ pxPerSec, trackWidth, trackViewportWidth, span, fps, zoom: effectiveZoom, maxZoom }),
     [pxPerSec, trackWidth, trackViewportWidth, span, fps, effectiveZoom, maxZoom],
   )
   const viewStateRef = useRef(viewState)
 
-  /** 将播放头 DOM 同步到指定时刻（纯 transform，不触发 React 重渲染） */
-  const syncPlayheadDom = useCallback((t: number, pps: number) => {
-    const transform = `translate3d(${t * pps}px, 0, 0)`
-    if (playheadHeadRef.current) playheadHeadRef.current.style.transform = transform
-    if (playheadLineRef.current) playheadLineRef.current.style.transform = transform
-  }, [])
-
-  // 渲染提交后同步视图 ref、写入锚定后的 scrollLeft 并更新播放头位置
-  useLayoutEffect(() => {
-    viewStateRef.current = viewState
-    const el = scrollRef.current
-    if (el && pendingScrollRef.current !== null) {
-      el.scrollLeft = pendingScrollRef.current
-      pendingScrollRef.current = null
-    }
-    syncPlayheadDom(useSceneEditorStore.getState().time, viewState.pxPerSec)
-  }, [viewState, syncPlayheadDom])
-
-  // 直接订阅 store.time 驱动播放头移动；放大播放时自动翻页跟随播放头
-  useEffect(() => {
-    syncPlayheadDom(useSceneEditorStore.getState().time, pxPerSec)
-    return useSceneEditorStore.subscribe((state, prev) => {
-      if (state.time === prev.time) return
-      const { pxPerSec: pps, trackViewportWidth: vw, trackWidth: tw } = viewStateRef.current
-      syncPlayheadDom(state.time, pps)
-      if (!state.playing || tw <= vw + 1) return
-      const el = scrollRef.current
-      if (!el) return
-      const x = state.time * pps
-      const margin = Math.min(48, vw * 0.15)
-      if (x > el.scrollLeft + vw - margin || x < el.scrollLeft) {
-        const nextLeft = Math.min(tw - vw, Math.max(0, x - vw * 0.15))
-        el.scrollLeft = nextLeft
-        setScroll((s) => (Math.abs(s.left - nextLeft) < 1 ? s : { ...s, left: nextLeft }))
-      }
-    })
-  }, [pxPerSec, syncPlayheadDom])
-
-  // 播放：按真实时间推进，到结尾循环
-  useEffect(() => {
-    if (!playing) return
-    let frame = 0
-    let last = performance.now()
-    const tick = (now: number) => {
-      const s = useSceneEditorStore.getState()
-      const dt = Math.min((now - last) / 1000, MAX_FRAME_DT)
-      last = now
-      const next = s.time + dt * s.rate
-      s.setUi({ time: next > span ? 0 : next })
-      frame = requestAnimationFrame(tick)
-    }
-    frame = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(frame)
-  }, [playing, span])
-
-  /**
-   * 以轨道可视区内的某个像素偏移为锚点缩放时间轴
-   * @param nextZoomRaw - 目标缩放倍率
-   * @param anchorOffsetPx - 锚点距轨道视口左边缘的像素偏移
-   */
+  /** 以轨道可视区内的某个像素偏移为锚点缩放时间轴 */
   const applyZoom = useCallback((nextZoomRaw: number, anchorOffsetPx: number) => {
     const el = scrollRef.current
     if (!el) return
@@ -202,7 +141,20 @@ export const Timeline = () => {
     setScroll((prev) => ({ ...prev, left: nextScrollLeft }))
   }, [])
 
-  /** 工具栏缩放：优先以播放头（若在视口内）为锚点，否则以视口中心为锚点 */
+  useTimelineEffects({
+    scrollRef,
+    playheadHeadRef,
+    playheadLineRef,
+    pendingScrollRef,
+    viewState,
+    viewStateRef,
+    nameColWidth: NAME_COL,
+    playing,
+    span,
+    applyZoom,
+    setScroll,
+  })
+
   const zoomByFactor = useCallback(
     (factor: number) => {
       const el = scrollRef.current
@@ -223,38 +175,10 @@ export const Timeline = () => {
     setScroll((prev) => ({ ...prev, left: 0 }))
   }, [])
 
-  // 非 passive 滚轮事件：支持 Ctrl/⌘/Alt + 滚轮（含触控板捏合）与标尺滚轮缩放、Shift + 滚轮横向滚动
-  useEffect(() => {
-    const el = scrollRef.current
-    if (!el) return
-    const onWheel = (e: WheelEvent) => {
-      const target = e.target as HTMLElement | null
-      const onRuler = !!target?.closest('[data-timeline-ruler]')
-      const wantZoom =
-        e.ctrlKey || e.metaKey || e.altKey || (onRuler && Math.abs(e.deltaY) >= Math.abs(e.deltaX))
-      if (wantZoom) {
-        e.preventDefault()
-        const rect = el.getBoundingClientRect()
-        const anchorOffset = e.clientX - rect.left - NAME_COL
-        const factor = Math.exp(-e.deltaY * 0.0025)
-        applyZoom(viewStateRef.current.zoom * factor, anchorOffset)
-        return
-      }
-      if (e.shiftKey && e.deltaY !== 0) {
-        e.preventDefault()
-        el.scrollLeft += e.deltaY
-      }
-    }
-    el.addEventListener('wheel', onWheel, { passive: false })
-    return () => el.removeEventListener('wheel', onWheel)
-  }, [applyZoom])
-
-  // 清理 rAF 滚动节流句柄
   useEffect(() => () => cancelAnimationFrame(scrollRafRef.current), [])
 
   const handleScroll = () => {
-    if (pendingScrollRef.current !== null) return
-    if (scrollRafRef.current) return
+    if (pendingScrollRef.current !== null || scrollRafRef.current) return
     scrollRafRef.current = requestAnimationFrame(() => {
       scrollRafRef.current = 0
       const el = scrollRef.current
@@ -264,11 +188,7 @@ export const Timeline = () => {
     })
   }
 
-  /**
-   * 指针位置转时刻（吸附到帧），自动计入横向滚动偏移
-   * @param clientX - 指针 x
-   * @returns 时刻
-   */
+  /** 指针位置转时刻（吸附到帧），自动计入横向滚动偏移 */
   const timeAt = useCallback((clientX: number) => {
     const el = scrollRef.current
     if (!el) return 0
@@ -278,7 +198,6 @@ export const Timeline = () => {
     return Math.min(curSpan, snapToFrame(x / pps, curFps))
   }, [])
 
-  /** 标尺：按下并拖动移动播放头 */
   const handleRulerDown = useCallback(
     (e: ReactPointerEvent<HTMLDivElement>) => {
       e.currentTarget.setPointerCapture(e.pointerId)
@@ -361,7 +280,6 @@ export const Timeline = () => {
     [span, fps, setUi],
   )
 
-  // 横向可视区（含少量左右缓冲，避免边缘菱形突然消失）
   const padT = pxPerSec > 0 ? 24 / pxPerSec : 0
   const viewStartT = Math.max(0, scroll.left / pxPerSec - padT)
   const viewEndT = Math.min(span, (scroll.left + trackViewportWidth) / pxPerSec + padT)
@@ -371,7 +289,6 @@ export const Timeline = () => {
     [scroll.left, trackViewportWidth, span, pxPerSec, step],
   )
 
-  // 垂直虚拟滚动：仅渲染可视区内的目标物行 + 下方的红绿灯配时轨道
   const bodyViewportHeight = Math.max(0, viewport.height - RULER_HEIGHT)
   const startRow = Math.max(0, Math.floor(scroll.top / ROW_HEIGHT) - ROW_OVERSCAN)
   const endRow = Math.min(
@@ -382,7 +299,6 @@ export const Timeline = () => {
   const totalRows = entities.length + timedSignalCount
   const bodyHeight = Math.max(totalRows * ROW_HEIGHT, ROW_HEIGHT)
 
-  /** 记录关键帧悬停提示位置（全局仅渲染一个浮动标签，避免数千个 Tooltip 实例） */
   const showHover = useCallback(
     (target: HTMLElement, name: string, index: number, t: number, clusterCount: number) => {
       const rootRect = rootRef.current?.getBoundingClientRect()
@@ -390,14 +306,7 @@ export const Timeline = () => {
       const rect = target.getBoundingClientRect()
       const rawX = rect.left + rect.width / 2 - rootRect.left
       const x = rootRect.width > 160 ? Math.min(rootRect.width - 80, Math.max(80, rawX)) : rawX
-      setHover({
-        name,
-        index,
-        t,
-        clusterCount,
-        x,
-        y: rect.top - rootRect.top,
-      })
+      setHover({ name, index, t, clusterCount, x, y: rect.top - rootRect.top })
     },
     [],
   )
@@ -431,7 +340,6 @@ export const Timeline = () => {
             onPointerMove={handleRulerMove}
           />
 
-          {/* 轨道主体：纵向虚拟化 + 横向裁剪 */}
           <div className="relative" style={{ height: bodyHeight }}>
             {visibleEntities.map((e, offset) => {
               const rowIndex = startRow + offset
@@ -484,7 +392,6 @@ export const Timeline = () => {
               <p className="py-2 ps-[144px] text-xs text-fg-3">暂无动态目标物或信号配时</p>
             )}
 
-            {/* 播放头竖线（位于粘性名称列 z-10 之下，滚动到左侧时自然被遮挡） */}
             <div
               ref={playheadLineRef}
               className="pointer-events-none absolute top-0 bottom-0 z-[5] w-px bg-danger will-change-transform"
@@ -494,7 +401,6 @@ export const Timeline = () => {
         </div>
       </div>
 
-      {/* 全局共享的单例悬停提示，替代每帧挂载 AntD Tooltip */}
       {hover && <TimelineHoverTooltip hover={hover} />}
     </div>
   )

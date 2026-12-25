@@ -6,6 +6,7 @@ import type { ResolvedPose } from './resolve'
 import { resolvePosition } from './resolve'
 import type { SimulatedEventMark } from './simulate'
 import { simulateScenario } from './simulate'
+import { sampleClothoid, sampleNurbs } from './trajectory-shapes'
 import type { OscPosition, Scenario } from './types'
 
 /** 实体运动：关键帧及其来源 */
@@ -64,22 +65,78 @@ export const buildMotions = (
     if (!traj.startsAtZero) notices.push('该轨迹由条件触发，回放时按仿真开始计时')
     if (!traj.absoluteTiming && !traj.managed)
       notices.push('顶点时刻为相对时间，回放时按绝对时间处理')
-    const untimed = traj.vertices.some((v) => v.time === undefined)
-    if (untimed) notices.push('部分顶点没有时刻，已按 5 m/s 估算')
 
-    let lastT = 0
-    let prev: Pose | undefined
-    const points: Keyframe[] = []
-    for (const v of traj.vertices) {
-      const p = resolvePosition(v.position, network, initPoses)
-      if (!p) continue
-      const dist = prev ? Math.hypot(p.x - prev.x, p.y - prev.y) : 0
-      const t = v.time ?? (prev ? lastT + dist / 5 : 0)
-      points.push({ t, x: p.x, y: p.y, h: hasExplicitHeading(v.position) ? p.hdg : undefined })
-      prev = p
-      lastT = t
+    const applyTiming = (rawT: number) => rawT * traj.timingScale + traj.timingOffset
+    let points: Keyframe[] = []
+
+    if (traj.shapeKind === 'clothoid' && traj.clothoid) {
+      const p = resolvePosition(traj.clothoid.position, network, initPoses)
+      if (p) {
+        const sampled = sampleClothoid({
+          curvature: traj.clothoid.curvature,
+          curvatureDot: traj.clothoid.curvatureDot,
+          length: traj.clothoid.length,
+          startTime:
+            traj.clothoid.startTime !== undefined
+              ? applyTiming(traj.clothoid.startTime)
+              : undefined,
+          stopTime:
+            traj.clothoid.stopTime !== undefined ? applyTiming(traj.clothoid.stopTime) : undefined,
+          position: p,
+        })
+        points = sampled
+      } else {
+        notices.push('Clothoid 轨迹起点位置无法解析')
+      }
+    } else if (traj.shapeKind === 'nurbs' && traj.nurbs) {
+      const cps = traj.nurbs.controlPoints
+        .map((cp) => {
+          const p = resolvePosition(cp.position, network, initPoses)
+          if (!p) return undefined
+          return {
+            x: p.x,
+            y: p.y,
+            weight: cp.weight,
+            time: cp.time !== undefined ? applyTiming(cp.time) : undefined,
+          }
+        })
+        .filter((x): x is NonNullable<typeof x> => !!x)
+      if (cps.length < traj.nurbs.controlPoints.length) {
+        notices.push('部分 NURBS 控制点位置无法解析，已跳过')
+      }
+      points = sampleNurbs(traj.nurbs.order, cps, traj.nurbs.knots)
+    } else {
+      const untimed = traj.vertices.some((v) => v.time === undefined)
+      if (untimed) notices.push('部分顶点没有时刻，已按 5 m/s 估算')
+
+      let lastT = traj.timingOffset
+      let prev: Pose | undefined
+      for (const v of traj.vertices) {
+        const p = resolvePosition(v.position, network, initPoses)
+        if (!p) continue
+        const dist = prev ? Math.hypot(p.x - prev.x, p.y - prev.y) : 0
+        const t =
+          v.time !== undefined ? applyTiming(v.time) : prev ? lastT + dist / 5 : traj.timingOffset
+        points.push({ t, x: p.x, y: p.y, h: hasExplicitHeading(v.position) ? p.hdg : undefined })
+        prev = p
+        lastT = t
+      }
+      if (points.length < traj.vertices.length) notices.push('部分顶点的位置无法解析，已跳过')
     }
-    if (points.length < traj.vertices.length) notices.push('部分顶点的位置无法解析，已跳过')
+
+    // 若 Trajectory/@closed="true" 且首尾未闭合，自动补尾回首
+    if (traj.closed && points.length >= 2) {
+      const firstPt = points[0]
+      const lastPt = points[points.length - 1]
+      const closeDist = Math.hypot(firstPt.x - lastPt.x, firstPt.y - lastPt.y)
+      if (closeDist > 0.1) {
+        const prevPt = points[points.length - 2]
+        const segDt = Math.max(0.05, lastPt.t - prevPt.t)
+        const segDist = Math.hypot(lastPt.x - prevPt.x, lastPt.y - prevPt.y)
+        const speed = segDist > 0.05 ? segDist / segDt : 5
+        points.push({ t: lastPt.t + closeDist / Math.max(speed, 0.5), x: firstPt.x, y: firstPt.y })
+      }
+    }
 
     const keyframes = withHeadings(
       points.sort((a, b) => a.t - b.t),
@@ -87,7 +144,7 @@ export const buildMotions = (
     )
     explicitKeys.set(entity.name, keyframes)
     result.set(entity.name, {
-      trajectoryIndex: traj.index,
+      trajectoryIndex: traj.shapeKind === 'polyline' ? traj.index : undefined,
       managed: traj.managed,
       keyframes,
       notice: notices.join('；') || undefined,

@@ -55,6 +55,7 @@ const definitionSpec = (d: EntityDraft): ElSpec => {
     ],
   ]
   if (d.kind === 'pedestrian') {
+    // ASAM OpenSCENARIO 1.2 XSD：Pedestrian 不含 role 属性（role 仅用于 Vehicle）
     return [
       'Pedestrian',
       {
@@ -62,7 +63,6 @@ const definitionSpec = (d: EntityDraft): ElSpec => {
         mass: 80,
         model: d.category,
         pedestrianCategory: d.category,
-        ...(d.role ? { role: d.role } : {}),
       },
       [['ParameterDeclarations'], bbox, ['Properties']],
     ]
@@ -182,7 +182,7 @@ export const addEntity = (
     entities,
     build(next, ['ScenarioObject', { name: draft.name }, [definitionSpec(draft)]]),
   )
-  if (draft.role && draft.kind !== 'misc') ensureRevMinor(next, ROLE_REV_MINOR)
+  if (draft.role && draft.kind === 'vehicle') ensureRevMinor(next, ROLE_REV_MINOR)
   const result = setInitPose(next, draft.name, pose, false)
   return speed === undefined ? result : setInitSpeed(result, draft.name, speed, false)
 }
@@ -275,8 +275,8 @@ export const setEntityProps = (
   const next = cloneDoc(doc)
   const def = findObject(next, name)?.firstElementChild
   if (!def || def.tagName === 'CatalogReference') return doc
-  // role 为空串表示清除
-  if (props.role !== undefined && def.tagName !== 'MiscObject') {
+  // role 为空串表示清除（ASAM OpenSCENARIO 1.2 XSD 仅 Vehicle 支持 role）
+  if (props.role !== undefined && def.tagName === 'Vehicle') {
     if (props.role) {
       def.setAttribute('role', props.role)
       ensureRevMinor(next, ROLE_REV_MINOR)
@@ -307,6 +307,19 @@ export const setEntityProps = (
     }
     if (props.height !== undefined) center.setAttribute('z', fmt(props.height / 2))
   }
+  // 车辆尺寸变更时同步更新轴距与轮距，保持 Axles 与 BoundingBox 物理一致
+  if (def.tagName === 'Vehicle' && (props.length !== undefined || props.width !== undefined)) {
+    const axles = childOf(def, 'Axles')
+    const front = childOf(axles, 'FrontAxle')
+    const rear = childOf(axles, 'RearAxle')
+    if (props.length !== undefined && front)
+      front.setAttribute('positionX', fmt(props.length * 0.6))
+    if (props.width !== undefined) {
+      const track = fmt(Math.max(props.width - 0.2, 0.3))
+      if (front) front.setAttribute('trackWidth', track)
+      if (rear) rear.setAttribute('trackWidth', track)
+    }
+  }
   return next
 }
 
@@ -321,7 +334,7 @@ export const catalogToInline = (doc: XMLDocument, draft: EntityDraft): XMLDocume
   const ref = findObject(next, draft.name)?.firstElementChild
   if (ref?.tagName !== 'CatalogReference') return doc
   replacePretty(ref, build(next, definitionSpec(draft)))
-  if (draft.role && draft.kind !== 'misc') ensureRevMinor(next, ROLE_REV_MINOR)
+  if (draft.role && draft.kind === 'vehicle') ensureRevMinor(next, ROLE_REV_MINOR)
   return next
 }
 

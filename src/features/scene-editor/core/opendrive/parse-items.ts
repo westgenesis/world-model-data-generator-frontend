@@ -8,6 +8,7 @@ import type {
   ObjectMarking,
   ObjectOutline,
   ObjectOutlineCorner,
+  ObjectRepeat,
   RoadObject,
   RoadObjectSemantic,
   RoadSignal,
@@ -15,6 +16,7 @@ import type {
   SignalValidity,
   TrafficLightKind,
   TrafficLightMount,
+  TrafficSignKind,
   TurnArrowType,
 } from './types'
 
@@ -175,6 +177,32 @@ const readMarkings = (el: Element): ObjectMarking[] | undefined => {
   return markings.length > 0 ? markings : undefined
 }
 
+/** 读取物体 <repeat> 列表 */
+const readRepeats = (el: Element): ObjectRepeat[] | undefined => {
+  const els = children(el, 'repeat')
+  if (!els.length) return undefined
+  const optNum = (node: Element, key: string) =>
+    node.hasAttribute(key) ? numAttr(node, key) : undefined
+  const repeats: ObjectRepeat[] = els
+    .map((r) => ({
+      s: numAttr(r, 's'),
+      length: numAttr(r, 'length'),
+      distance: numAttr(r, 'distance'),
+      tStart: numAttr(r, 'tStart'),
+      tEnd: numAttr(r, 'tEnd'),
+      widthStart: optNum(r, 'widthStart'),
+      widthEnd: optNum(r, 'widthEnd'),
+      lengthStart: optNum(r, 'lengthStart'),
+      lengthEnd: optNum(r, 'lengthEnd'),
+      heightStart: optNum(r, 'heightStart'),
+      heightEnd: optNum(r, 'heightEnd'),
+      radiusStart: optNum(r, 'radiusStart'),
+      radiusEnd: optNum(r, 'radiusEnd'),
+    }))
+    .filter((r) => r.length > 0)
+  return repeats.length > 0 ? repeats : undefined
+}
+
 /** 读取物体标线颜色（支持 <markings><marking color="..."/> 与 <material roadMarkColor="..."/>） */
 const readMarkingColor = (
   el: Element,
@@ -214,7 +242,9 @@ export const readRoadObject = (el: Element): RoadObject => {
     parseTurnArrowType(strAttr(arrowData, 'arrowType')) ?? subtypeArrow ?? parseTurnArrowType(name)
 
   const outlines = readOutlines(el)
+  const repeats = readRepeats(el)
   const markings = readMarkings(el)
+  const radius = el.hasAttribute('radius') ? numAttr(el, 'radius') : undefined
   const cwMarking = markings?.find((m) => m.lineLength !== undefined || m.spaceLength !== undefined)
 
   let semantic: RoadObjectSemantic | undefined
@@ -276,9 +306,11 @@ export const readRoadObject = (el: Element): RoadObject => {
     length: numAttr(el, 'length'),
     width: numAttr(el, 'width'),
     height: numAttr(el, 'height'),
+    ...(radius !== undefined && radius > 0 ? { radius } : {}),
     orientation: readOrientation(el),
     outline: outlines?.[0]?.corners,
     outlines,
+    ...(repeats ? { repeats } : {}),
     markings,
     markingColor: readMarkingColor(el, markings),
     semantic,
@@ -332,6 +364,51 @@ const readValidities = (el: Element): SignalValidity[] =>
     toLane: numAttr(v, 'toLane'),
   }))
 
+/** 推断静态交通标志类型（OpenDRIVE / StVO / MUTCD 编码与常见命名） */
+const inferTrafficSignKind = (
+  type: string,
+  name: string,
+  value: number | undefined,
+): TrafficSignKind => {
+  const t = type.trim().toLowerCase()
+  const n = name.trim().toLowerCase()
+  if (
+    t === '274' ||
+    t === 'r2-1' ||
+    t.startsWith('speed') ||
+    n.includes('speed') ||
+    n.includes('限速')
+  ) {
+    return 'speedLimit'
+  }
+  if (t === '206' || t === 'r1-1' || t === 'stop' || n.includes('stop') || n.includes('停车让行')) {
+    return 'stop'
+  }
+  if (
+    t === '205' ||
+    t === 'r1-2' ||
+    t === 'yield' ||
+    t === 'giveway' ||
+    n.includes('yield') ||
+    n.includes('减速让行')
+  ) {
+    return 'yield'
+  }
+  if (t === '267' || t === 'r5-1' || n.includes('noentry') || n.includes('禁止驶入')) {
+    return 'noEntry'
+  }
+  if (
+    t === '350' ||
+    n.includes('crosswalk') ||
+    n.includes('pedestrian') ||
+    n.includes('人行横道')
+  ) {
+    return 'crosswalk'
+  }
+  if (value !== undefined && value > 0 && value <= 200) return 'speedLimit'
+  return 'generic'
+}
+
 /**
  * 读取道路信号 <signal>
  * @param el - signal 元素
@@ -344,6 +421,7 @@ export const readRoadSignal = (el: Element): RoadSignal => {
   const type = strAttr(el, 'type')
   const subtype = strAttr(el, 'subtype')
   const zOffset = numAttr(el, 'zOffset')
+  const value = el.hasAttribute('value') ? numAttr(el, 'value') : undefined
   const typeLower = type.toLowerCase()
   const nameLower = name.toLowerCase()
   const tlData = findUserData(el, 'wmdg:trafficLight')
@@ -378,6 +456,9 @@ export const readRoadSignal = (el: Element): RoadSignal => {
       nameLower.includes('stop_line') ||
       name.includes('停止线'))
 
+  const signKind =
+    !isTrafficLight && !isStopLine ? inferTrafficSignKind(type, name, value) : undefined
+
   return {
     id,
     name,
@@ -389,7 +470,7 @@ export const readRoadSignal = (el: Element): RoadSignal => {
     country: strAttr(el, 'country'),
     type,
     subtype,
-    value: el.hasAttribute('value') ? numAttr(el, 'value') : undefined,
+    value,
     unit: strAttr(el, 'unit') || undefined,
     height: numAttr(el, 'height', 1),
     width: numAttr(el, 'width', 0.35),
@@ -397,6 +478,7 @@ export const readRoadSignal = (el: Element): RoadSignal => {
     validities,
     isTrafficLight,
     isStopLine,
+    ...(signKind ? { signKind } : {}),
     lightKind: inferTrafficLightKind(type, subtype, strAttr(tlData, 'lightKind'), name),
     mount,
     armLength,

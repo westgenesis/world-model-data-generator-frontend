@@ -154,6 +154,30 @@ export const formatSignalLampState = (lamp: SignalLampState): string => {
 }
 
 /**
+ * 解析控制器的累计有效延迟（沿 TrafficSignalController/@reference 链累加，带环路防护）
+ * @param controllers - 全部控制器
+ * @param ctrl - 目标控制器
+ * @returns 有效延迟（秒）
+ */
+const resolveControllerDelay = (
+  controllers: readonly TrafficSignalController[],
+  ctrl: TrafficSignalController,
+): number => {
+  const byName = new Map(controllers.map((c) => [c.name, c]))
+  const visited = new Set<string>([ctrl.name])
+  let total = ctrl.delay
+  let refName = ctrl.reference
+  while (refName && !visited.has(refName)) {
+    visited.add(refName)
+    const parent = byName.get(refName)
+    if (!parent) break
+    total += parent.delay
+    refName = parent.reference
+  }
+  return total
+}
+
+/**
  * 查找控制指定 signalId 的配时方案
  * @param controllers - 场景中的所有信号控制器
  * @param signalId - OpenDRIVE signal id
@@ -177,7 +201,7 @@ export const findSignalTiming = (
     const cycleDuration = phases.reduce((sum, p) => sum + Math.max(0, p.duration), 0)
     return {
       controllerName: ctrl.name,
-      delay: ctrl.delay,
+      delay: resolveControllerDelay(controllers, ctrl),
       phases,
       cycleDuration,
     }
@@ -312,7 +336,8 @@ export const setSignalController = (
   }
 
   const network = ensureChild(root, 'RoadNetwork', childOf(root, 'Entities') ?? null)
-  const signals = ensureChild(network, 'TrafficSignals')
+  // OpenSCENARIO 1.2 XSD：RoadNetwork 下 TrafficSignals 位于 UsedArea 之前
+  const signals = ensureChild(network, 'TrafficSignals', childOf(network, 'UsedArea') ?? null)
   const existing = childrenOf(signals, 'TrafficSignalController').find((c) =>
     signalIdsInController(c).has(signalId),
   )
@@ -326,7 +351,11 @@ export const setSignalController = (
   if (existing) {
     stripSignalFromControllersInPlace(next, signalId)
   }
-  const ensuredSignals = ensureChild(network, 'TrafficSignals')
+  const ensuredSignals = ensureChild(
+    network,
+    'TrafficSignals',
+    childOf(network, 'UsedArea') ?? null,
+  )
   const name = managedControllerName(signalId)
   // 若同名空壳控制器存在则替换
   const sameName = childrenOf(ensuredSignals, 'TrafficSignalController').find(

@@ -69,6 +69,27 @@ export const validateScene = ({
   }
   if (!scenario.logicFile) issues.push({ level: 'error', message: '缺少 RoadNetwork/LogicFile' })
 
+  for (const w of scenario.warnings) {
+    issues.push({
+      level: 'info',
+      message: w.entity ? `${w.entity}：${w.message}` : w.message,
+      entity: w.entity,
+    })
+  }
+
+  const minorVer = Number(scenario.version.split('.')[1] ?? '0')
+  if (Number.isFinite(minorVer) && minorVer < 2) {
+    for (const e of scenario.entities) {
+      if (e.role) {
+        issues.push({
+          level: 'warning',
+          message: `${e.name} 使用了 OpenSCENARIO 1.2 的 role="${e.role}" 属性，但当前文件版本为 ${scenario.version}`,
+          entity: e.name,
+        })
+      }
+    }
+  }
+
   const names = scenario.entities.map((e) => e.name)
   const seen = new Set<string>()
   for (const n of names) {
@@ -183,12 +204,48 @@ export const validateScene = ({
     }
   }
 
-  // 校验红绿灯配时：相位时长与 OpenDRIVE signalId 引用
+  // 校验红绿灯配时：控制器重名、引用循环、相位时长与 OpenDRIVE signalId 引用
   const knownSignals = network
     ? new Set(network.roads.flatMap((r) => r.signals.map((s) => s.id)))
     : undefined
   const missingSignals = new Set<string>()
+  const ctrlByName = new Map(scenario.trafficSignalControllers.map((c) => [c.name, c]))
+  const seenCtrls = new Set<string>()
   for (const ctrl of scenario.trafficSignalControllers) {
+    if (ctrl.name) {
+      if (seenCtrls.has(ctrl.name)) {
+        issues.push({
+          level: 'warning',
+          message: `存在重复的信号控制器名称「${ctrl.name}」`,
+          tab: 'road',
+        })
+      }
+      seenCtrls.add(ctrl.name)
+    }
+    if (ctrl.reference) {
+      if (!ctrlByName.has(ctrl.reference)) {
+        issues.push({
+          level: 'warning',
+          message: `信号控制器「${ctrl.name || '未命名'}」引用了不存在的参考控制器「${ctrl.reference}」`,
+          tab: 'road',
+        })
+      } else {
+        const visited = new Set<string>([ctrl.name])
+        let cur: string | undefined = ctrl.reference
+        while (cur) {
+          if (visited.has(cur)) {
+            issues.push({
+              level: 'error',
+              message: `信号控制器「${ctrl.name || '未命名'}」存在循环 reference 引用`,
+              tab: 'road',
+            })
+            break
+          }
+          visited.add(cur)
+          cur = ctrlByName.get(cur)?.reference
+        }
+      }
+    }
     ctrl.phases.forEach((p, idx) => {
       if (p.duration <= 0) {
         issues.push({

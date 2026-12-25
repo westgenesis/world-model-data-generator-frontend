@@ -20,13 +20,25 @@ export interface ShapeContext {
 }
 
 /**
- * 创建一组按包围盒归一化坐标绘图的辅助函数
+ * 创建一组按包围盒归一化坐标绘图的辅助函数（支持阴影、高光玻璃、轮拱、车灯与警示条纹）
  * @param ctx - 绘制上下文
  * @returns 绘图辅助函数
  */
 export const createShapeKit = (ctx: ShapeContext) => {
   const { cx, L, W, colors, body } = ctx
-  const outline = { stroke: colors.white, strokeWidth: 1, strokeScaleEnabled: false }
+  const outline = {
+    stroke: colors.chassisStroke,
+    strokeWidth: 1,
+    strokeScaleEnabled: false,
+    perfectDrawEnabled: false,
+  }
+  const lightOutline = {
+    stroke: colors.white,
+    strokeWidth: 0.9,
+    strokeScaleEnabled: false,
+    opacity: 0.7,
+    perfectDrawEnabled: false,
+  }
 
   /** 归一化矩形 */
   const rect = (
@@ -45,6 +57,7 @@ export const createShapeKit = (ctx: ShapeContext) => {
       width={(u1 - u0) * L}
       height={(v1 - v0) * W}
       fill={fill}
+      perfectDrawEnabled={false}
       {...extra}
     />
   )
@@ -56,6 +69,7 @@ export const createShapeKit = (ctx: ShapeContext) => {
       closed
       points={pts.flatMap(([u, v]) => [cx + u * L, v * W])}
       fill={fill}
+      perfectDrawEnabled={false}
       {...extra}
     />
   )
@@ -68,6 +82,7 @@ export const createShapeKit = (ctx: ShapeContext) => {
       stroke={color}
       strokeWidth={1}
       strokeScaleEnabled={false}
+      perfectDrawEnabled={false}
       {...extra}
     />
   )
@@ -94,7 +109,17 @@ export const createShapeKit = (ctx: ShapeContext) => {
     r: number,
     fill: string,
     extra: object = {},
-  ) => <Circle key={key} x={cx + u * L} y={v * W} radius={r} fill={fill} {...extra} />
+  ) => (
+    <Circle
+      key={key}
+      x={cx + u * L}
+      y={v * W}
+      radius={r}
+      fill={fill}
+      perfectDrawEnabled={false}
+      {...extra}
+    />
+  )
 
   /** 椭圆（中心为归一化坐标，半径为米） */
   const ellipse = (
@@ -106,10 +131,46 @@ export const createShapeKit = (ctx: ShapeContext) => {
     fill: string,
     extra: object = {},
   ) => (
-    <Ellipse key={key} x={cx + u * L} y={v * W} radiusX={rx} radiusY={ry} fill={fill} {...extra} />
+    <Ellipse
+      key={key}
+      x={cx + u * L}
+      y={v * W}
+      radiusX={rx}
+      radiusY={ry}
+      fill={fill}
+      perfectDrawEnabled={false}
+      {...extra}
+    />
   )
 
-  /** 车身：前后圆角不同（Konva 圆角顺序为 左上、右上、右下、左下，x 正向为车头） */
+  /** 接地阴影：轻微向右下偏移并略微外扩，赋予俯视图真实的贴地立体感 */
+  const shadow = (
+    key: string,
+    u0 = -0.5,
+    u1 = 0.5,
+    v0 = -0.5,
+    v1 = 0.5,
+    cornerRadius = Math.min(L, W) * 0.22,
+  ) => {
+    const padX = Math.min(0.14, L * 0.03)
+    const padY = Math.min(0.14, W * 0.05)
+    const shiftX = Math.min(0.16, L * 0.025)
+    const shiftY = -Math.min(0.18, W * 0.06)
+    return (
+      <Rect
+        key={key}
+        x={cx + u0 * L - padX + shiftX}
+        y={v0 * W - padY + shiftY}
+        width={(u1 - u0) * L + padX * 2}
+        height={(v1 - v0) * W + padY * 2}
+        cornerRadius={cornerRadius}
+        fill={colors.shadow}
+        perfectDrawEnabled={false}
+      />
+    )
+  }
+
+  /** 车身主体：前后圆角不同（Konva 圆角顺序为 左上、右上、右下、左下，x 正向为车头） */
   const hull = (key: string, u0: number, u1: number, rear: number, front: number, fill = body) => {
     const limit = Math.min(((u1 - u0) * L) / 2, W / 2)
     const r = Math.min(rear, limit)
@@ -117,40 +178,148 @@ export const createShapeKit = (ctx: ShapeContext) => {
     return rect(key, u0, u1, -0.5, 0.5, fill, { cornerRadius: [r, f, f, r], ...outline })
   }
 
-  /** 前灯与尾灯 */
-  const lights = (u = 0.465): ReactNode[] => [
-    ...pair('hl', u, 0.495, 0.24, 0.42, colors.headlight),
-    ...pair('tl', -0.495, -0.47, 0.26, 0.44, colors.taillight),
-  ]
+  /** 外露车轮/轮拱（在车身略外侧微露轮胎边缘，增强仿真车辆真实感） */
+  const wheels = (us: number[], wheelLen = 0.72, stickOut = 0.05): ReactNode[] => {
+    const halfU = Math.min(0.14, wheelLen / (2 * Math.max(L, 0.5)))
+    const outV = 0.5 + stickOut / Math.max(W, 0.3)
+    return us.flatMap((u, i) =>
+      pair(`wheel-${i}`, u - halfU, u + halfU, 0.45, outV, colors.tire, {
+        cornerRadius: Math.min(0.08, wheelLen * 0.12),
+      }),
+    )
+  }
 
-  /** 后视镜 */
+  /** 汽车风挡玻璃：深色镀膜底 + 斜向天空反光高光带 */
+  const glass = (key: string, pts: UV[]): ReactNode[] => {
+    if (pts.length < 4) return [poly(key, pts, colors.glass)]
+    const [p0, p1, p2, p3] = pts
+    // 取风挡上沿 28% 处的斜切高光条，模拟日光反射
+    const lerpPt = (a: UV, b: UV, t: number): UV => [
+      a[0] + (b[0] - a[0]) * t,
+      a[1] + (b[1] - a[1]) * t,
+    ]
+    const sheen: UV[] = [
+      lerpPt(p0, p1, 0.12),
+      lerpPt(p0, p1, 0.46),
+      lerpPt(p3, p2, 0.32),
+      lerpPt(p3, p2, 0.06),
+    ]
+    return [poly(key, pts, colors.glass), poly(`${key}-sheen`, sheen, colors.glassHighlight)]
+  }
+
+  /** 前大灯（含柔和暖色前照光锥）与尾灯 */
+  const lights = (u = 0.462, withBeam = true): ReactNode[] => {
+    const beamLen = Math.min(0.42, 1.4 / Math.max(L, 1))
+    return [
+      ...(withBeam
+        ? [
+            poly(
+              'beam-l',
+              [
+                [0.495, 0.25],
+                [0.495, 0.43],
+                [0.5 + beamLen, 0.54],
+                [0.5 + beamLen, 0.16],
+              ],
+              colors.headlightBeam,
+            ),
+            poly(
+              'beam-r',
+              [
+                [0.495, -0.25],
+                [0.495, -0.43],
+                [0.5 + beamLen, -0.54],
+                [0.5 + beamLen, -0.16],
+              ],
+              colors.headlightBeam,
+            ),
+          ]
+        : []),
+      ...pair('hl', u, 0.496, 0.24, 0.43, colors.headlight, { cornerRadius: W * 0.03 }),
+      ...pair('tl', -0.496, -0.466, 0.23, 0.44, colors.taillight, { cornerRadius: W * 0.025 }),
+    ]
+  }
+
+  /** 后视镜（含镜柄与流线型镜壳） */
   const mirrors = (u: number): ReactNode[] =>
-    [1, -1].map((side) =>
+    [1, -1].flatMap((side) => [
+      stroke(
+        `mirror-stalk-${side}`,
+        [
+          [u, side * 0.46],
+          [u - 0.01, side * (0.5 + 0.09 / W)],
+        ],
+        colors.tire,
+        { strokeWidth: 1.5 },
+      ),
       ellipse(
         `mirror-${side}`,
-        u,
-        side * (0.5 + 0.06 / W),
-        Math.min(0.035 * L, 0.16),
-        Math.min(0.07 * W, 0.13),
+        u - 0.012,
+        side * (0.5 + 0.1 / W),
+        Math.min(0.032 * L, 0.14),
+        Math.min(0.068 * W, 0.12),
         body,
         outline,
       ),
-    )
+    ])
 
-  /** 车顶警灯条（中心 u，两色各占一半宽度） */
+  /** 车顶警灯条（中心 u，深色底座 + 红蓝/双黄灯罩 + 中心白闪 + 柔光晕） */
   const lightbar = (
     u: number,
     left: string = colors.siren,
     right: string = colors.sirenBlue,
   ): ReactNode[] => {
-    const half = Math.min(0.15, 0.04 * L) / L
+    const half = Math.min(0.14, 0.036 * L) / L
+    const glowR = Math.min(0.65, W * 0.36)
     return [
-      rect('bar-l', u - half, u + half, 0, 0.36, left, { cornerRadius: 0.04 }),
-      rect('bar-r', u - half, u + half, -0.36, 0, right, { cornerRadius: 0.04 }),
+      circle('bar-glow-l', u, 0.22, glowR, left, { opacity: 0.22 }),
+      circle('bar-glow-r', u, -0.22, glowR, right, { opacity: 0.22 }),
+      rect('bar-base', u - half * 1.15, u + half * 1.15, -0.4, 0.4, colors.tire, {
+        cornerRadius: 0.05,
+      }),
+      rect('bar-l', u - half, u + half, 0.06, 0.38, left, { cornerRadius: 0.04 }),
+      rect('bar-r', u - half, u + half, -0.38, -0.06, right, { cornerRadius: 0.04 }),
+      rect('bar-mid', u - half * 0.85, u + half * 0.85, -0.06, 0.06, colors.white, {
+        opacity: 0.92,
+      }),
     ]
   }
 
-  return { outline, rect, poly, stroke, pair, circle, ellipse, hull, lights, mirrors, lightbar }
+  /** 警示交替色带（用于救护车、道路救援、施工车与护栏） */
+  const stripes = (
+    key: string,
+    u0: number,
+    u1: number,
+    v0: number,
+    v1: number,
+    c1: string,
+    c2: string,
+    count: number,
+  ): ReactNode[] =>
+    Array.from({ length: count }, (_, i) => {
+      const a = v0 + ((v1 - v0) * i) / count
+      const b = v0 + ((v1 - v0) * (i + 1)) / count
+      return rect(`${key}-${i}`, u0, u1, a, b, i % 2 === 0 ? c1 : c2)
+    })
+
+  return {
+    outline,
+    lightOutline,
+    rect,
+    poly,
+    stroke,
+    pair,
+    circle,
+    ellipse,
+    shadow,
+    hull,
+    wheels,
+    glass,
+    lights,
+    mirrors,
+    lightbar,
+    stripes,
+  }
 }
 
 /** 绘图辅助函数集合 */

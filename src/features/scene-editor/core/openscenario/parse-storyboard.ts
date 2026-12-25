@@ -92,6 +92,18 @@ const readCondition = (
           },
         }
       }
+      case 'StoryboardElementStateCondition':
+        return {
+          name,
+          delay,
+          edge,
+          detail: {
+            kind: 'storyboardState',
+            elementType: paramStr(inner, 'storyboardElementType', params),
+            elementRef: paramStr(inner, 'storyboardElementRef', params),
+            state: paramStr(inner, 'state', params),
+          },
+        }
       default:
         return {
           name,
@@ -127,6 +139,14 @@ const readCondition = (
           entities,
           rule,
           value: paramNum(inner, 'value', params, 0),
+        }
+        break
+      case 'StandStillCondition':
+        detail = {
+          kind: 'standStill',
+          entities,
+          rule,
+          duration: paramNum(inner, 'duration', params, 0),
         }
         break
       case 'SpeedCondition':
@@ -252,9 +272,43 @@ const readStoryAction = (
     }
   }
 
+  const lo = child(child(priv, 'LateralAction'), 'LaneOffsetAction')
+  if (lo) {
+    const dynEl = child(lo, 'LaneOffsetActionDynamics')
+    const shapeRaw = paramStr(dynEl, 'dynamicsShape', params)
+    const shape: OscDynamics['shape'] =
+      shapeRaw === 'linear' || shapeRaw === 'sinusoidal' || shapeRaw === 'cubic' ? shapeRaw : 'step'
+    const maxLateralAcc = dynEl?.hasAttribute('maxLateralAcc')
+      ? paramNum(dynEl, 'maxLateralAcc', params)
+      : undefined
+    const targetEl = child(lo, 'LaneOffsetTarget')
+    const abs = child(targetEl, 'AbsoluteTargetLaneOffset')
+    if (abs) {
+      return {
+        kind: 'laneOffset',
+        target: { kind: 'absolute', value: paramNum(abs, 'value', params, 0) },
+        shape,
+        maxLateralAcc,
+      }
+    }
+    const rel = child(targetEl, 'RelativeTargetLaneOffset')
+    if (rel) {
+      return {
+        kind: 'laneOffset',
+        target: {
+          kind: 'relative',
+          entityRef: paramStr(rel, 'entityRef', params),
+          value: paramNum(rel, 'value', params, 0),
+        },
+        shape,
+        maxLateralAcc,
+      }
+    }
+  }
+
   const assignRoute = child(child(priv, 'RoutingAction'), 'AssignRouteAction')
   if (assignRoute) {
-    const routeEl = child(assignRoute, 'Route')
+    const routeEl = child(assignRoute, 'Route') ?? child(child(assignRoute, 'RouteRef'), 'Route')
     if (routeEl) {
       const waypoints = children(routeEl, 'Waypoint').map((wp) =>
         readPos(child(wp, 'Position'), resolveScope(wp)),
