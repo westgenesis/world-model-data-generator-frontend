@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import type { Permission } from '@/api/permissions'
-import { permissionModuleSchema } from '@/api/permissions'
+import { KNOWN_PERMISSION_MODULES } from '@/api/permissions'
 
 /* --------------------------------- 类型 --------------------------------- */
 
@@ -44,8 +44,10 @@ export interface PermissionTree {
 
 /* --------------------------------- 分组 --------------------------------- */
 
-/** 模块展示顺序，沿用权限 schema 中的业务顺序 */
-const MODULE_ORDER = new Map(permissionModuleSchema.options.map((module, index) => [module, index]))
+/** 模块展示顺序：已知业务域按约定顺序排列，后端新增模块排在末尾 */
+const MODULE_ORDER = new Map<string, number>(
+  KNOWN_PERMISSION_MODULES.map((module, index) => [module, index]),
+)
 
 /**
  * 把权限列表按模块 / 子模块重组，并计算合并单元格所需的 rowSpan
@@ -56,8 +58,10 @@ export const buildPermissionTree = (permissions: Permission[]): PermissionTree =
   const visible = permissions.filter((permission) => permission.is_active && !permission.is_orphan)
 
   // 只重排模块；子模块与权限项保持后端返回顺序
+  const fallbackOrder = KNOWN_PERMISSION_MODULES.length
   const sorted = [...visible].sort(
-    (a, b) => (MODULE_ORDER.get(a.module) ?? 0) - (MODULE_ORDER.get(b.module) ?? 0),
+    (a, b) =>
+      (MODULE_ORDER.get(a.module) ?? fallbackOrder) - (MODULE_ORDER.get(b.module) ?? fallbackOrder),
   )
 
   const moduleMap = new Map<Permission['module'], Map<string, Permission[]>>()

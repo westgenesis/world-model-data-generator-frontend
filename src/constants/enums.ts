@@ -326,3 +326,75 @@ export const TaskCameraKey = defineEnum([
   { value: 'camera_rear_right_70fov', label: '右后侧视 70°', tone: 'purple' },
 ])
 export type TaskCameraKey = EnumValue<typeof TaskCameraKey>
+
+/* -------------------------------- 数据接入 -------------------------------- */
+
+/** 数据接入来源类型 */
+export const IngestSourceType = defineEnum([
+  { value: 'local_upload', label: '本地上传', tone: 'info' },
+  { value: 'object_storage', label: '对象存储', tone: 'purple' },
+])
+export type IngestSourceType = EnumValue<typeof IngestSourceType>
+
+/** 数据接入任务状态 */
+export const IngestTaskStatus = defineEnum([
+  { value: 'pending', label: '待处理', tone: 'default' },
+  { value: 'pending_upload', label: '待上传', tone: 'default' },
+  { value: 'transferring', label: '传输中', tone: 'info' },
+  { value: 'verifying', label: '核验中', tone: 'warning' },
+  { value: 'completed', label: '已完成', tone: 'success' },
+  { value: 'failed', label: '失败', tone: 'danger' },
+  { value: 'rolled_back', label: '已回滚', tone: 'default' },
+])
+export type IngestTaskStatus = EnumValue<typeof IngestTaskStatus>
+
+/** 数据接入文件状态 */
+export const IngestFileStatus = defineEnum([
+  { value: 'pending', label: '待处理', tone: 'default' },
+  { value: 'transferring', label: '传输中', tone: 'info' },
+  { value: 'processing', label: '处理中', tone: 'warning' },
+  { value: 'completed', label: '已完成', tone: 'success' },
+  { value: 'failed', label: '失败', tone: 'danger' },
+])
+export type IngestFileStatus = EnumValue<typeof IngestFileStatus>
+
+/** 数据接入核验状态（目录规范 / 完整性） */
+export const IngestVerifyStatus = defineEnum([
+  { value: 'pending', label: '待核验', tone: 'default' },
+  { value: 'passed', label: '通过', tone: 'success' },
+  { value: 'warning', label: '警告', tone: 'warning' },
+  { value: 'failed', label: '不通过', tone: 'danger' },
+  { value: 'skipped', label: '已跳过', tone: 'default' },
+])
+export type IngestVerifyStatus = EnumValue<typeof IngestVerifyStatus>
+
+/** 数据接入资源类型 */
+export const IngestResourceType = defineEnum([
+  { value: 'video', label: '视频', tone: 'info' },
+  { value: 'point_cloud', label: '点云', tone: 'purple' },
+  { value: 'trajectory', label: '轨迹', tone: 'success' },
+  { value: 'annotation', label: '标注', tone: 'warning' },
+  { value: 'archive', label: '压缩包', tone: 'default' },
+  { value: 'unrecognized', label: '未识别', tone: 'default' },
+])
+export type IngestResourceType = EnumValue<typeof IngestResourceType>
+
+/** 项目接入规则允许的文件格式 */
+export const IngestAllowedFormat = defineEnum([
+  { value: 'mp4', label: 'MP4' },
+  { value: 'avi', label: 'AVI' },
+  { value: 'pcd', label: 'PCD' },
+  { value: 'ply', label: 'PLY' },
+  { value: 'csv', label: 'CSV' },
+  { value: 'xlsx', label: 'XLSX' },
+  { value: 'json', label: 'JSON' },
+  { value: 'zip', label: 'ZIP' },
+])
+export type IngestAllowedFormat = EnumValue<typeof IngestAllowedFormat>
+
+/** 项目接入规则文件名字符集档位 */
+export const IngestNameCharset = defineEnum([
+  { value: 'alnum_dot_hyphen_underscore', label: '字母、数字及 . - _' },
+  { value: 'alnum_underscore', label: '字母、数字及 _' },
+])
+export type IngestNameCharset = EnumValue<typeof IngestNameCharset>

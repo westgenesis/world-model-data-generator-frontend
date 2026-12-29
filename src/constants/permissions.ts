@@ -30,6 +30,11 @@ export const PERMISSION = {
   /** 系统配置 */
   settingRead: 'setting:read',
   settingUpdate: 'setting:update',
+  /** 数据接入 */
+  ingestTaskRead: 'ingest:task:read',
+  ingestTaskCreate: 'ingest:task:create',
+  ingestRuleRead: 'ingest:rule:read',
+  ingestRuleUpdate: 'ingest:rule:update',
 } as const
 
 /** 权限标识 */

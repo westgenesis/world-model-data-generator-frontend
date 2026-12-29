@@ -58,7 +58,7 @@ export const SeedCameraFramesView = ({ seedId, cameraParam }: SeedCameraFramesVi
     if (preferred && cameras.some((item) => item.camera === preferred)) {
       return preferred
     }
-    const firstAvailable = cameras.find((item) => Boolean(item.first_key))
+    const firstAvailable = cameras.find((item) => Boolean(item.first_url))
     return firstAvailable?.camera ?? cameras[0]?.camera
   }, [cameras, selectedCameraState, cameraParam])
 
@@ -200,7 +200,7 @@ export const SeedCameraFramesView = ({ seedId, cameraParam }: SeedCameraFramesVi
             <div className="flex flex-wrap gap-2" role="tablist" aria-label="相机视角切换">
               {cameras.map((item) => {
                 const isActive = item.camera === activeCamera
-                const hasFrame = Boolean(item.first_key)
+                const hasFrame = Boolean(item.first_url)
                 const label = formatCameraLabel(item.camera)
                 return (
                   <button

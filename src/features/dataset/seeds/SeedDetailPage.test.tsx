@@ -3,8 +3,9 @@ import { render, screen } from '@testing-library/react'
 import { App } from 'antd'
 import type { ReactNode } from 'react'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { envelope } from '@/api/common'
 import type { SeedDetail, SeedOverview } from '@/api/seeds'
-import * as seedsApi from '@/api/seeds'
+import { seedOverviewSchema } from '@/api/seeds'
 import * as httpLib from '@/lib/http'
 import { SeedDetailView } from './SeedDetailPage'
 
@@ -29,6 +30,7 @@ const MOCK_SCENE_OVERVIEW: SeedOverview = {
     dataset: { id: 10, name: '城市道路-雨天' },
     ingest_task: {
       job_id: 'ING-20260812-0031',
+      name: '雨天城区采集包',
       status: 'succeeded',
       source_ref: 'raw/nuscenes_shanghai_0312.zip',
     },
@@ -36,7 +38,7 @@ const MOCK_SCENE_OVERVIEW: SeedOverview = {
     calibration: { camera_intrinsics: 6, camera_to_vehicle: 6, total: 12 },
   },
   composition: {
-    modality: { 图像: 6, 点云: true, GNSS: true, 标定: true, fps: 10 },
+    modality: { 图像: 6, 点云: true, GNSS: true, 标定: true, fps: 10, pointScale: 184000 },
     duration_sec: 167,
     frames: 1670,
     fps: 10,
@@ -49,18 +51,18 @@ const MOCK_SCENE_OVERVIEW: SeedOverview = {
     {
       camera: 'front_wide_120fov',
       first_ts: 1700000000000,
-      first_key: 'seeds/1001/camera_front_wide_120fov/1700000000000.jpg',
+      first_url: 'https://minio.example.com/seeds/1001/camera_front_wide_120fov/1700000000000.jpg',
     },
     {
       camera: 'cross_left_120fov',
       first_ts: null,
-      first_key: null,
+      first_url: null,
     },
   ],
   lidar_preview: {
     camera: 'lidar',
     first_ts: 1700000000000,
-    first_key: 'seeds/1001/lidar/1700000000000.pcd',
+    first_url: 'https://minio.example.com/seeds/1001/lidar/1700000000000.pcd',
   },
   call_stats: {
     reference_count: 23,
@@ -153,9 +155,6 @@ describe('SeedDetailView', () => {
       if (url === 'v1/seeds/1001/overview') return MOCK_SCENE_OVERVIEW
       throw new Error(`Unexpected url: ${url}`)
     })
-    vi.spyOn(seedsApi, 'fetchSeedPreviewBlob').mockResolvedValue(
-      new Blob(['mock-img'], { type: 'image/jpeg' }),
-    )
 
     renderView(1001)
 
@@ -163,10 +162,12 @@ describe('SeedDetailView', () => {
       await screen.findByRole('heading', { name: 'seed_20260812_cityrain_0047' }),
     ).toBeInTheDocument()
     expect(screen.getByText('1001')).toBeInTheDocument()
+    expect(screen.getByText('雨天城区采集包')).toBeInTheDocument()
     expect(screen.getByText('ING-20260812-0031')).toBeInTheDocument()
     expect(screen.getByText('12 份（相机内参 6 份 · 相机外参 6 份）')).toBeInTheDocument()
     expect(screen.getByText('1,670 帧 @ 10 fps')).toBeInTheDocument()
     expect(screen.getByText('约 18.4 万点/帧')).toBeInTheDocument()
+    expect(screen.queryByText(/pointScale/)).not.toBeInTheDocument()
     expect(screen.getByText('长尾-行人横穿')).toBeInTheDocument()
     expect(screen.getByText('正前广角 120°')).toBeInTheDocument()
     expect(screen.getByText('点云首帧（BEV 预览源）')).toBeInTheDocument()
@@ -174,6 +175,67 @@ describe('SeedDetailView', () => {
     expect(screen.getByText('18')).toBeInTheDocument()
     expect(screen.getByText(/3 条切片产物/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /查看相机帧清单/ })).toBeInTheDocument()
+  })
+
+  it('seedOverviewSchema 正确解析后端新版 first_url 与可选字段响应', () => {
+    const parsed = envelope(seedOverviewSchema).parse({
+      data: {
+        seed_id: 33,
+        name: null,
+        data_type: 'scene',
+        status: 'registered',
+        project_name: '测试项目',
+        created_by: 'admin',
+        created_at: '2026-12-29T07:08:31',
+        basic: {
+          dataset: { id: 39, name: '夜间道路测试' },
+          ingest_task: {
+            job_id: 'seed-92f6a50a',
+            name: null,
+            status: 'failed',
+            source_ref: 'minio://wm-ds-dev/ingest/scene_per_20260917150703_28_3_new.zip',
+          },
+          sensor_config: '6 路相机 + 激光雷达 + 真值标注',
+          calibration: null,
+        },
+        composition: {
+          modality: {
+            标签: 1,
+            fps: 10.0,
+            标定: 1,
+            点云: 1,
+            图像: 6,
+            GNSS: 0,
+            道路线: 1,
+            pointScale: 251668,
+          },
+          duration_sec: 9.9,
+          frames: 100,
+          fps: 10.0,
+          resolution: null,
+          point_scale_per_frame: '约25.2万点/帧',
+          size_bytes: null,
+        },
+        scene_tags: [],
+        preview: [{ camera: 'front_wide_120fov', first_ts: null, first_url: null }],
+        lidar_preview: null,
+        call_stats: {
+          reference_count: 0,
+          gen_task_count: 0,
+          gen_scene_count: 0,
+          last_called_at: null,
+        },
+        lineage: {
+          upstream: ['源原始资产：wm-ds-dev/ingest/scene_per_20260917150703_28_3_new.zip'],
+          downstream: [],
+        },
+      },
+      request_id: '0a1b9d994e894cc5a562d9d4e46e2a29',
+    })
+
+    expect(parsed.seed_id).toBe(33)
+    expect(parsed.preview[0]?.first_url).toBeNull()
+    expect(parsed.basic.ingest_task?.name).toBeNull()
   })
 
   it('control 种子在详情页高亮展示来源 scene 片段跳转并优雅降级首帧预览', async () => {

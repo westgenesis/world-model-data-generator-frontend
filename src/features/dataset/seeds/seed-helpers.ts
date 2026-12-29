@@ -98,7 +98,13 @@ export const formatModalityBadges = (
   if (!modality) return []
   const badges: string[] = []
   for (const [rawKey, rawValue] of Object.entries(modality)) {
-    if (rawKey === 'fps' || rawValue === null || rawValue === undefined || rawValue === false) {
+    if (
+      rawKey === 'fps' ||
+      rawKey === 'pointScale' ||
+      rawValue === null ||
+      rawValue === undefined ||
+      rawValue === false
+    ) {
       continue
     }
     const label = MODALITY_KEY_LABELS[rawKey] ?? rawKey

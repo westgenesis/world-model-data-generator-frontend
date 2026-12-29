@@ -35,14 +35,16 @@ export const seedSceneSchema = z.object({
   id: z.number().int(),
   /** 片段名称；null 表示未命名 */
   name: z.string().nullable(),
+  /** 所属项目 ID；未归属为 null */
+  project_id: z.number().int().nullable().optional(),
   /** 所属项目名称；未归属或解析不到为 null */
   project_name: z.string().nullable(),
-  /** 传感器构成（键已译中文：图像/点云/标签/GNSS/道路线/标定；fps 透传） */
+  /** 传感器构成（键已译中文：图像/点云/标签/GNSS/道路线/标定；fps/pointScale 透传） */
   modality: z.record(z.string(), z.unknown()).nullable(),
   duration_sec: z.number().nullable(),
   frames: z.number().int().nullable(),
   status: z.enum(SeedStatus.values),
-  tags: z.array(z.unknown()).nullable(),
+  tags: z.array(z.unknown()).nullable().default(null),
   /** 已切子片段数；0 表示未切片 */
   slice_count: z.number().int().default(0),
   /** 被引用次数 */
@@ -63,8 +65,12 @@ export const seedControlSchema = z.object({
   source_seed_id: z.number().int().nullable(),
   /** 来源原始 scene 片段名称；源缺失为 null */
   source_seed_name: z.string().nullable(),
+  /** 所属项目 ID；未归属为 null */
+  project_id: z.number().int().nullable().optional(),
+  /** 所属项目名称；未归属或解析不到为 null */
+  project_name: z.string().nullable().optional(),
   status: z.enum(SeedStatus.values),
-  tags: z.array(z.unknown()).nullable(),
+  tags: z.array(z.unknown()).nullable().default(null),
   /** 被引用次数 */
   reference_count: z.number().int().default(0),
   updated_at: dateTime,
@@ -89,16 +95,18 @@ export const seedDetailSchema = z.object({
   name: z.string().nullable(),
   project_id: z.number().int().nullable(),
   dataset_id: z.number().int().nullable(),
-  /** 处理产物地址 JSON {entry_scene, images}；未处理为 null */
+  /** 处理产物地址 JSON {entry_scene, storage}；未处理为 null */
   source_ref: z.string().nullable(),
+  /** 原始源资产地址（建行时写入的原始包位置） */
+  origin_ref: z.string().nullable().optional(),
   modality: z.record(z.string(), z.unknown()).nullable(),
   size_bytes: z.number().nullable(),
   duration_sec: z.number().nullable(),
   frames: z.number().int().nullable(),
-  tags: z.array(z.unknown()).nullable(),
+  tags: z.array(z.unknown()).nullable().default(null),
   lineage: z.record(z.string(), z.unknown()).nullable(),
   parent_seed_id: z.number().int().nullable().default(null),
-  task_id: z.string().nullable(),
+  task_id: z.string().nullable().default(null),
   status: z.enum(SeedStatus.values),
   updated_at: dateTime,
 })
@@ -121,6 +129,8 @@ export type SeedDatasetRef = z.infer<typeof seedDatasetRefSchema>
 /** 来源接入任务 schema（对应后端 SeedIngestTaskRead） */
 export const seedIngestTaskSchema = z.object({
   job_id: z.string().nullable(),
+  /** 接入任务名称（无任务行时为 null） */
+  name: z.string().nullable().optional(),
   status: z.string().nullable(),
   source_ref: z.string().nullable(),
 })
@@ -169,8 +179,8 @@ export const seedPreviewSchema = z.object({
   camera: z.string(),
   /** 首帧毫秒时间戳；无产物或未配置 MinIO 时为 null */
   first_ts: z.number().int().nullable(),
-  /** 首帧 MinIO 对象 key */
-  first_key: z.string().nullable(),
+  /** 首帧预签名 GET URL（前端直连展示/下载；无产物或未配置 MinIO 时为 null） */
+  first_url: z.string().nullable(),
 })
 
 /** 首帧预览行 */

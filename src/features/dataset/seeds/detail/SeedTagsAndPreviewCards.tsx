@@ -37,10 +37,10 @@ export const SeedTagsAndPreviewCards = ({
 }: SeedTagsAndPreviewCardsProps) => {
   const { message } = App.useApp()
 
-  const handleCopyKey = async (key: string) => {
+  const handleCopyUrl = async (url: string) => {
     try {
-      await navigator.clipboard.writeText(key)
-      void message.success('已复制对象路径')
+      await navigator.clipboard.writeText(url)
+      void message.success('已复制首帧链接')
     } catch {
       void message.error('复制失败，请手动选中复制')
     }
@@ -112,7 +112,7 @@ export const SeedTagsAndPreviewCards = ({
             {previews.length > 0 && (
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                 {previews.map((item) => {
-                  const hasFrame = Boolean(item.first_key)
+                  const hasFrame = Boolean(item.first_url)
                   const label = formatCameraLabel(item.camera)
                   return (
                     <div
@@ -122,6 +122,7 @@ export const SeedTagsAndPreviewCards = ({
                       <SeedPreviewImage
                         seedId={seedId}
                         camera={item.camera}
+                        src={item.first_url}
                         available={hasFrame}
                         className="aspect-video w-full"
                       />
@@ -159,21 +160,23 @@ export const SeedTagsAndPreviewCards = ({
                   </span>
                   <div className="min-w-0">
                     <div className="font-medium text-fg">点云首帧（BEV 预览源）</div>
-                    <div className="truncate font-mono text-[11px] text-fg-3 tabular-nums">
-                      {lidarPreview.first_key
-                        ? `${lidarPreview.first_key} · ${formatFrameTimestamp(lidarPreview.first_ts)}`
-                        : EMPTY_TEXT}
-                    </div>
+                    <Tooltip title={lidarPreview.first_url ?? undefined}>
+                      <div className="truncate font-mono text-[11px] text-fg-3 tabular-nums">
+                        {lidarPreview.first_ts !== null
+                          ? formatFrameTimestamp(lidarPreview.first_ts)
+                          : lidarPreview.first_url || EMPTY_TEXT}
+                      </div>
+                    </Tooltip>
                   </div>
                 </div>
-                {lidarPreview.first_key && (
+                {lidarPreview.first_url && (
                   <Button
                     size="small"
                     type="text"
                     icon={<Copy size={13} strokeWidth={1.75} />}
-                    onClick={() => void handleCopyKey(lidarPreview.first_key!)}
+                    onClick={() => void handleCopyUrl(lidarPreview.first_url!)}
                   >
-                    复制路径
+                    复制链接
                   </Button>
                 )}
               </div>

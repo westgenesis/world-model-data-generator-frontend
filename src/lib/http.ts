@@ -153,11 +153,69 @@ export const sendJson = async <T extends z.ZodType = z.ZodVoid>(
 export const isHttpStatus = (error: unknown, status: number): boolean =>
   error instanceof HTTPError && error.response.status === status
 
+/** 后端标准错误响应结构：`{ error: { code, message, details } }` */
+const structuredErrorSchema = z.object({
+  error: z.object({
+    code: z.string().optional(),
+    message: z.string(),
+    details: z.unknown().optional(),
+  }),
+})
+
 /** 后端错误响应体：`{ error: { message } }` 或 `{ message }` */
 const errorBodySchema = z.union([
-  z.object({ error: z.object({ message: z.string() }) }).transform((b) => b.error.message),
+  structuredErrorSchema.transform((b) => b.error.message),
   z.object({ message: z.string() }).transform((b) => b.message),
 ])
+
+/** 解析后的后端接口错误信息 */
+export interface ParsedApiError {
+  /** HTTP 状态码（非 HTTP 错误时为 null） */
+  status: number | null
+  /** 业务错误码（如 `ingest_upload_incomplete`） */
+  code: string | null
+  /** 可读提示信息 */
+  message: string
+  /** 结构化错误明细（如 422 字段数组或 409 缺失分片详情） */
+  details: unknown
+}
+
+/**
+ * 解析接口错误为结构化对象，便于按 HTTP 状态码、业务错误码与 details 分支处理
+ * @param error - 捕获到的错误
+ * @param fallback - 无法解析时的默认文案
+ * @returns 结构化错误信息
+ */
+export const parseApiError = (
+  error: unknown,
+  fallback = '操作失败，请稍后重试',
+): ParsedApiError => {
+  if (error instanceof HTTPError) {
+    const status = error.response.status
+    const structured = structuredErrorSchema.safeParse(error.data)
+    if (structured.success) {
+      return {
+        status,
+        code: structured.data.error.code ?? null,
+        message: structured.data.error.message,
+        details: structured.data.error.details ?? null,
+      }
+    }
+    const simple = errorBodySchema.safeParse(error.data)
+    return {
+      status,
+      code: null,
+      message: simple.success ? simple.data : `${fallback}（${status}）`,
+      details: null,
+    }
+  }
+  return {
+    status: null,
+    code: null,
+    message: error instanceof Error && error.message ? error.message : fallback,
+    details: null,
+  }
+}
 
 /**
  * 从错误中提取可展示给用户的提示文案（优先使用后端返回的 message 字段）
@@ -165,11 +223,5 @@ const errorBodySchema = z.union([
  * @param fallback - 无法解析时的默认文案
  * @returns 提示文案
  */
-export const getErrorMessage = (error: unknown, fallback = '操作失败，请稍后重试'): string => {
-  if (error instanceof HTTPError) {
-    const parsed = errorBodySchema.safeParse(error.data)
-    if (parsed.success) return parsed.data
-    return `${fallback}（${error.response.status}）`
-  }
-  return error instanceof Error && error.message ? error.message : fallback
-}
+export const getErrorMessage = (error: unknown, fallback = '操作失败，请稍后重试'): string =>
+  parseApiError(error, fallback).message

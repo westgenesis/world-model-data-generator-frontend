@@ -5,7 +5,6 @@ import { App } from 'antd'
 import type { ReactNode } from 'react'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SeedFrameList, SeedOverview, SeedPreview } from '@/api/seeds'
-import * as seedsApi from '@/api/seeds'
 import * as httpLib from '@/lib/http'
 import { SeedCameraFramesView } from './SeedCameraFramesPage'
 
@@ -63,12 +62,12 @@ const MOCK_PREVIEWS: SeedPreview[] = [
   {
     camera: 'front_wide_120fov',
     first_ts: 1700000000000,
-    first_key: 'seeds/1001/camera_front_wide_120fov/1700000000000.jpg',
+    first_url: 'https://minio.example.com/seeds/1001/camera_front_wide_120fov/1700000000000.jpg',
   },
   {
     camera: 'cross_left_120fov',
     first_ts: 1700000000100,
-    first_key: 'seeds/1001/camera_cross_left_120fov/1700000000100.jpg',
+    first_url: 'https://minio.example.com/seeds/1001/camera_cross_left_120fov/1700000000100.jpg',
   },
 ]
 
@@ -160,9 +159,6 @@ describe('SeedCameraFramesView', () => {
       if (url === 'v1/seeds/1001/scene/cross_left_120fov/frames') return MOCK_LEFT_FRAMES
       throw new Error(`Unexpected url: ${url}`)
     })
-    vi.spyOn(seedsApi, 'fetchSeedPreviewBlob').mockResolvedValue(
-      new Blob(['mock-img'], { type: 'image/jpeg' }),
-    )
 
     const user = userEvent.setup()
     renderView()

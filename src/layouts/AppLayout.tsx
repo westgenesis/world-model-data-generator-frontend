@@ -1,8 +1,9 @@
 import { Outlet } from '@tanstack/react-router'
+import { IngestUploadRuntime } from '@/features/dataset/ingestion/components/IngestUploadRuntime'
 import { AppHeader } from './components/AppHeader'
 import { Sidebar } from './components/Sidebar'
 
-/** 主布局：左侧多级导航 + 右侧顶栏与内容区 */
+/** 主布局：左侧多级导航 + 右侧顶栏与内容区 + 全局上传进度守护 */
 export const AppLayout = () => (
   <div className="flex min-h-full">
     <Sidebar />
@@ -12,5 +13,6 @@ export const AppLayout = () => (
         <Outlet />
       </main>
     </div>
+    <IngestUploadRuntime />
   </div>
 )

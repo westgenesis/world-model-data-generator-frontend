@@ -81,9 +81,14 @@ export const SeedBasicAndCompositionCards = ({
           </Descriptions.Item>
 
           <Descriptions.Item label="来源接入任务">
-            {basic.ingest_task?.job_id ? (
+            {basic.ingest_task?.job_id || basic.ingest_task?.name ? (
               <span className="inline-flex flex-wrap items-center gap-2">
-                <span className="font-mono text-xs text-fg">{basic.ingest_task.job_id}</span>
+                {basic.ingest_task.name && (
+                  <span className="font-medium text-fg">{basic.ingest_task.name}</span>
+                )}
+                {basic.ingest_task.job_id && (
+                  <span className="font-mono text-xs text-fg-2">{basic.ingest_task.job_id}</span>
+                )}
                 {basic.ingest_task.status && (
                   <Tag className="me-0 text-xs">{basic.ingest_task.status}</Tag>
                 )}

@@ -74,6 +74,23 @@ export const formatBytes = (bytes: number | null | undefined): string => {
 }
 
 /**
+ * 格式化传输速率（字节/秒 → 如 `12.5 MB/s`）
+ * @param bytesPerSecond - 每秒字节数
+ * @returns 格式化后的速率；空值或非法值返回占位符
+ */
+export const formatSpeed = (bytesPerSecond: number | null | undefined): string => {
+  if (
+    bytesPerSecond === null ||
+    bytesPerSecond === undefined ||
+    !Number.isFinite(bytesPerSecond) ||
+    bytesPerSecond < 0
+  ) {
+    return EMPTY_TEXT
+  }
+  return `${formatBytes(Math.round(bytesPerSecond))}/s`
+}
+
+/**
  * 格式化时长（秒 → MM:SS 或 HH:MM:SS）
  * @param seconds - 时长（秒）
  * @returns 如 `02:47`、`01:05:12`；空值或负数返回占位符

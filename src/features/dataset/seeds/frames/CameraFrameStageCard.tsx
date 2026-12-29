@@ -45,7 +45,7 @@ export const CameraFrameStageCard = ({
   const activeFrame = frames[safeIndex]
   const firstTs = frames[0]?.ts
   const cameraLabel = formatCameraLabel(camera)
-  const hasPreviewImage = Boolean(previewMeta?.first_key) || total > 0
+  const hasPreviewImage = Boolean(previewMeta?.first_url) || total > 0
 
   const copyText = async (text: string, label: string) => {
     try {
@@ -84,6 +84,7 @@ export const CameraFrameStageCard = ({
           <SeedPreviewImage
             seedId={seedId}
             camera={camera}
+            src={previewMeta?.first_url}
             available={hasPreviewImage}
             className="aspect-video w-full"
           />

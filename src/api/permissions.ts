@@ -5,8 +5,16 @@ import { envelope } from './common'
 
 /* --------------------------------- 数据模型 --------------------------------- */
 
-/** 权限所属业务域 */
-export const permissionModuleSchema = z.enum(['用户服务管理', '场景生成', '数据生成', '数据集管理'])
+/** 已知权限所属业务域的推荐展示顺序 */
+export const KNOWN_PERMISSION_MODULES = [
+  '用户服务管理',
+  '场景生成',
+  '数据生成',
+  '数据集管理',
+] as const
+
+/** 权限所属业务域（兼容后端动态新增模块，不做写死枚举拦截） */
+export const permissionModuleSchema = z.string()
 
 /** 权限 schema（对应后端 PermissionItem） */
 export const permissionSchema = z.object({
