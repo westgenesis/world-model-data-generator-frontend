@@ -81,7 +81,6 @@ export const UserManagementPage = () => {
       <FilterBar onSearch={submit} onReset={reset}>
         <FilterField label="状态">
           <Select
-            className="w-32"
             placeholder="全部"
             allowClear
             value={filters.status}
@@ -91,7 +90,6 @@ export const UserManagementPage = () => {
         </FilterField>
         <FilterField label="所属部门">
           <DepartmentSelect
-            className="w-44"
             placeholder="全部"
             allowClear
             activeOnly={false}
@@ -101,7 +99,6 @@ export const UserManagementPage = () => {
         </FilterField>
         <FilterField label="关键词">
           <Input
-            className="w-56"
             placeholder="姓名 / 账号"
             allowClear
             value={filters.keyword}

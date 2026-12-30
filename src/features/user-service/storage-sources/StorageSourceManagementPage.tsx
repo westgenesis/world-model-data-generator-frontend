@@ -141,7 +141,6 @@ export const StorageSourceManagementPage = () => {
       <FilterBar onSearch={submit} onReset={reset}>
         <FilterField label="类型">
           <Select
-            className="w-32"
             placeholder="全部"
             allowClear
             value={filters.type}
@@ -151,7 +150,6 @@ export const StorageSourceManagementPage = () => {
         </FilterField>
         <FilterField label="状态">
           <Select
-            className="w-32"
             placeholder="全部"
             allowClear
             value={filters.state}
@@ -161,7 +159,6 @@ export const StorageSourceManagementPage = () => {
         </FilterField>
         <FilterField label="连通状态">
           <Select
-            className="w-32"
             placeholder="全部"
             allowClear
             value={filters.connectivity}
@@ -171,7 +168,6 @@ export const StorageSourceManagementPage = () => {
         </FilterField>
         <FilterField label="关键词">
           <Input
-            className="w-56"
             placeholder="存储源名称"
             allowClear
             maxLength={64}

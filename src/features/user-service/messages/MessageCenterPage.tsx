@@ -125,7 +125,6 @@ export const MessageCenterPage = () => {
       <FilterBar onSearch={handleSearch} onReset={handleReset}>
         <FilterField label="分类">
           <Select
-            className="w-36"
             placeholder="全部"
             allowClear
             value={filters.category}
@@ -135,7 +134,6 @@ export const MessageCenterPage = () => {
         </FilterField>
         <FilterField label="级别">
           <Select
-            className="w-28"
             placeholder="全部"
             allowClear
             value={filters.level}
@@ -145,7 +143,6 @@ export const MessageCenterPage = () => {
         </FilterField>
         <FilterField label="状态">
           <Select
-            className="w-28"
             placeholder="全部"
             allowClear
             value={filters.status}
@@ -155,7 +152,6 @@ export const MessageCenterPage = () => {
         </FilterField>
         <FilterField label="来源">
           <Select
-            className="w-32"
             placeholder="全部"
             allowClear
             value={filters.source}
@@ -165,7 +161,6 @@ export const MessageCenterPage = () => {
         </FilterField>
         <FilterField label="关键词">
           <Input
-            className="w-56"
             placeholder="标题 / 正文 / 关联对象"
             allowClear
             value={filters.keyword}

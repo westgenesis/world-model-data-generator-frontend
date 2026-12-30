@@ -287,11 +287,22 @@ export const IngestTaskFilesTab = ({ task }: IngestTaskFilesTabProps) => {
         </div>
       )}
 
-      <FilterBar onSearch={submit} onReset={reset}>
+      <FilterBar
+        onSearch={submit}
+        onReset={reset}
+        extra={
+          <Button
+            icon={<RefreshCw size={15} strokeWidth={1.75} aria-hidden />}
+            loading={filesQuery.isFetching}
+            onClick={() => void filesQuery.refetch()}
+          >
+            刷新
+          </Button>
+        }
+      >
         <FilterField label="资源类型">
           <Select
             aria-label="资源类型"
-            className="w-32"
             placeholder="全部"
             allowClear
             value={filters.resource_type}
@@ -303,7 +314,6 @@ export const IngestTaskFilesTab = ({ task }: IngestTaskFilesTabProps) => {
         <FilterField label="状态">
           <Select
             aria-label="文件状态"
-            className="w-32"
             placeholder="全部"
             allowClear
             value={filters.status}
@@ -314,7 +324,6 @@ export const IngestTaskFilesTab = ({ task }: IngestTaskFilesTabProps) => {
 
         <FilterField label="格式">
           <Input
-            className="w-28"
             placeholder="如 zip / pcd"
             allowClear
             maxLength={16}
@@ -326,7 +335,6 @@ export const IngestTaskFilesTab = ({ task }: IngestTaskFilesTabProps) => {
 
         <FilterField label="路径关键词">
           <Input
-            className="w-52"
             placeholder="搜索原始或规范化路径"
             allowClear
             maxLength={128}
@@ -335,16 +343,6 @@ export const IngestTaskFilesTab = ({ task }: IngestTaskFilesTabProps) => {
             onPressEnter={submit}
           />
         </FilterField>
-
-        <div className="ms-auto">
-          <Button
-            icon={<RefreshCw size={15} strokeWidth={1.75} />}
-            loading={filesQuery.isFetching}
-            onClick={() => void filesQuery.refetch()}
-          >
-            刷新
-          </Button>
-        </div>
       </FilterBar>
 
       {filesQuery.isError && (

@@ -94,7 +94,6 @@ export const SceneTagsPage = () => {
       <FilterBar onReset={reset}>
         <FilterField label="状态">
           <Select
-            className="w-36"
             placeholder="全部"
             allowClear
             value={filters.state}

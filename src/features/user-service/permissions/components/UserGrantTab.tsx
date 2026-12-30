@@ -140,7 +140,6 @@ export const UserGrantTab = () => {
       <FilterBar onSearch={handleSearch} onReset={handleReset}>
         <FilterField label="用户">
           <UserSelect
-            className="w-56"
             allowClear
             placeholder="全部"
             value={filters.userId}
@@ -149,7 +148,6 @@ export const UserGrantTab = () => {
         </FilterField>
         <FilterField label="状态">
           <Select
-            className="w-32"
             allowClear
             placeholder="全部"
             value={filters.status}

@@ -77,11 +77,22 @@ const IngestTaskListContent = ({ initialProjectId }: IngestTaskListContentProps)
 
   return (
     <>
-      <FilterBar onSearch={submit} onReset={reset}>
+      <FilterBar
+        onSearch={submit}
+        onReset={reset}
+        extra={
+          <Button
+            icon={<RefreshCw size={15} strokeWidth={1.75} aria-hidden />}
+            loading={listQuery.isFetching}
+            onClick={() => void listQuery.refetch()}
+          >
+            刷新
+          </Button>
+        }
+      >
         <FilterField label="所属项目">
           <Select
             aria-label="所属项目"
-            className="w-44"
             placeholder="全部可见项目"
             allowClear
             showSearch={{ optionFilterProp: 'label' }}
@@ -97,7 +108,6 @@ const IngestTaskListContent = ({ initialProjectId }: IngestTaskListContentProps)
         <FilterField label="来源">
           <Select
             aria-label="来源"
-            className="w-32"
             placeholder="全部"
             allowClear
             value={filters.source_type}
@@ -109,7 +119,6 @@ const IngestTaskListContent = ({ initialProjectId }: IngestTaskListContentProps)
         <FilterField label="状态">
           <Select
             aria-label="状态"
-            className="w-32"
             placeholder="全部"
             allowClear
             value={filters.status}
@@ -121,7 +130,6 @@ const IngestTaskListContent = ({ initialProjectId }: IngestTaskListContentProps)
         <FilterField label="创建人">
           <UserSelect
             aria-label="创建人"
-            className="w-44"
             placeholder="全部"
             allowClear
             value={filters.created_by}
@@ -131,7 +139,6 @@ const IngestTaskListContent = ({ initialProjectId }: IngestTaskListContentProps)
 
         <FilterField label="关键词">
           <Input
-            className="w-56"
             placeholder="任务名称 / 任务编号 / ID"
             allowClear
             maxLength={128}
@@ -140,16 +147,6 @@ const IngestTaskListContent = ({ initialProjectId }: IngestTaskListContentProps)
             onPressEnter={submit}
           />
         </FilterField>
-
-        <div className="ms-auto">
-          <Button
-            icon={<RefreshCw size={15} strokeWidth={1.75} />}
-            loading={listQuery.isFetching}
-            onClick={() => void listQuery.refetch()}
-          >
-            刷新
-          </Button>
-        </div>
       </FilterBar>
 
       {listQuery.isError && (

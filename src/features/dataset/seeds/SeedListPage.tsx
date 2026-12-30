@@ -224,7 +224,6 @@ export const SeedListPage = () => {
           <FilterBar onSearch={submit} onReset={reset}>
             <FilterField label="关键词">
               <Input
-                className="w-56"
                 placeholder={
                   activeTab === 'scene' ? 'ID / 产物路径 / 标签' : 'ID / 来源片段 / 标签'
                 }
@@ -239,7 +238,6 @@ export const SeedListPage = () => {
             <FilterField label="处理状态">
               <Select
                 aria-label="处理状态"
-                className="w-32"
                 placeholder="全部"
                 allowClear
                 value={filters.status}
@@ -254,7 +252,6 @@ export const SeedListPage = () => {
                   aria-label="模态"
                   mode="multiple"
                   maxTagCount="responsive"
-                  className="min-w-44"
                   placeholder="全部"
                   allowClear
                   value={filters.modalities}
@@ -267,7 +264,6 @@ export const SeedListPage = () => {
             <FilterField label="天气">
               <Select
                 aria-label="天气"
-                className="w-28"
                 placeholder="全部"
                 allowClear
                 value={filters.weather}
@@ -280,7 +276,6 @@ export const SeedListPage = () => {
               <FilterField label="切片">
                 <Select
                   aria-label="切片"
-                  className="w-32"
                   placeholder="全部"
                   allowClear
                   value={filters.hasSlice}

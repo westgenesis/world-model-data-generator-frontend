@@ -121,7 +121,6 @@ export const DataCategoriesPage = () => {
       <FilterBar onSearch={handleSearch} onReset={handleReset}>
         <FilterField label="状态">
           <Select
-            className="w-32"
             placeholder="全部"
             allowClear
             value={filters.state}
@@ -131,7 +130,6 @@ export const DataCategoriesPage = () => {
         </FilterField>
         <FilterField label="关键词">
           <Input
-            className="w-56"
             placeholder="数据集名称"
             allowClear
             maxLength={64}

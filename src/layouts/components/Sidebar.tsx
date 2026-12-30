@@ -8,7 +8,6 @@ import type { AppPath, NavLeaf, NavNode } from '@/config/navigation'
 import { matchLeaf, moduleOf } from '@/config/navigation'
 import { useNavTree } from '@/hooks/use-nav-tree'
 import { useAppStore } from '@/stores/app-store'
-import { ClusterStatus } from './ClusterStatus'
 import { ModuleSwitcher } from './ModuleSwitcher'
 
 /** antd Menu 菜单项类型 */
@@ -55,7 +54,7 @@ const ancestorKeysOf = (pathname: string, leaves: NavLeaf[]): string[] =>
     ?.trail.slice(1, -1)
     .map((n) => n.key) ?? []
 
-/** 左侧导航栏：Logo、当前模块导航、集群状态与收起按钮 */
+/** 左侧导航栏：Logo、模块切换、当前模块导航与收起按钮 */
 export const Sidebar = () => {
   const navigate = useNavigate()
   const pathname = useLocation({ select: (l) => l.pathname })
@@ -134,22 +133,23 @@ export const Sidebar = () => {
         </div>
       </nav>
 
-      <div
-        className={`flex shrink-0 gap-1.5 border-t border-line p-2 ${
-          collapsed ? 'flex-col items-center' : 'items-center'
-        }`}
-      >
-        <div className="min-w-0 flex-1">
-          <ClusterStatus compact={collapsed} />
-        </div>
-        <Tooltip title={toggleLabel} placement="right">
+      <div className="shrink-0 border-t border-line p-2.5">
+        <Tooltip title={collapsed ? toggleLabel : undefined} placement="right">
           <button
             type="button"
             aria-label={toggleLabel}
-            className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-fg-3 transition-colors hover:bg-sunken hover:text-fg focus-visible:outline-2 focus-visible:outline-primary active:scale-95"
+            className={`group flex h-9 cursor-pointer items-center rounded-lg text-[13px] text-fg-2 transition-colors hover:bg-sunken hover:text-fg focus-visible:outline-2 focus-visible:outline-primary active:scale-[0.98] ${
+              collapsed ? 'mx-auto w-9 justify-center' : 'w-full gap-2.5 px-2.5'
+            }`}
             onClick={toggleSidebar}
           >
-            <ToggleIcon size={16} strokeWidth={1.75} />
+            <ToggleIcon
+              size={16}
+              strokeWidth={1.75}
+              aria-hidden
+              className="shrink-0 text-fg-3 transition-colors group-hover:text-fg"
+            />
+            {!collapsed && <span className="truncate whitespace-nowrap">{toggleLabel}</span>}
           </button>
         </Tooltip>
       </div>

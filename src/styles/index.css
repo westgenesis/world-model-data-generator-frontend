@@ -153,6 +153,13 @@
     flex-shrink: 0;
   }
 
+  /* 筛选栏输入控件在网格单元内自适应铺满，避免固定宽度在小屏溢出或大屏留白 */
+  .filter-field-control
+    > :where(.ant-select, .ant-picker, .ant-input, .ant-input-affix-wrapper, .ant-input-number) {
+    inline-size: 100%;
+    min-inline-size: 0;
+  }
+
   /*
    * 侧栏导航：antd Menu 内部 DOM 无法通过工具类触达，故集中在此做局部覆盖。
    * 仅作用于 .app-nav 内的菜单及其收起态弹出层（.app-nav-popup）。

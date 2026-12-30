@@ -123,7 +123,6 @@ export const AlertStrategiesTab = () => {
       <FilterBar onSearch={handleSearch} onReset={handleReset}>
         <FilterField label="生效范围">
           <Select
-            className="w-32"
             placeholder="全部"
             allowClear
             value={filters.scope}
@@ -133,7 +132,6 @@ export const AlertStrategiesTab = () => {
         </FilterField>
         <FilterField label="所属项目">
           <ProjectSelect
-            className="w-44"
             placeholder="全部"
             allowClear
             value={filters.project_id}
@@ -142,7 +140,6 @@ export const AlertStrategiesTab = () => {
         </FilterField>
         <FilterField label="状态">
           <Select
-            className="w-28"
             placeholder="全部"
             allowClear
             value={filters.status}
@@ -152,7 +149,6 @@ export const AlertStrategiesTab = () => {
         </FilterField>
         <FilterField label="关键词">
           <Input
-            className="w-52"
             placeholder="策略名称"
             allowClear
             maxLength={64}

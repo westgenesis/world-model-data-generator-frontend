@@ -59,7 +59,6 @@ export const ProjectListPage = () => {
       <FilterBar onSearch={submit} onReset={reset}>
         <FilterField label="状态">
           <Select
-            className="w-32"
             placeholder="全部"
             allowClear
             value={filters.status}
@@ -69,7 +68,6 @@ export const ProjectListPage = () => {
         </FilterField>
         <FilterField label="负责人">
           <Select
-            className="w-44"
             placeholder="全部"
             allowClear
             showSearch={{ optionFilterProp: 'label' }}
@@ -80,7 +78,6 @@ export const ProjectListPage = () => {
         </FilterField>
         <FilterField label="关键词">
           <Input
-            className="w-56"
             placeholder="项目名称 / 标识"
             allowClear
             maxLength={64}

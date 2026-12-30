@@ -107,7 +107,6 @@ export const AlertRecordsTab = () => {
       <FilterBar onSearch={submit} onReset={reset}>
         <FilterField label="级别">
           <Select
-            className="w-28"
             placeholder="全部"
             allowClear
             value={filters.level}
@@ -117,7 +116,6 @@ export const AlertRecordsTab = () => {
         </FilterField>
         <FilterField label="触发状态">
           <Select
-            className="w-28"
             placeholder="全部"
             allowClear
             value={filters.status}
@@ -127,7 +125,6 @@ export const AlertRecordsTab = () => {
         </FilterField>
         <FilterField label="处置状态">
           <Select
-            className="w-28"
             placeholder="全部"
             allowClear
             value={filters.handling}
@@ -137,7 +134,6 @@ export const AlertRecordsTab = () => {
         </FilterField>
         <FilterField label="告警类型">
           <Select
-            className="w-48"
             placeholder="全部"
             allowClear
             showSearch={{ optionFilterProp: 'label' }}
@@ -148,7 +144,6 @@ export const AlertRecordsTab = () => {
         </FilterField>
         <FilterField label="所属策略">
           <Select
-            className="w-48"
             placeholder="全部"
             allowClear
             showSearch={{ optionFilterProp: 'label' }}
@@ -159,16 +154,14 @@ export const AlertRecordsTab = () => {
         </FilterField>
         <FilterField label="所属项目">
           <ProjectSelect
-            className="w-44"
             placeholder="全部"
             allowClear
             value={filters.project_id}
             onChange={(value) => setFilter('project_id', value)}
           />
         </FilterField>
-        <FilterField label="触发时间">
+        <FilterField label="触发时间" span={2}>
           <DatePicker.RangePicker
-            className="w-88"
             showTime={{ format: 'HH:mm' }}
             format="YYYY-MM-DD HH:mm"
             allowClear

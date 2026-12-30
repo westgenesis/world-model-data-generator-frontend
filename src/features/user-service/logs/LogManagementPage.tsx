@@ -106,9 +106,8 @@ export const LogManagementPage = () => {
       <AuditStats />
 
       <FilterBar onSearch={submit} onReset={reset}>
-        <FilterField label="时间范围">
+        <FilterField label="时间范围" span={2}>
           <DatePicker.RangePicker
-            className="w-96"
             showTime={{ format: 'HH:mm' }}
             format="YYYY-MM-DD HH:mm"
             allowClear
@@ -118,7 +117,6 @@ export const LogManagementPage = () => {
         </FilterField>
         <FilterField label="风险等级">
           <Select
-            className="w-28"
             placeholder="全部"
             allowClear
             value={filters.riskLevel}
@@ -128,7 +126,6 @@ export const LogManagementPage = () => {
         </FilterField>
         <FilterField label="模块">
           <Input
-            className="w-32"
             placeholder="如 user / system"
             allowClear
             value={filters.module}
@@ -138,7 +135,6 @@ export const LogManagementPage = () => {
         </FilterField>
         <FilterField label="操作人">
           <Input
-            className="w-36"
             placeholder="操作人用户名"
             allowClear
             value={filters.operatorName}
@@ -148,7 +144,6 @@ export const LogManagementPage = () => {
         </FilterField>
         <FilterField label="TraceID">
           <Input
-            className="w-40"
             placeholder="链路标识"
             allowClear
             value={filters.traceId}
@@ -158,7 +153,6 @@ export const LogManagementPage = () => {
         </FilterField>
         <FilterField label="关键词">
           <Input
-            className="w-52"
             placeholder="描述 / 事件 key / 对象名"
             allowClear
             value={filters.keyword}

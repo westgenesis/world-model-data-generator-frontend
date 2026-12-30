@@ -83,7 +83,6 @@ const TaskListContent = ({ projectId }: TaskListContentProps) => {
         <FilterField label="状态">
           <Select
             aria-label="状态"
-            className="w-32"
             placeholder="全部"
             allowClear
             value={filters.status}
@@ -94,7 +93,6 @@ const TaskListContent = ({ projectId }: TaskListContentProps) => {
         <FilterField label="任务类型">
           <Select
             aria-label="任务类型"
-            className="w-28"
             placeholder="全部"
             allowClear
             value={filters.task_type}
@@ -105,7 +103,6 @@ const TaskListContent = ({ projectId }: TaskListContentProps) => {
         <FilterField label="优先级">
           <Select
             aria-label="优先级"
-            className="w-28"
             placeholder="全部"
             allowClear
             value={filters.priority}
@@ -116,7 +113,6 @@ const TaskListContent = ({ projectId }: TaskListContentProps) => {
         <FilterField label="创建者">
           <UserSelect
             aria-label="创建者"
-            className="w-48"
             placeholder="全部"
             allowClear
             value={filters.created_by}
@@ -125,7 +121,6 @@ const TaskListContent = ({ projectId }: TaskListContentProps) => {
         </FilterField>
         <FilterField label="关键词">
           <Input
-            className="w-56"
             placeholder="任务名称 / ID"
             allowClear
             maxLength={64}
