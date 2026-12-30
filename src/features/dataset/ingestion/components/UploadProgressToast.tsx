@@ -43,7 +43,7 @@ const PHASE_META = {
 }
 
 /**
- * 右下角 Sonner 分片上传进度卡片：展示文件进度、分片数、速率、剩余时间与控制操作
+ * 分片上传进度卡片：展示文件进度、分片数、速率、剩余时间与控制操作
  * @param props - 会话数据与操作回调
  */
 export const UploadProgressToast = ({
@@ -100,7 +100,7 @@ export const UploadProgressToast = ({
 
   return (
     <div
-      className="w-[368px] max-w-[calc(100vw-32px)] rounded-xl border border-line bg-card p-3.5 text-fg shadow-pop"
+      className="rounded-lg border border-line bg-sunken/40 p-3 text-fg"
       data-testid={`upload-toast-${taskId}`}
     >
       {/* 头部：文件名、状态标签、关闭按钮 */}
@@ -165,6 +165,8 @@ export const UploadProgressToast = ({
           <span>预计剩余 {etaText}</span>
         </div>
       )}
+
+      {phase === 'paused' && <p className="mt-1.5 text-xs text-fg-3">上传已暂停，可随时继续上传</p>}
 
       {phase === 'completing' && (
         <p className="mt-1.5 text-xs text-fg-2">全部分片已上传，正在合并文件并提交核验…</p>

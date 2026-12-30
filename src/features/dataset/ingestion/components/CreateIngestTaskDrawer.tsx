@@ -149,7 +149,7 @@ export const CreateIngestTaskDrawer = ({
 
       if (file && created.upload) {
         startUpload(created, file)
-        message.info('已创建接入任务并开始分片上传，可在右下角查看实时进度')
+        message.info('已创建接入任务并开始分片上传，可在顶栏「上传任务」查看实时进度')
       } else {
         message.success('对象存储拉取任务已创建，当前处于待处理状态')
       }
@@ -197,7 +197,7 @@ export const CreateIngestTaskDrawer = ({
         <div className="flex items-center justify-between gap-3">
           <span className="text-xs text-fg-3">
             {sourceType === 'local_upload'
-              ? '提交后将按服务端分片会话自动直传并在右下角展示进度'
+              ? '提交后将按服务端分片会话自动直传，可在顶栏「上传任务」查看进度'
               : '提交后任务初始为「待处理」，文件拉取由后端异步执行'}
           </span>
           <div className="flex shrink-0 items-center gap-2">

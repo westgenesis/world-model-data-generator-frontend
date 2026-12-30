@@ -1,19 +1,16 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Alert, App, Button, Progress } from 'antd'
+import { Alert, Button, Progress } from 'antd'
 import { CheckCircle2, Pause, Play, RotateCw, Upload, UploadCloud } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { IngestFile, IngestTaskDetail } from '@/api/ingestion'
-import { completeFileUpload, INGEST_TASKS_QUERY_KEY } from '@/api/ingestion'
 import { SectionCard } from '@/components/SectionCard'
 import { formatBytes, formatDuration, formatSpeed } from '@/lib/format'
 import type { PersistedUploadMeta } from '@/stores/ingest-upload-store'
 import { useIngestUploadStore } from '@/stores/ingest-upload-store'
-import { formatIngestError } from '../ingest-error'
 
 interface LocalUploadPanelProps {
   /** 任务详情 */
   task: IngestTaskDetail
-  /** 原始文件记录（从文件清单接口获取，用于刷新后续传或手动调用完成接口） */
+  /** 原始文件记录（从文件清单接口获取，用于刷新后续传） */
   originalFile?: IngestFile | null
   /** 引导重新创建任务回调 */
   onRecreate?: () => void
@@ -26,8 +23,6 @@ interface LocalUploadPanelProps {
  * @param props - 任务详情与原始文件记录
  */
 export const LocalUploadPanel = ({ task, originalFile, onRecreate }: LocalUploadPanelProps) => {
-  const { message } = App.useApp()
-  const queryClient = useQueryClient()
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [pickError, setPickError] = useState<string | null>(null)
 
@@ -38,22 +33,6 @@ export const LocalUploadPanel = ({ task, originalFile, onRecreate }: LocalUpload
   const retryUpload = useIngestUploadStore((s) => s.retryUpload)
   const retryCompleteUpload = useIngestUploadStore((s) => s.retryCompleteUpload)
   const resumeWithFile = useIngestUploadStore((s) => s.resumeWithFile)
-
-  const manualCompleteMutation = useMutation({
-    mutationFn: async () => {
-      const targetFileId = persistedMeta?.fileId ?? originalFile?.id
-      if (!targetFileId) throw new Error('暂未获取到原始文件标识，请刷新页面后重试')
-      return completeFileUpload(task.id, targetFileId)
-    },
-    onSuccess: async () => {
-      message.success('已完成上传合并，任务已进入核验处理阶段')
-      await queryClient.invalidateQueries({ queryKey: INGEST_TASKS_QUERY_KEY })
-    },
-    onError: (error) => {
-      message.error(formatIngestError(error, '调用完成上传失败'))
-      void queryClient.invalidateQueries({ queryKey: INGEST_TASKS_QUERY_KEY })
-    },
-  })
 
   // 构造刷新后可用于续传的元数据
   const fallbackMeta: PersistedUploadMeta | null = (() => {
@@ -197,7 +176,7 @@ export const LocalUploadPanel = ({ task, originalFile, onRecreate }: LocalUpload
     )
   }
 
-  // 情况 2：无内存会话但任务仍处于 pending_upload / transferring，提供重新选文件续传与手动完成入口
+  // 情况 2：无内存会话但任务仍处于 pending_upload / transferring，提供重新选文件续传入口
   if (task.source_type !== 'local_upload') return null
   if (task.status !== 'pending_upload' && task.status !== 'transferring') return null
 
@@ -226,7 +205,7 @@ export const LocalUploadPanel = ({ task, originalFile, onRecreate }: LocalUpload
     >
       <div className="space-y-3">
         <p className="text-sm text-fg-2">
-          当前任务尚未完成上传。若页面曾刷新或关闭，请重新选择原数据包文件继续分片上传（同编号分片支持覆盖续传）；若所有分片均已传完，也可直接调用完成上传。
+          当前任务尚未完成上传。若页面曾刷新或关闭，请重新选择原数据包文件继续分片上传（同编号分片支持覆盖续传）。
         </p>
 
         {fallbackMeta && (
@@ -265,14 +244,6 @@ export const LocalUploadPanel = ({ task, originalFile, onRecreate }: LocalUpload
             onClick={() => fileInputRef.current?.click()}
           >
             选择原文件继续上传
-          </Button>
-          <Button
-            icon={<CheckCircle2 size={15} strokeWidth={1.75} />}
-            loading={manualCompleteMutation.isPending}
-            disabled={!fallbackMeta && !originalFile}
-            onClick={() => manualCompleteMutation.mutate()}
-          >
-            调用完成上传
           </Button>
         </div>
       </div>

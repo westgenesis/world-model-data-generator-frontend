@@ -1,23 +1,8 @@
-import { render, waitFor } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { render } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { UploadSessionView } from '@/stores/ingest-upload-store'
 import { useIngestUploadStore } from '@/stores/ingest-upload-store'
 import { IngestUploadRuntime } from './components/IngestUploadRuntime'
-
-const mockNavigate = vi.fn()
-const mockToastCustom = vi.fn()
-const mockToastDismiss = vi.fn()
-
-vi.mock('@tanstack/react-router', () => ({
-  useNavigate: () => mockNavigate,
-}))
-
-vi.mock('sonner', () => ({
-  toast: {
-    custom: (...args: unknown[]) => mockToastCustom(...args),
-    dismiss: (...args: unknown[]) => mockToastDismiss(...args),
-  },
-}))
 
 const makeSession = (overrides: Partial<UploadSessionView> = {}): UploadSessionView => ({
   taskId: 1024,
@@ -46,7 +31,6 @@ const makeSession = (overrides: Partial<UploadSessionView> = {}): UploadSessionV
 
 describe('IngestUploadRuntime', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
     useIngestUploadStore.setState({ sessions: {}, persistedMeta: {} })
   })
 
@@ -54,39 +38,24 @@ describe('IngestUploadRuntime', () => {
     useIngestUploadStore.setState({ sessions: {}, persistedMeta: {} })
   })
 
-  it('存在传输中任务时渲染右下角 Sonner 进度卡片并阻止关闭页面', async () => {
+  it('存在传输中任务时阻止关闭或刷新页面', () => {
     useIngestUploadStore.setState({
       sessions: { 1024: makeSession({ phase: 'uploading' }) },
     })
 
     render(<IngestUploadRuntime />)
 
-    await waitFor(() => {
-      expect(mockToastCustom).toHaveBeenCalledWith(
-        expect.any(Function),
-        expect.objectContaining({
-          id: 'ingest-upload-1024',
-          duration: Infinity,
-          dismissible: false,
-        }),
-      )
-    })
-
     const unloadEvent = new Event('beforeunload', { cancelable: true }) as BeforeUnloadEvent
     window.dispatchEvent(unloadEvent)
     expect(unloadEvent.defaultPrevented).toBe(true)
   })
 
-  it('上传完成进入 verifying 后自动解除关闭页面拦截', async () => {
+  it('上传完成进入 verifying 后自动解除关闭页面拦截', () => {
     useIngestUploadStore.setState({
       sessions: { 1024: makeSession({ phase: 'verifying', percent: 100 }) },
     })
 
     render(<IngestUploadRuntime />)
-
-    await waitFor(() => {
-      expect(mockToastCustom).toHaveBeenCalled()
-    })
 
     const unloadEvent = new Event('beforeunload', { cancelable: true }) as BeforeUnloadEvent
     window.dispatchEvent(unloadEvent)

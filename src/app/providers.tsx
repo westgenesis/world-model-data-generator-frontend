@@ -36,7 +36,7 @@ export const AppProviders = ({ children }: { children: ReactNode }) => {
               position="bottom-right"
               theme={isDark ? 'dark' : 'light'}
               visibleToasts={5}
-              expand
+              expand={false}
             />
           </AntdApp>
         </ConfigProvider>
