@@ -199,7 +199,6 @@ describe('IngestTaskDetailView', () => {
     expect(await screen.findByText('场景包-20261229')).toBeInTheDocument()
     expect(screen.getByText('分片已合并完成，正在等待后端核验与处理')).toBeInTheDocument()
     expect(screen.getByText('接入规则快照（只读）')).toBeInTheDocument()
-    expect(screen.getByText('v2')).toBeInTheDocument()
     expect(screen.getAllByText('待核验')).toHaveLength(2)
   })
 

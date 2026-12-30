@@ -1,5 +1,5 @@
-import { Alert, Button, Tag } from 'antd'
-import { FileArchive, Trash2, UploadCloud } from 'lucide-react'
+import { Alert, Button } from 'antd'
+import { FileArchive, ShieldCheck, Trash2, UploadCloud } from 'lucide-react'
 import type { DragEvent } from 'react'
 import { useRef, useState } from 'react'
 import type { IngestRule } from '@/api/ingest-rules'
@@ -62,27 +62,42 @@ export const LocalUploadFormSection = ({
   }
 
   return (
-    <div className="space-y-3 sm:col-span-2">
-      {/* 项目接入规则摘要提示 */}
+    <div className="mt-2 space-y-4 sm:col-span-2">
+      {/* 项目接入规则摘要 */}
       {rule && (
-        <div className="rounded-lg border border-line bg-sunken px-3.5 py-2.5 text-xs text-fg-2">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <span>
-              单包大小上限：
-              <strong className="font-medium text-fg">{formatBytes(rule.package_max_bytes)}</strong>
+        <div className="rounded-xl border border-line bg-sunken/50 px-3.5 py-2.5 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+            <span className="inline-flex items-center gap-1.5 font-medium text-fg">
+              <ShieldCheck size={14} strokeWidth={1.75} className="text-primary" />
+              当前项目接入规则
             </span>
-            <span>
-              单文件上限：
-              <strong className="font-medium text-fg">{formatBytes(rule.file_max_bytes)}</strong>
-            </span>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-fg-2 tabular-nums">
+              <span>
+                单包上限{' '}
+                <strong className="font-semibold text-fg">
+                  {formatBytes(rule.package_max_bytes)}
+                </strong>
+              </span>
+              <span className="text-line-strong">|</span>
+              <span>
+                单文件上限{' '}
+                <strong className="font-semibold text-fg">
+                  {formatBytes(rule.file_max_bytes)}
+                </strong>
+              </span>
+            </div>
           </div>
+
           {rule.allowed_formats.length > 0 && (
-            <div className="mt-1.5 flex flex-wrap items-center gap-1">
-              <span>允许格式：</span>
+            <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-line/70 pt-2">
+              <span className="me-0.5 text-fg-3">允许格式</span>
               {rule.allowed_formats.map((fmt) => (
-                <Tag key={fmt} className="me-0 text-xs uppercase">
+                <span
+                  key={fmt}
+                  className="rounded bg-card px-1.5 py-0.5 font-mono text-[11px] font-medium text-fg-2 uppercase ring-1 ring-line"
+                >
                   {fmt}
-                </Tag>
+                </span>
               ))}
             </div>
           )}
@@ -91,7 +106,7 @@ export const LocalUploadFormSection = ({
 
       {/* 文件选择区 */}
       <div>
-        <div className="mb-1.5 flex items-center justify-between text-sm">
+        <div className="mb-2 flex items-center justify-between text-sm">
           <span className="font-medium text-fg">
             <span className="me-1 text-danger">*</span>选择数据包文件
           </span>
@@ -130,30 +145,47 @@ export const LocalUploadFormSection = ({
             }}
             onDragLeave={() => setDragging(false)}
             onDrop={handleDrop}
-            className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-6 py-8 text-center transition-colors ${
+            className={`group flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-6 py-8 text-center transition-all ${
               dragging
                 ? 'border-primary bg-primary-soft'
-                : 'border-line-strong bg-sunken/60 hover:border-primary hover:bg-primary-soft/40'
+                : 'border-line-strong bg-sunken/50 hover:border-primary hover:bg-primary-soft/35'
             }`}
           >
-            <UploadCloud size={28} strokeWidth={1.75} className="text-primary" />
-            <p className="mt-2.5 text-sm font-medium text-fg">点击选择或拖拽单个数据包文件到此处</p>
+            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-primary-soft text-primary transition-transform group-hover:scale-105">
+              <UploadCloud size={22} strokeWidth={1.75} />
+            </div>
+            <p className="mt-3 text-sm font-medium text-fg">点击选择或拖拽单个数据包文件到此处</p>
             <p className="mt-1 text-xs text-fg-3">
               不支持直接上传目录；所有文件统一使用服务端分片会话直传对象存储
             </p>
           </div>
         ) : (
-          <div className="flex items-center gap-3 rounded-xl border border-line bg-card px-4 py-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary">
+          <div
+            className={`flex items-center gap-3 rounded-xl border bg-card px-4 py-3.5 shadow-card ${
+              fileError ? 'border-danger/50' : 'border-line'
+            }`}
+          >
+            <div
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${
+                fileError ? 'bg-danger-soft text-danger' : 'bg-primary-soft text-primary'
+              }`}
+            >
               <FileArchive size={20} strokeWidth={1.75} />
             </div>
             <div className="min-w-0 flex-1">
               <div className="truncate text-sm font-medium text-fg" title={selectedFile.name}>
                 {selectedFile.name}
               </div>
-              <div className="mt-0.5 text-xs text-fg-2 tabular-nums">
-                大小：{formatBytes(selectedFile.size)}
-                {rule && ` / 上限 ${formatBytes(rule.package_max_bytes)}`}
+              <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-fg-2 tabular-nums">
+                <span>大小：{formatBytes(selectedFile.size)}</span>
+                {rule && (
+                  <>
+                    <span className="text-fg-3">·</span>
+                    <span className={fileError ? 'text-danger' : 'text-fg-3'}>
+                      单包上限 {formatBytes(rule.package_max_bytes)}
+                    </span>
+                  </>
+                )}
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-1">

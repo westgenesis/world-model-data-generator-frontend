@@ -37,6 +37,7 @@ import { Route as AppUserServiceDepartmentsRouteImport } from './routes/_app/use
 import { Route as AppUserServiceLogsRouteImport } from './routes/_app/user-service/logs'
 import { Route as AppUserServiceMessagesRouteImport } from './routes/_app/user-service/messages'
 import { Route as AppUserServicePermissionsRouteImport } from './routes/_app/user-service/permissions'
+import { Route as AppUserServiceStorageSourcesRouteImport } from './routes/_app/user-service/storage-sources'
 import { Route as AppUserServiceUsersRouteImport } from './routes/_app/user-service/users'
 import { Route as AppDataGenTasksIndexRouteImport } from './routes/_app/data-gen/tasks/index'
 import { Route as AppDataGenTasksTaskIdRouteImport } from './routes/_app/data-gen/tasks/$taskId'
@@ -192,6 +193,12 @@ const AppUserServicePermissionsRoute =
     path: '/user-service/permissions',
     getParentRoute: () => AppRoute,
   } as any)
+const AppUserServiceStorageSourcesRoute =
+  AppUserServiceStorageSourcesRouteImport.update({
+    id: '/user-service/storage-sources',
+    path: '/user-service/storage-sources',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppUserServiceUsersRoute = AppUserServiceUsersRouteImport.update({
   id: '/user-service/users',
   path: '/user-service/users',
@@ -285,6 +292,7 @@ export interface FileRoutesByFullPath {
   '/user-service/logs': typeof AppUserServiceLogsRoute
   '/user-service/messages': typeof AppUserServiceMessagesRoute
   '/user-service/permissions': typeof AppUserServicePermissionsRoute
+  '/user-service/storage-sources': typeof AppUserServiceStorageSourcesRoute
   '/user-service/users': typeof AppUserServiceUsersRoute
   '/data-gen/': typeof AppDataGenIndexRoute
   '/dataset/': typeof AppDatasetIndexRoute
@@ -326,6 +334,7 @@ export interface FileRoutesByTo {
   '/user-service/logs': typeof AppUserServiceLogsRoute
   '/user-service/messages': typeof AppUserServiceMessagesRoute
   '/user-service/permissions': typeof AppUserServicePermissionsRoute
+  '/user-service/storage-sources': typeof AppUserServiceStorageSourcesRoute
   '/user-service/users': typeof AppUserServiceUsersRoute
   '/data-gen': typeof AppDataGenIndexRoute
   '/dataset': typeof AppDatasetIndexRoute
@@ -369,6 +378,7 @@ export interface FileRoutesById {
   '/_app/user-service/logs': typeof AppUserServiceLogsRoute
   '/_app/user-service/messages': typeof AppUserServiceMessagesRoute
   '/_app/user-service/permissions': typeof AppUserServicePermissionsRoute
+  '/_app/user-service/storage-sources': typeof AppUserServiceStorageSourcesRoute
   '/_app/user-service/users': typeof AppUserServiceUsersRoute
   '/_app/data-gen/': typeof AppDataGenIndexRoute
   '/_app/dataset/': typeof AppDatasetIndexRoute
@@ -412,6 +422,7 @@ export interface FileRouteTypes {
     | '/user-service/logs'
     | '/user-service/messages'
     | '/user-service/permissions'
+    | '/user-service/storage-sources'
     | '/user-service/users'
     | '/data-gen/'
     | '/dataset/'
@@ -453,6 +464,7 @@ export interface FileRouteTypes {
     | '/user-service/logs'
     | '/user-service/messages'
     | '/user-service/permissions'
+    | '/user-service/storage-sources'
     | '/user-service/users'
     | '/data-gen'
     | '/dataset'
@@ -495,6 +507,7 @@ export interface FileRouteTypes {
     | '/_app/user-service/logs'
     | '/_app/user-service/messages'
     | '/_app/user-service/permissions'
+    | '/_app/user-service/storage-sources'
     | '/_app/user-service/users'
     | '/_app/data-gen/'
     | '/_app/dataset/'
@@ -718,6 +731,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppUserServicePermissionsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/user-service/storage-sources': {
+      id: '/_app/user-service/storage-sources'
+      path: '/user-service/storage-sources'
+      fullPath: '/user-service/storage-sources'
+      preLoaderRoute: typeof AppUserServiceStorageSourcesRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/user-service/users': {
       id: '/_app/user-service/users'
       path: '/user-service/users'
@@ -826,6 +846,7 @@ interface AppRouteChildren {
   AppUserServiceLogsRoute: typeof AppUserServiceLogsRoute
   AppUserServiceMessagesRoute: typeof AppUserServiceMessagesRoute
   AppUserServicePermissionsRoute: typeof AppUserServicePermissionsRoute
+  AppUserServiceStorageSourcesRoute: typeof AppUserServiceStorageSourcesRoute
   AppUserServiceUsersRoute: typeof AppUserServiceUsersRoute
   AppDataGenIndexRoute: typeof AppDataGenIndexRoute
   AppDatasetIndexRoute: typeof AppDatasetIndexRoute
@@ -864,6 +885,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppUserServiceLogsRoute: AppUserServiceLogsRoute,
   AppUserServiceMessagesRoute: AppUserServiceMessagesRoute,
   AppUserServicePermissionsRoute: AppUserServicePermissionsRoute,
+  AppUserServiceStorageSourcesRoute: AppUserServiceStorageSourcesRoute,
   AppUserServiceUsersRoute: AppUserServiceUsersRoute,
   AppDataGenIndexRoute: AppDataGenIndexRoute,
   AppDatasetIndexRoute: AppDatasetIndexRoute,

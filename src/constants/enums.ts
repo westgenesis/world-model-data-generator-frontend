@@ -398,3 +398,34 @@ export const IngestNameCharset = defineEnum([
   { value: 'alnum_underscore', label: '字母、数字及 _' },
 ])
 export type IngestNameCharset = EnumValue<typeof IngestNameCharset>
+
+/* ---------------------------------- 存储源 ---------------------------------- */
+
+/** 存储源类型（对应后端 StorageSourceType，目前仅开放对象存储） */
+export const StorageSourceType = defineEnum([
+  { value: 'object_storage', label: '对象存储', tone: 'purple' },
+])
+export type StorageSourceType = EnumValue<typeof StorageSourceType>
+
+/** 存储源鉴权方式（对应后端 StorageAuthType） */
+export const StorageAuthType = defineEnum([
+  { value: 'ak_sk', label: 'AK / SK', tone: 'info' },
+  { value: 'anonymous', label: '匿名只读', tone: 'default' },
+])
+export type StorageAuthType = EnumValue<typeof StorageAuthType>
+
+/** 存储源连通状态（对应后端 StorageConnectivity） */
+export const StorageConnectivity = defineEnum([
+  { value: 'healthy', label: '连通正常', tone: 'success' },
+  { value: 'unhealthy', label: '连接异常', tone: 'danger' },
+  { value: 'untested', label: '未测试', tone: 'default' },
+])
+export type StorageConnectivity = EnumValue<typeof StorageConnectivity>
+
+/** 存储源连通测试失败环节（对应后端 StorageTestStage） */
+export const StorageTestStage = defineEnum([
+  { value: 'network', label: '网络连通', tone: 'danger' },
+  { value: 'auth', label: '鉴权校验', tone: 'warning' },
+  { value: 'bucket', label: '存储桶访问', tone: 'warning' },
+])
+export type StorageTestStage = EnumValue<typeof StorageTestStage>

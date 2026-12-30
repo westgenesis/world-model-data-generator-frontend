@@ -227,10 +227,7 @@ export const IngestTaskOverviewTab = ({
 
         {/* 右列：只读规则快照 */}
         <div>
-          <SectionCard
-            title="接入规则快照（只读）"
-            extra={<span className="font-mono text-xs text-fg-3">v{task.rule_version}</span>}
-          >
+          <SectionCard title="接入规则快照（只读）">
             <p className="mb-3 text-xs text-fg-3">
               任务创建时固化当前项目接入规则，后续修改项目规则不影响本任务。
             </p>

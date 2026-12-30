@@ -210,8 +210,16 @@ export type IngestPreviewItem = z.infer<typeof ingestPreviewItemSchema>
 export const ingestPreviewResponseSchema = z.object({
   storage_source_id: z.number().int(),
   bucket: z.string(),
-  path_prefix: z.string(),
-  file_filters: z.array(z.string()),
+  path_prefix: z
+    .string()
+    .nullable()
+    .optional()
+    .transform((value) => value ?? ''),
+  file_filters: z
+    .array(z.string())
+    .nullable()
+    .optional()
+    .transform((value) => value ?? []),
   items: z.array(ingestPreviewItemSchema),
   hit_count: z.number().int().nonnegative(),
   total_size_bytes: z.number().nonnegative(),

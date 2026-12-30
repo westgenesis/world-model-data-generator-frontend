@@ -16,7 +16,7 @@ import { SectionCard } from '@/components/SectionCard'
 import { IngestAllowedFormat, IngestNameCharset } from '@/constants/enums'
 import { PERMISSION } from '@/constants/permissions'
 import { usePermissions } from '@/hooks/use-permissions'
-import { EMPTY_TEXT, formatBytes, formatDateTime } from '@/lib/format'
+import { formatBytes, formatDateTime } from '@/lib/format'
 import { parseApiError } from '@/lib/http'
 import { useAppStore } from '@/stores/app-store'
 import { formatIngestError } from './ingest-error'
@@ -238,10 +238,11 @@ export const IngestRulePage = () => {
           <SectionCard
             title="文件与容量限制"
             extra={
-              <span className="text-xs text-fg-3">
-                当前版本 <span className="font-mono">v{rule.rule_version}</span> · 最近更新{' '}
-                {rule.updated_at ? formatDateTime(rule.updated_at) : EMPTY_TEXT}
-              </span>
+              rule.updated_at ? (
+                <span className="text-xs text-fg-3 tabular-nums">
+                  最近更新 {formatDateTime(rule.updated_at)}
+                </span>
+              ) : null
             }
           >
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
