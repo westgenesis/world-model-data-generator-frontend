@@ -2,13 +2,13 @@ import { Alert, Button } from 'antd'
 import { FileArchive, ShieldCheck, Trash2, UploadCloud } from 'lucide-react'
 import type { DragEvent } from 'react'
 import { useRef, useState } from 'react'
-import type { IngestRule } from '@/api/ingest-rules'
+import type { IngestRuleFields } from '@/api/ingest-rules'
 import { formatBytes } from '@/lib/format'
 import { hasDirectoryInDrop, validateLocalUploadFile } from '../ingest-helpers'
 
 interface LocalUploadFormSectionProps {
-  /** 当前所选项目的生效规则（用于包大小预校验与提示） */
-  rule?: IngestRule
+  /** 当前所选项目的生效规则或平台默认值（用于包大小预校验与提示） */
+  rule?: IngestRuleFields
   /** 规则是否正在加载 */
   ruleLoading: boolean
   /** 当前已选择的本地数据包文件 */

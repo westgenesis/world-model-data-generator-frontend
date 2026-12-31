@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { Alert, Button, Descriptions, Drawer, Skeleton, Tag } from 'antd'
-import { Pencil, PlugZap } from 'lucide-react'
+import { Alert, Button, Descriptions, Drawer, Skeleton, Tag, Tooltip } from 'antd'
+import { Pencil, PlugZap, Trash2 } from 'lucide-react'
 import type { StorageSourceRecord } from '@/api/storage-sources'
 import { storageSourceDetailQueryOptions } from '@/api/storage-sources'
 import { EnumTag } from '@/components/EnumTag'
@@ -20,12 +20,18 @@ interface StorageSourceDetailDrawerProps {
   source?: StorageSourceRecord
   /** 是否正在执行连通性测试 */
   testing?: boolean
+  /** 是否正在执行删除 */
+  deleting?: boolean
+  /** 当前用户是否具备删除权限 */
+  canDelete?: boolean
   /** 关闭回调 */
   onClose: () => void
   /** 点击编辑 */
   onEdit: (source: StorageSourceRecord) => void
   /** 点击测试连接 */
   onTest: (source: StorageSourceRecord) => void
+  /** 点击删除 */
+  onDelete?: (source: StorageSourceRecord) => void
 }
 
 /**
@@ -36,9 +42,12 @@ export const StorageSourceDetailDrawer = ({
   open,
   source,
   testing,
+  deleting,
+  canDelete = false,
   onClose,
   onEdit,
   onTest,
+  onDelete,
 }: StorageSourceDetailDrawerProps) => {
   const sourceId = source?.id
   const { data: detail, isPending } = useQuery({
@@ -91,6 +100,38 @@ export const StorageSourceDetailDrawer = ({
             >
               编辑
             </Button>
+            {canDelete &&
+              onDelete &&
+              (record.is_default || record.state === 'enabled' ? (
+                <Tooltip
+                  title={
+                    record.is_default
+                      ? '默认存储源不可删除，请先切换默认源'
+                      : '请先停用该存储源后再删除'
+                  }
+                >
+                  <span>
+                    <Button
+                      size="small"
+                      danger
+                      disabled
+                      icon={<Trash2 size={14} strokeWidth={1.75} />}
+                    >
+                      删除
+                    </Button>
+                  </span>
+                </Tooltip>
+              ) : (
+                <Button
+                  size="small"
+                  danger
+                  loading={deleting}
+                  icon={<Trash2 size={14} strokeWidth={1.75} />}
+                  onClick={() => onDelete(record)}
+                >
+                  删除
+                </Button>
+              ))}
           </div>
         )
       }

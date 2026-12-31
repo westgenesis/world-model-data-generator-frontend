@@ -4,6 +4,7 @@ import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import type { StorageSourceRecord } from '@/api/storage-sources'
 import {
+  deleteStorageSource,
   STORAGE_SOURCES_QUERY_KEY,
   storageSourceListQueryOptions,
   testStorageSource,
@@ -18,13 +19,16 @@ import {
   StorageSourceType as StorageSourceTypeEnum,
   StorageTestStage,
 } from '@/constants/enums'
+import { PERMISSION } from '@/constants/permissions'
 import { useActionMutation } from '@/hooks/use-action-mutation'
 import { useDrawerState } from '@/hooks/use-drawer-state'
 import { useListParams } from '@/hooks/use-list-params'
-import { getErrorMessage } from '@/lib/http'
+import { usePermissions } from '@/hooks/use-permissions'
+import { getErrorMessage, parseApiError } from '@/lib/http'
 import { StorageSourceDetailDrawer } from './components/StorageSourceDetailDrawer'
 import { StorageSourceFormDrawer } from './components/StorageSourceFormDrawer'
 import { StorageSourceTable } from './components/StorageSourceTable'
+import { formatStorageSourceDeleteError } from './storage-source-error'
 
 /** 存储源列表筛选条件 */
 interface StorageSourceFilters {
@@ -40,6 +44,8 @@ const INITIAL_FILTERS: StorageSourceFilters = { keyword: '' }
 export const StorageSourceManagementPage = () => {
   const { message, modal } = App.useApp()
   const queryClient = useQueryClient()
+  const { has } = usePermissions()
+  const canDelete = has(PERMISSION.storageSourceDelete)
 
   const { filters, setFilter, submit, reset, params, getPagination } =
     useListParams<StorageSourceFilters>(INITIAL_FILTERS, { manualSearch: true })
@@ -51,6 +57,7 @@ export const StorageSourceManagementPage = () => {
 
   const [testingId, setTestingId] = useState<number | null>(null)
   const [togglingId, setTogglingId] = useState<number | null>(null)
+  const [deletingId, setDeletingId] = useState<number | null>(null)
 
   const toggleStateMutation = useActionMutation({
     mutationFn: async (source: StorageSourceRecord) => {
@@ -95,6 +102,46 @@ export const StorageSourceManagementPage = () => {
     },
   })
 
+  const deleteMutation = useMutation({
+    mutationFn: async (source: StorageSourceRecord) => {
+      setDeletingId(source.id)
+      try {
+        await deleteStorageSource(source.id)
+      } finally {
+        setDeletingId(null)
+      }
+    },
+    onSuccess: async (_, source) => {
+      message.success(`存储源「${source.name}」已删除`)
+      if (detailDrawer.record?.id === source.id) {
+        detailDrawer.close()
+      }
+      await queryClient.invalidateQueries({ queryKey: STORAGE_SOURCES_QUERY_KEY })
+    },
+    onError: (error) => {
+      const parsed = parseApiError(error)
+      message.error(formatStorageSourceDeleteError(error))
+      if (parsed.status === 404 || parsed.status === 409) {
+        void queryClient.invalidateQueries({ queryKey: STORAGE_SOURCES_QUERY_KEY })
+      }
+    },
+  })
+
+  /**
+   * 删除已停用且非默认的存储源：二次确认并明确说明不删除桶内数据
+   * @param source - 目标存储源
+   */
+  const handleDelete = (source: StorageSourceRecord) => {
+    modal.confirm({
+      title: `删除存储源「${source.name}」？`,
+      content:
+        '仅删除平台内的存储源配置，绝不会删除对象存储桶中的业务数据。删除前需确保该源为非默认、已停用且无接入任务或文件引用，删除后不可恢复。',
+      okText: '确认删除',
+      okButtonProps: { danger: true },
+      onOk: () => deleteMutation.mutateAsync(source).catch(() => undefined),
+    })
+  }
+
   /**
    * 启停存储源：停用前二次确认，启用直接执行
    * @param source - 目标存储源
@@ -135,7 +182,7 @@ export const StorageSourceManagementPage = () => {
         type="info"
         showIcon
         className="mb-4!"
-        title="停用存储源不影响已创建的接入任务，仅在新建任务的下拉列表中不再出现；修改凭据或接入地址后请重新执行连通性测试。"
+        title="停用存储源不影响已创建的接入任务，仅在新建任务的下拉列表中不再出现；删除前需先停用并确认非默认源且无任务/文件引用，删除仅移除平台配置，不会删除桶内数据。"
       />
 
       <FilterBar onSearch={submit} onReset={reset}>
@@ -184,10 +231,13 @@ export const StorageSourceManagementPage = () => {
         pagination={getPagination(data?.total)}
         testingId={testingId}
         togglingId={togglingId}
+        deletingId={deletingId}
+        canDelete={canDelete}
         onView={detailDrawer.show}
         onEdit={formDrawer.show}
         onTest={(source) => testMutation.mutate(source)}
         onToggleState={handleToggleState}
+        onDelete={handleDelete}
       />
 
       <StorageSourceFormDrawer
@@ -200,9 +250,12 @@ export const StorageSourceManagementPage = () => {
         open={detailDrawer.open}
         source={detailDrawer.record}
         testing={Boolean(detailDrawer.record && testingId === detailDrawer.record.id)}
+        deleting={Boolean(detailDrawer.record && deletingId === detailDrawer.record.id)}
+        canDelete={canDelete}
         onClose={detailDrawer.close}
         onEdit={formDrawer.show}
         onTest={(source) => testMutation.mutate(source)}
+        onDelete={handleDelete}
       />
     </>
   )

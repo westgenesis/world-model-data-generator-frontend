@@ -23,6 +23,10 @@ interface StorageSourceTableProps {
   testingId?: number | null
   /** 正在切换启停状态的存储源 ID */
   togglingId?: number | null
+  /** 正在执行删除的存储源 ID */
+  deletingId?: number | null
+  /** 当前用户是否拥有存储源删除权限（storage:source:delete） */
+  canDelete?: boolean
   /** 查看详情 */
   onView: (source: StorageSourceRecord) => void
   /** 编辑存储源 */
@@ -31,6 +35,19 @@ interface StorageSourceTableProps {
   onTest: (source: StorageSourceRecord) => void
   /** 切换启用 / 停用 */
   onToggleState: (source: StorageSourceRecord) => void
+  /** 删除存储源 */
+  onDelete: (source: StorageSourceRecord) => void
+}
+
+/**
+ * 计算存储源删除按钮的禁用原因（满足非默认源且已停用方可发起删除）
+ * @param source - 存储源记录
+ * @returns 禁用提示文案；允许删除时返回 null
+ */
+const getDeleteDisabledReason = (source: StorageSourceRecord): string | null => {
+  if (source.is_default) return '默认存储源不可删除，请先切换默认源'
+  if (source.state === 'enabled') return '请先停用该存储源后再删除'
+  return null
 }
 
 /**
@@ -59,10 +76,13 @@ export const StorageSourceTable = ({
   pagination,
   testingId,
   togglingId,
+  deletingId,
+  canDelete = false,
   onView,
   onEdit,
   onTest,
   onToggleState,
+  onDelete,
 }: StorageSourceTableProps) => {
   const columns: NonNullable<TableProps<StorageSourceRecord>['columns']> = [
     {
@@ -175,35 +195,58 @@ export const StorageSourceTable = ({
     {
       title: '操作',
       key: 'actions',
-      width: 240,
+      width: canDelete ? 286 : 240,
       fixed: 'end',
-      render: (_, record) => (
-        <div className="-ms-2 flex flex-wrap items-center">
-          <Button type="link" size="small" onClick={() => onView(record)}>
-            详情
-          </Button>
-          <Button type="link" size="small" onClick={() => onEdit(record)}>
-            编辑
-          </Button>
-          <Button
-            type="link"
-            size="small"
-            loading={testingId === record.id}
-            onClick={() => onTest(record)}
-          >
-            测试连接
-          </Button>
-          <Button
-            type="link"
-            size="small"
-            danger={record.state === 'enabled'}
-            loading={togglingId === record.id}
-            onClick={() => onToggleState(record)}
-          >
-            {record.state === 'enabled' ? '停用' : '启用'}
-          </Button>
-        </div>
-      ),
+      render: (_, record) => {
+        const deleteDisabledReason = getDeleteDisabledReason(record)
+        return (
+          <div className="-ms-2 flex flex-wrap items-center">
+            <Button type="link" size="small" onClick={() => onView(record)}>
+              详情
+            </Button>
+            <Button type="link" size="small" onClick={() => onEdit(record)}>
+              编辑
+            </Button>
+            <Button
+              type="link"
+              size="small"
+              loading={testingId === record.id}
+              onClick={() => onTest(record)}
+            >
+              测试连接
+            </Button>
+            <Button
+              type="link"
+              size="small"
+              danger={record.state === 'enabled'}
+              loading={togglingId === record.id}
+              onClick={() => onToggleState(record)}
+            >
+              {record.state === 'enabled' ? '停用' : '启用'}
+            </Button>
+            {canDelete &&
+              (deleteDisabledReason ? (
+                <Tooltip title={deleteDisabledReason}>
+                  <span>
+                    <Button type="link" size="small" danger disabled>
+                      删除
+                    </Button>
+                  </span>
+                </Tooltip>
+              ) : (
+                <Button
+                  type="link"
+                  size="small"
+                  danger
+                  loading={deletingId === record.id}
+                  onClick={() => onDelete(record)}
+                >
+                  删除
+                </Button>
+              ))}
+          </div>
+        )
+      },
     },
   ]
 
@@ -215,7 +258,7 @@ export const StorageSourceTable = ({
         dataSource={data}
         loading={loading}
         pagination={{ ...pagination, className: 'px-4' }}
-        scroll={{ x: 1452 }}
+        scroll={{ x: canDelete ? 1498 : 1452 }}
       />
     </div>
   )

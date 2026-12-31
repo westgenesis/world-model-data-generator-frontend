@@ -1,10 +1,13 @@
 import { Alert, Button, Descriptions, Tag } from 'antd'
-import { ShieldCheck } from 'lucide-react'
+import { RotateCw, ShieldCheck } from 'lucide-react'
 import type { IngestFile, IngestTaskDetail } from '@/api/ingestion'
 import { EnumTag } from '@/components/EnumTag'
 import { SectionCard } from '@/components/SectionCard'
 import { IngestNameCharset, IngestSourceType, IngestVerifyStatus } from '@/constants/enums'
 import { EMPTY_TEXT, formatBytes, formatDateTime, formatDuration, formatSpeed } from '@/lib/format'
+import { IngestTaskAlertEventsCard } from './IngestTaskAlertEventsCard'
+import { IngestTaskRecognitionCard } from './IngestTaskRecognitionCard'
+import { IngestTaskStorageUsageCard } from './IngestTaskStorageUsageCard'
 import { LocalUploadPanel } from './LocalUploadPanel'
 
 interface IngestTaskOverviewTabProps {
@@ -12,22 +15,30 @@ interface IngestTaskOverviewTabProps {
   task: IngestTaskDetail
   /** 原始文件记录（若已查询到，用于续传面板与本地来源展示） */
   originalFile?: IngestFile | null
+  /** 是否正在提交重试检测 */
+  retrying?: boolean
+  /** 触发人工重试检测（仅 status=failed 且 can_retry=true 时有效） */
+  onRetry?: () => void
   /** 引导重新创建任务回调 */
   onRecreate: () => void
 }
 
 /**
  * 接入任务详情 · 概览 Tab：
- * 展示状态提示、本地上传控制面板、来源信息、时间统计、传输统计、核验状态与只读规则快照
- * @param props - 任务详情、原始文件记录与重建回调
+ * 展示状态提示、本地上传控制面板、来源信息、时间统计、传输统计、核验结果、
+ * 数据构成识别结果、存储容量、风险提示（告警事件）与只读规则快照
+ * @param props - 任务详情、原始文件记录与操作回调
  */
 export const IngestTaskOverviewTab = ({
   task,
   originalFile,
+  retrying = false,
+  onRetry,
   onRecreate,
 }: IngestTaskOverviewTabProps) => {
   const stats = task.transfer_stats
   const snapshot = task.rule_snapshot
+  const canRetryTask = task.status === 'failed' && task.can_retry === true
 
   return (
     <div className="space-y-4">
@@ -36,8 +47,12 @@ export const IngestTaskOverviewTab = ({
         <Alert
           type="info"
           showIcon
-          title="分片已合并完成，正在等待后端核验与处理"
-          description="当前任务处于核验处理阶段，尚未进入「已完成」状态；核验与解析完成后文件才可下载。"
+          title={
+            task.source_type === 'local_upload'
+              ? '分片已合并完成，正在等待后端核验与处理'
+              : '对象存储文件已就绪，正在执行后端核验'
+          }
+          description="当前任务处于核验阶段（校验格式、大小、哈希与 ZIP 完整性），核验通过进入「已完成」后文件才可下载。"
         />
       )}
 
@@ -46,7 +61,7 @@ export const IngestTaskOverviewTab = ({
           type="info"
           showIcon
           title="对象存储拉取任务已创建，正在等待后端处理"
-          description="当前文件列表为空，待后端拉取并处理完成后将自动更新进度与文件清单。"
+          description="当前文件列表为空，待后端列举发现对象并完成核验后将自动更新进度与文件清单。"
         />
       )}
 
@@ -57,16 +72,29 @@ export const IngestTaskOverviewTab = ({
           title="任务执行失败"
           description={
             <div className="space-y-1">
-              <div>{task.error_message || '任务处理发生异常，请检查数据后重新创建任务'}</div>
+              <div>{task.error_message || '任务处理发生异常，请检查数据后重试或重新创建任务'}</div>
               {task.error_code && (
                 <div className="font-mono text-xs text-fg-3">错误码：{task.error_code}</div>
               )}
             </div>
           }
           action={
-            <Button size="small" type="primary" onClick={onRecreate}>
-              重新创建任务
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              {canRetryTask && onRetry && (
+                <Button
+                  size="small"
+                  type="primary"
+                  icon={<RotateCw size={13} strokeWidth={1.75} />}
+                  loading={retrying}
+                  onClick={onRetry}
+                >
+                  重试检测
+                </Button>
+              )}
+              <Button size="small" type={canRetryTask ? 'default' : 'primary'} onClick={onRecreate}>
+                重新创建任务
+              </Button>
+            </div>
           }
         />
       )}
@@ -75,7 +103,7 @@ export const IngestTaskOverviewTab = ({
       <LocalUploadPanel task={task} originalFile={originalFile} onRecreate={onRecreate} />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        {/* 左两列：基本信息、来源、传输统计、核验结果 */}
+        {/* 左两列：基本信息、来源、传输统计、核验结果、数据构成识别结果 */}
         <div className="space-y-4 lg:col-span-2">
           <SectionCard title="任务与时间信息">
             <Descriptions column={{ xs: 1, sm: 2 }} size="small">
@@ -223,13 +251,20 @@ export const IngestTaskOverviewTab = ({
               </div>
             </div>
           </SectionCard>
+
+          <IngestTaskRecognitionCard taskId={task.id} />
         </div>
 
-        {/* 右列：只读规则快照 */}
-        <div>
+        {/* 右列：存储容量、风险提示（告警事件）、只读规则快照 */}
+        <div className="space-y-4">
+          <IngestTaskStorageUsageCard taskId={task.id} />
+
+          <IngestTaskAlertEventsCard taskId={task.id} />
+
           <SectionCard title="接入规则快照（只读）">
             <p className="mb-3 text-xs text-fg-3">
-              任务创建时固化当前项目接入规则，后续修改项目规则不影响本任务。
+              任务创建时固化当前项目接入规则（版本 {task.rule_version}
+              ），后续修改项目规则不影响本任务。
             </p>
             <Descriptions column={1} size="small">
               <Descriptions.Item label="单包大小上限">

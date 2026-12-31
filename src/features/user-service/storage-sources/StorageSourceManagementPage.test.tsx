@@ -2,7 +2,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { App } from 'antd'
+import { HTTPError } from 'ky'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { MyPermissions } from '@/api/auth'
 import type * as StorageSourcesApi from '@/api/storage-sources'
 import type {
   StorageConnectivityResult,
@@ -13,6 +15,7 @@ import type {
   StorageSourceUpdateInput,
 } from '@/api/storage-sources'
 import type { EnabledState } from '@/constants/enums'
+import * as httpLib from '@/lib/http'
 import { StorageSourceManagementPage } from './StorageSourceManagementPage'
 
 const MOCK_SOURCES: StorageSourceRecord[] = [
@@ -70,6 +73,23 @@ const updateStateMock = vi.fn<(id: number, state: EnabledState) => Promise<Stora
 const testSavedMock = vi.fn<(id: number) => Promise<StorageSourceRecord>>()
 const testDraftMock =
   vi.fn<(input: StorageSourceTestDraftInput) => Promise<StorageConnectivityResult>>()
+const deleteMock = vi.fn<(id: number) => Promise<void>>()
+
+const createHttpError = (status: number, body: unknown): HTTPError => {
+  const response = new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  })
+  const error = new HTTPError(response, new Request('http://localhost/api/v1/test'), {} as never)
+  ;(error as unknown as { data: unknown }).data = body
+  return error
+}
+
+let mockPerms: MyPermissions = {
+  is_super_admin: true,
+  role: null,
+  permissions: [],
+}
 
 vi.mock('@/api/storage-sources', async (importOriginal) => {
   const actual = await importOriginal<typeof StorageSourcesApi>()
@@ -95,6 +115,7 @@ vi.mock('@/api/storage-sources', async (importOriginal) => {
     updateStorageSourceState: (id: number, state: EnabledState) => updateStateMock(id, state),
     testStorageSource: (id: number) => testSavedMock(id),
     testStorageSourceDraft: (input: StorageSourceTestDraftInput) => testDraftMock(input),
+    deleteStorageSource: (id: number) => deleteMock(id),
   }
 })
 
@@ -121,12 +142,23 @@ beforeAll(() => {
 })
 
 beforeEach(() => {
+  vi.restoreAllMocks()
   listQuerySpy.mockReset()
   createMock.mockReset()
   updateMock.mockReset()
   updateStateMock.mockReset()
   testSavedMock.mockReset()
   testDraftMock.mockReset()
+  deleteMock.mockReset()
+  mockPerms = {
+    is_super_admin: true,
+    role: null,
+    permissions: [],
+  }
+  vi.spyOn(httpLib, 'getJson').mockImplementation(async (url) => {
+    if (url === 'v1/users/me/permissions') return mockPerms as never
+    throw new Error(`Unexpected GET ${url}`)
+  })
 })
 
 /**
@@ -302,5 +334,65 @@ describe('StorageSourceManagementPage', () => {
     await waitFor(() => {
       expect(updateStateMock).toHaveBeenCalledWith(1001, 'disabled')
     })
+  })
+
+  it('有 storage:source:delete 权限时：默认源禁用删除，非默认已停用源可确认删除并处理 409 引用错误', async () => {
+    const user = userEvent.setup()
+    deleteMock
+      .mockRejectedValueOnce(
+        createHttpError(409, {
+          error: {
+            code: 'storage_source_in_use',
+            message: '存储源仍被引用',
+            details: { task_references: 2, file_references: 5 },
+          },
+        }),
+      )
+      .mockResolvedValueOnce(undefined)
+
+    renderPage()
+    const defaultRow = (await screen.findByText('生产集群 OSS')).closest('tr')!
+    const disabledRow = screen.getByText('历史归档 OSS').closest('tr')!
+
+    // 默认源删除按钮置灰禁用
+    expect(within(defaultRow).getByRole('button', { name: '删除' })).toBeDisabled()
+
+    // 非默认且已停用存储源可点击删除
+    const deleteBtn = within(disabledRow).getByRole('button', { name: '删除' })
+    expect(deleteBtn).toBeEnabled()
+    await user.click(deleteBtn)
+
+    const confirmDialog = await screen.findByRole('dialog')
+    expect(within(confirmDialog).getByText(/绝不会删除对象存储桶中的业务数据/)).toBeInTheDocument()
+    await user.click(within(confirmDialog).getByRole('button', { name: /确认删除/ }))
+
+    await waitFor(() => {
+      expect(deleteMock).toHaveBeenCalledWith(1002)
+    })
+    expect(
+      await screen.findByText('该存储源仍被引用（接入任务 2 条、文件记录 5 条），暂不可删除'),
+    ).toBeInTheDocument()
+
+    // 再次点击删除成功（取最新打开的确认框）
+    await user.click(within(disabledRow).getByRole('button', { name: '删除' }))
+    const dialogs = await screen.findAllByRole('dialog')
+    const secondDialog = dialogs[dialogs.length - 1]!
+    await user.click(within(secondDialog).getByRole('button', { name: /确认删除/ }))
+
+    await waitFor(() => {
+      expect(deleteMock).toHaveBeenCalledTimes(2)
+    })
+  })
+
+  it('无 storage:source:delete 权限时隐藏删除按钮', async () => {
+    mockPerms = {
+      is_super_admin: false,
+      role: null,
+      permissions: [],
+    }
+
+    renderPage()
+    await screen.findByText('生产集群 OSS')
+    expect(screen.queryByRole('button', { name: '删除' })).not.toBeInTheDocument()
   })
 })

@@ -386,3 +386,10 @@ export const testStorageSourceDraft = (
   input: StorageSourceTestDraftInput,
 ): Promise<StorageConnectivityResult> =>
   sendJson('post', 'v1/storage-sources/test', input, envelope(storageConnectivityResultSchema))
+
+/**
+ * 删除已停用且未被引用的非默认平台存储源（接口：DELETE /v1/storage-sources/{source_id}）
+ * @param id - 存储源 ID
+ */
+export const deleteStorageSource = (id: number): Promise<void> =>
+  sendJson('delete', `v1/storage-sources/${id}`)

@@ -1,21 +1,37 @@
-import { useQuery } from '@tanstack/react-query'
-import { getRouteApi, Link } from '@tanstack/react-router'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { getRouteApi, Link, useNavigate } from '@tanstack/react-router'
 import type { TabsProps } from 'antd'
-import { Button, Progress, Result, Skeleton, Tabs } from 'antd'
-import { ArrowLeft, Files, LayoutDashboard, RefreshCw } from 'lucide-react'
+import { App, Button, Progress, Result, Skeleton, Tabs } from 'antd'
+import { ArrowLeft, Files, LayoutDashboard, RefreshCw, RotateCw, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { ingestTaskDetailQueryOptions, ingestTaskFilesQueryOptions } from '@/api/ingestion'
+import {
+  INGEST_TASKS_QUERY_KEY,
+  ingestTaskDetailQueryOptions,
+  ingestTaskFilesQueryOptions,
+  retryIngestTask,
+} from '@/api/ingestion'
 import { EnumTag } from '@/components/EnumTag'
 import { IngestSourceType, IngestTaskStatus } from '@/constants/enums'
+import { PERMISSION } from '@/constants/permissions'
+import { usePermissions } from '@/hooks/use-permissions'
 import { EMPTY_TEXT, formatDateTime } from '@/lib/format'
-import { isHttpStatus } from '@/lib/http'
+import { isHttpStatus, parseApiError } from '@/lib/http'
 import { useIngestUploadStore } from '@/stores/ingest-upload-store'
 import { CreateIngestTaskDrawer } from './components/CreateIngestTaskDrawer'
+import { DeleteIngestTaskModal } from './components/DeleteIngestTaskModal'
 import { IngestTaskFilesTab } from './components/IngestTaskFilesTab'
 import { IngestTaskOverviewTab } from './components/IngestTaskOverviewTab'
 import { formatIngestError } from './ingest-error'
 
 const routeApi = getRouteApi('/_app/dataset/ingestion/$taskId')
+
+/** 详情页处于活跃态需要轮询的任务状态集合 */
+const ACTIVE_DETAIL_POLL_STATUSES = new Set<IngestTaskStatus>([
+  'pending',
+  'pending_upload',
+  'transferring',
+  'verifying',
+])
 
 interface IngestTaskDetailViewProps {
   /** 任务数字 ID */
@@ -23,22 +39,30 @@ interface IngestTaskDetailViewProps {
 }
 
 /**
- * 数据接入任务详情视图（接口：GET /v1/ingest-tasks/{task_id}、GET /v1/ingest-tasks/{task_id}/files）
+ * 数据接入任务详情视图（接口：GET /v1/ingest-tasks/{task_id}、files、storage-usage、
+ * recognition-result、alert-events、retry、delete）
  * @param props - 任务 ID
  */
 export const IngestTaskDetailView = ({ taskId }: IngestTaskDetailViewProps) => {
+  const { message } = App.useApp()
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const { has } = usePermissions()
+  const canMutateTask = has(PERMISSION.ingestTaskCreate)
+
   const validId = Number.isInteger(taskId) && taskId > 0
   const [recreateOpen, setRecreateOpen] = useState(false)
+  const [deleteOpen, setDeleteOpen] = useState(false)
   const localSession = useIngestUploadStore((s) => s.sessions[taskId])
+  const dismissSession = useIngestUploadStore((s) => s.dismissSession)
 
   const detailQuery = useQuery({
     ...ingestTaskDetailQueryOptions(taskId),
     enabled: validId,
+    // 活跃态每 4 秒轮询，终态停止；页面不可见暂停
     refetchInterval: (query) => {
       const status = query.state.data?.status
-      if (status === 'transferring') return 4_000
-      if (status === 'pending' || status === 'verifying') return 10_000
-      return false
+      return status && ACTIVE_DETAIL_POLL_STATUSES.has(status) ? 4_000 : false
     },
     refetchIntervalInBackground: false,
   })
@@ -50,6 +74,47 @@ export const IngestTaskDetailView = ({ taskId }: IngestTaskDetailViewProps) => {
     ...ingestTaskFilesQueryOptions(taskId, { page: 1, pageSize: 10 }),
     enabled: validId && task?.source_type === 'local_upload',
   })
+
+  const retryMutation = useMutation({
+    mutationFn: () => retryIngestTask(taskId),
+    onSuccess: async (updated) => {
+      // 清除可能残留的本地失败上传会话，避免覆盖重试后的 verifying 状态
+      dismissSession(taskId)
+      queryClient.setQueryData(ingestTaskDetailQueryOptions(taskId).queryKey, updated)
+      message.success(
+        updated.source_type === 'local_upload'
+          ? '已重新排队核验，任务状态已更新为核验中'
+          : '已重新排队发现并核验对象，任务状态已更新为待处理',
+      )
+      await queryClient.invalidateQueries({ queryKey: INGEST_TASKS_QUERY_KEY })
+    },
+    onError: (error) => {
+      const parsed = parseApiError(error)
+      message.error(formatIngestError(error, '重试检测失败'))
+      if (parsed.status === 409 || parsed.status === 404) {
+        void queryClient.invalidateQueries({
+          queryKey: [...INGEST_TASKS_QUERY_KEY, 'detail', taskId],
+        })
+        void queryClient.invalidateQueries({
+          queryKey: [...INGEST_TASKS_QUERY_KEY, 'files', taskId],
+        })
+      }
+    },
+  })
+
+  const handleManualRefresh = () => {
+    void detailQuery.refetch()
+    void queryClient.invalidateQueries({ queryKey: [...INGEST_TASKS_QUERY_KEY, 'files', taskId] })
+    void queryClient.invalidateQueries({
+      queryKey: [...INGEST_TASKS_QUERY_KEY, 'storage-usage', taskId],
+    })
+    void queryClient.invalidateQueries({
+      queryKey: [...INGEST_TASKS_QUERY_KEY, 'recognition-result', taskId],
+    })
+    void queryClient.invalidateQueries({
+      queryKey: [...INGEST_TASKS_QUERY_KEY, 'alert-events', taskId],
+    })
+  }
 
   const originalFile =
     originalFileQuery.data?.items.find((item) => item.parent_file_id === null) ?? null
@@ -108,6 +173,9 @@ export const IngestTaskDetailView = ({ taskId }: IngestTaskDetailViewProps) => {
           : task.status
 
   const displayPercent = localSession ? localSession.percent : task.progress_percent
+  const canRetryTask = task.status === 'failed' && task.can_retry === true
+  const canDeleteTask =
+    canMutateTask && (displayStatus === 'completed' || displayStatus === 'failed')
 
   const tabItems: TabsProps['items'] = [
     {
@@ -122,6 +190,8 @@ export const IngestTaskDetailView = ({ taskId }: IngestTaskDetailViewProps) => {
         <IngestTaskOverviewTab
           task={task}
           originalFile={originalFile}
+          retrying={retryMutation.isPending}
+          onRetry={() => retryMutation.mutate()}
           onRecreate={() => setRecreateOpen(true)}
         />
       ),
@@ -140,7 +210,7 @@ export const IngestTaskDetailView = ({ taskId }: IngestTaskDetailViewProps) => {
 
   return (
     <div className="w-full">
-      <div className="mb-4 flex items-center justify-between gap-2">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <Link to="/dataset/ingestion">
           <Button
             type="text"
@@ -152,14 +222,39 @@ export const IngestTaskDetailView = ({ taskId }: IngestTaskDetailViewProps) => {
           </Button>
         </Link>
 
-        <Button
-          size="small"
-          icon={<RefreshCw size={14} strokeWidth={1.75} />}
-          loading={detailQuery.isFetching}
-          onClick={() => void detailQuery.refetch()}
-        >
-          刷新
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          {canRetryTask && (
+            <Button
+              size="small"
+              type="primary"
+              icon={<RotateCw size={14} strokeWidth={1.75} />}
+              loading={retryMutation.isPending}
+              onClick={() => retryMutation.mutate()}
+            >
+              重试检测
+            </Button>
+          )}
+
+          {canDeleteTask && (
+            <Button
+              size="small"
+              danger
+              icon={<Trash2 size={14} strokeWidth={1.75} />}
+              onClick={() => setDeleteOpen(true)}
+            >
+              删除任务
+            </Button>
+          )}
+
+          <Button
+            size="small"
+            icon={<RefreshCw size={14} strokeWidth={1.75} />}
+            loading={detailQuery.isFetching}
+            onClick={handleManualRefresh}
+          >
+            刷新
+          </Button>
+        </div>
       </div>
 
       {/* 顶部摘要卡片 */}
@@ -210,6 +305,12 @@ export const IngestTaskDetailView = ({ taskId }: IngestTaskDetailViewProps) => {
         open={recreateOpen}
         defaultProjectId={task.project_id}
         onClose={() => setRecreateOpen(false)}
+      />
+
+      <DeleteIngestTaskModal
+        task={deleteOpen ? task : null}
+        onClose={() => setDeleteOpen(false)}
+        onDeleted={() => void navigate({ to: '/dataset/ingestion' })}
       />
     </div>
   )

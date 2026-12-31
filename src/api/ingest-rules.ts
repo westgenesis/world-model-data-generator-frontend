@@ -31,9 +31,9 @@ export const ingestRuleSchema = ingestRuleFieldsSchema.extend({
 /** 项目接入规则 */
 export type IngestRule = z.infer<typeof ingestRuleSchema>
 
-/** 读取项目接入规则响应（当前规则 + 平台默认值） */
+/** 读取项目接入规则响应（当前规则 + 平台默认值；未配置时 rule 为 null） */
 export const ingestRuleResponseSchema = z.object({
-  rule: ingestRuleSchema,
+  rule: ingestRuleSchema.nullable(),
   defaults: ingestRuleFieldsSchema,
 })
 

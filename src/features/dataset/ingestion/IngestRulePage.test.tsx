@@ -172,4 +172,22 @@ describe('IngestRulePage', () => {
     expect(screen.queryByRole('button', { name: /保存规则/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /恢复默认/ })).not.toBeInTheDocument()
   })
+
+  it('项目未配置自定义规则（rule 为 null）时展示平台默认参考且不报错', async () => {
+    vi.spyOn(httpLib, 'getJson').mockImplementation(async (url) => {
+      if (url === 'v1/projects/12') return MOCK_PROJECT_DETAIL as never
+      if (url === 'v1/projects/12/ingest-rule') {
+        return { rule: null, defaults: MOCK_RULE_RES.defaults } as never
+      }
+      if (url === 'v1/users/me') return MOCK_USER as never
+      if (url === 'v1/users/me/permissions') return mockPerms as never
+      throw new Error(`Unexpected GET ${url}`)
+    })
+
+    renderRulePage()
+
+    expect(await screen.findByText(/当前项目尚未配置自定义接入规则/)).toBeInTheDocument()
+    expect(screen.getByText('文件与容量限制')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /保存规则/ })).not.toBeInTheDocument()
+  })
 })

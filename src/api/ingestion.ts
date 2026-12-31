@@ -4,6 +4,7 @@ import type {
   IngestResourceType,
   IngestSourceType,
   IngestTaskStatus,
+  IngestVerifyStatus,
 } from '@/constants/enums'
 import { getJson, sendJson } from '@/lib/http'
 import type { PageParams } from './common'
@@ -14,16 +15,21 @@ import type {
   IngestDownloadUrlResponse,
   IngestPreviewResponse,
   IngestTaskCreated,
+  IngestTaskDetail,
   IngestUploadProgressResponse,
   IngestUploadUrlsResponse,
   PreviewIngestFilesInput,
 } from './ingestion-schemas'
 import {
+  ingestAlertEventListSchema,
   ingestDownloadUrlResponseSchema,
   ingestFileListSchema,
   ingestPreviewResponseSchema,
+  ingestRecognitionResultSchema,
   ingestTaskCreatedSchema,
   ingestTaskDetailSchema,
+  ingestTaskStatisticsSchema,
+  ingestTaskStorageUsageSchema,
   ingestTaskSummarySchema,
   ingestUploadProgressResponseSchema,
   ingestUploadUrlsResponseSchema,
@@ -35,6 +41,7 @@ export * from './ingestion-schemas'
 export interface IngestTaskListParams extends PageParams {
   project_id?: number
   status?: IngestTaskStatus
+  check_status?: IngestVerifyStatus
   source_type?: IngestSourceType
   created_by?: number
   keyword?: string
@@ -66,11 +73,25 @@ export const ingestTaskListQueryOptions = (params: IngestTaskListParams) =>
         size: params.pageSize,
         project_id: params.project_id,
         status: params.status,
+        check_status: params.check_status,
         source_type: params.source_type,
         created_by: params.created_by,
         keyword: params.keyword,
       }),
     placeholderData: keepPreviousData,
+  })
+
+/**
+ * 数据接入任务统计查询配置（接口：GET /v1/ingest-tasks/statistics）
+ * @param projectId - 可选项目 ID；不传时统计当前用户可见的全部项目
+ */
+export const ingestTaskStatisticsQueryOptions = (projectId?: number) =>
+  queryOptions({
+    queryKey: [...INGEST_TASKS_QUERY_KEY, 'statistics', projectId ?? 'all'],
+    queryFn: () =>
+      getJson('v1/ingest-tasks/statistics', envelope(ingestTaskStatisticsSchema), {
+        project_id: projectId,
+      }),
   })
 
 /**
@@ -81,6 +102,47 @@ export const ingestTaskDetailQueryOptions = (taskId: number) =>
   queryOptions({
     queryKey: [...INGEST_TASKS_QUERY_KEY, 'detail', taskId],
     queryFn: () => getJson(`v1/ingest-tasks/${taskId}`, envelope(ingestTaskDetailSchema)),
+  })
+
+/**
+ * 任务存储容量与目标桶实时用量查询配置（接口：GET /v1/ingest-tasks/{task_id}/storage-usage）
+ * @param taskId - 任务 ID
+ */
+export const ingestTaskStorageUsageQueryOptions = (taskId: number) =>
+  queryOptions({
+    queryKey: [...INGEST_TASKS_QUERY_KEY, 'storage-usage', taskId],
+    queryFn: () =>
+      getJson(`v1/ingest-tasks/${taskId}/storage-usage`, envelope(ingestTaskStorageUsageSchema)),
+  })
+
+/**
+ * 任务结构化识别结果查询配置（接口：GET /v1/ingest-tasks/{task_id}/recognition-result）
+ * @param taskId - 任务 ID
+ */
+export const ingestTaskRecognitionQueryOptions = (taskId: number) =>
+  queryOptions({
+    queryKey: [...INGEST_TASKS_QUERY_KEY, 'recognition-result', taskId],
+    queryFn: () =>
+      getJson(
+        `v1/ingest-tasks/${taskId}/recognition-result`,
+        envelope(ingestRecognitionResultSchema),
+      ),
+  })
+
+/**
+ * 任务风险提示（告警事件）分页查询配置（接口：GET /v1/ingest-tasks/{task_id}/alert-events）
+ * @param taskId - 任务 ID
+ * @param params - 分页参数
+ */
+export const ingestTaskAlertEventsQueryOptions = (taskId: number, params: PageParams) =>
+  queryOptions({
+    queryKey: [...INGEST_TASKS_QUERY_KEY, 'alert-events', taskId, params],
+    queryFn: () =>
+      getJson(`v1/ingest-tasks/${taskId}/alert-events`, envelope(ingestAlertEventListSchema), {
+        page: params.page,
+        size: params.pageSize,
+      }),
+    placeholderData: keepPreviousData,
   })
 
 /**
@@ -207,3 +269,19 @@ export const fetchFileDownloadUrl = (
     envelope(ingestDownloadUrlResponseSchema),
     { expires_in: expiresIn },
   )
+
+/**
+ * 人工重试检测失败的数据接入任务（接口：POST /v1/ingest-tasks/{task_id}/retry，无请求体）
+ * @param taskId - 任务 ID
+ * @returns 更新后的任务详情（本地转为 verifying，对象转为 pending，can_retry 为 false）
+ */
+export const retryIngestTask = (taskId: number): Promise<IngestTaskDetail> =>
+  sendJson('post', `v1/ingest-tasks/${taskId}/retry`, undefined, envelope(ingestTaskDetailSchema))
+
+/**
+ * 删除已完成或失败的数据接入任务（接口：DELETE /v1/ingest-tasks/{task_id}?delete_objects=...）
+ * @param taskId - 任务 ID
+ * @param deleteObjects - 是否同时删除本地上传任务已上送到平台桶的原始对象，默认 false
+ */
+export const deleteIngestTask = (taskId: number, deleteObjects = false): Promise<void> =>
+  sendJson('delete', `v1/ingest-tasks/${taskId}?delete_objects=${deleteObjects ? 'true' : 'false'}`)

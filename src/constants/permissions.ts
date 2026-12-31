@@ -35,6 +35,8 @@ export const PERMISSION = {
   ingestTaskCreate: 'ingest:task:create',
   ingestRuleRead: 'ingest:rule:read',
   ingestRuleUpdate: 'ingest:rule:update',
+  /** 存储源管理 */
+  storageSourceDelete: 'storage:source:delete',
 } as const
 
 /** 权限标识 */

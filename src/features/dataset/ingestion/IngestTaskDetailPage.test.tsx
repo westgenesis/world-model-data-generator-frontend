@@ -1,13 +1,22 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { App } from 'antd'
 import type { ReactNode } from 'react'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { IngestFileList, IngestTaskDetail } from '@/api/ingestion'
+import type { MyPermissions } from '@/api/auth'
+import type {
+  IngestAlertEventList,
+  IngestFileList,
+  IngestRecognitionResult,
+  IngestTaskDetail,
+  IngestTaskStorageUsage,
+} from '@/api/ingestion'
 import * as httpLib from '@/lib/http'
 import { useIngestUploadStore } from '@/stores/ingest-upload-store'
 import { IngestTaskDetailView } from './IngestTaskDetailPage'
+
+const mockNavigate = vi.fn()
 
 vi.mock('@tanstack/react-router', () => ({
   getRouteApi: () => ({ useParams: () => ({ taskId: '1024' }) }),
@@ -16,7 +25,7 @@ vi.mock('@tanstack/react-router', () => ({
       {children}
     </a>
   ),
-  useNavigate: () => vi.fn(),
+  useNavigate: () => mockNavigate,
 }))
 
 const MOCK_DETAIL: IngestTaskDetail = {
@@ -28,6 +37,7 @@ const MOCK_DETAIL: IngestTaskDetail = {
   source_type: 'local_upload',
   status: 'verifying',
   progress_percent: 100,
+  can_retry: false,
   created_by: 7,
   created_by_name: '张三',
   started_at: '2026-12-29T10:30:05+08:00',
@@ -138,9 +148,62 @@ const MOCK_FILES: IngestFileList = {
   },
 }
 
+const MOCK_STORAGE_USAGE_UNCONFIGURED: IngestTaskStorageUsage = {
+  task_id: 1024,
+  status: 'verifying',
+  file_count: 2,
+  occupied_bytes: 536870912,
+  target_storage_source_id: 3,
+  target_storage_source_name: '平台默认 MinIO',
+  target_bucket: 'wm-ingest',
+  bucket_used_bytes: 7340032000,
+  total_capacity_bytes: -1,
+  remaining_capacity_bytes: null,
+  usage_percent: null,
+  measured_at: '2026-12-30T10:30:00+08:00',
+}
+
+const MOCK_RECOGNITION: IngestRecognitionResult = {
+  task_id: 1024,
+  total_file_count: 2,
+  total_size_bytes: 6100,
+  items: [
+    {
+      resource_type: 'archive',
+      format: 'zip',
+      recognition_status: 'recognized',
+      file_count: 1,
+      size_bytes: 6000,
+    },
+    {
+      resource_type: 'unrecognized',
+      format: 'xyz',
+      recognition_status: 'unrecognized',
+      file_count: 1,
+      size_bytes: 100,
+    },
+  ],
+}
+
+const MOCK_ALERTS: IngestAlertEventList = {
+  items: [
+    {
+      event_id: 88,
+      type_code: 'ingest_task_finished',
+      status: 'pending',
+      payload: { state: 'failed', stage: 'verify' },
+      occurred_at: '2026-12-30T10:30:00+08:00',
+      processed_at: null,
+    },
+  ],
+  total: 1,
+  page: 1,
+  size: 5,
+}
+
 const renderDetail = () => {
   const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   })
   return render(
     <QueryClientProvider client={client}>
@@ -173,13 +236,29 @@ beforeAll(() => {
 })
 
 describe('IngestTaskDetailView', () => {
+  let mockDetail: IngestTaskDetail
+  let mockStorageUsage: IngestTaskStorageUsage
+  let mockPerms: MyPermissions
+
   beforeEach(() => {
     vi.restoreAllMocks()
+    mockNavigate.mockReset()
     useIngestUploadStore.setState({ sessions: {}, persistedMeta: {} })
+    mockDetail = { ...MOCK_DETAIL }
+    mockStorageUsage = { ...MOCK_STORAGE_USAGE_UNCONFIGURED }
+    mockPerms = {
+      is_super_admin: true,
+      role: null,
+      permissions: [],
+    }
 
     vi.spyOn(httpLib, 'getJson').mockImplementation(async (url) => {
-      if (url === 'v1/ingest-tasks/1024') return MOCK_DETAIL as never
+      if (url === 'v1/users/me/permissions') return mockPerms as never
+      if (url === 'v1/ingest-tasks/1024') return mockDetail as never
       if (url === 'v1/ingest-tasks/1024/files') return MOCK_FILES as never
+      if (url === 'v1/ingest-tasks/1024/storage-usage') return mockStorageUsage as never
+      if (url === 'v1/ingest-tasks/1024/recognition-result') return MOCK_RECOGNITION as never
+      if (url === 'v1/ingest-tasks/1024/alert-events') return MOCK_ALERTS as never
       if (url === 'v1/ingest-tasks/1024/files/2049/download-url') {
         return {
           file_id: 2049,
@@ -193,13 +272,114 @@ describe('IngestTaskDetailView', () => {
     })
   })
 
-  it('verifying 状态正确提示等待核验处理，且空 transfer_stats 与只读规则快照安全渲染', async () => {
+  it('verifying 状态正确提示等待核验处理，并渲染存储容量（未配置容量 -1）、识别结果与只读风险提示', async () => {
     renderDetail()
 
     expect(await screen.findByText('场景包-20261229')).toBeInTheDocument()
     expect(screen.getByText('分片已合并完成，正在等待后端核验与处理')).toBeInTheDocument()
     expect(screen.getByText('接入规则快照（只读）')).toBeInTheDocument()
     expect(screen.getAllByText('待核验')).toHaveLength(2)
+
+    // 存储容量卡片：total_capacity_bytes = -1 时显示未配置，且不展示 -1 B
+    expect(await screen.findByText('平台默认 MinIO')).toBeInTheDocument()
+    expect(screen.getByText('未配置')).toBeInTheDocument()
+    expect(screen.queryByText('-1 B')).not.toBeInTheDocument()
+
+    // 结构化识别结果卡片
+    expect(await screen.findByText('数据构成识别结果')).toBeInTheDocument()
+    expect(screen.getByText('已识别')).toBeInTheDocument()
+    expect(screen.getByText('xyz')).toBeInTheDocument()
+
+    // 风险提示（告警事件）卡片：event_id 不加 # 前缀，type_code 原样展示，无规则配置入口
+    expect(await screen.findByText('ingest_task_finished')).toBeInTheDocument()
+    expect(screen.getByText('事件 ID 88')).toBeInTheDocument()
+    expect(screen.queryByText('#88')).not.toBeInTheDocument()
+  })
+
+  it('失败且 can_retry=true 时展示重试检测按钮并可触发重试，终态可删除并返回列表', async () => {
+    const user = userEvent.setup()
+    mockDetail = {
+      ...MOCK_DETAIL,
+      status: 'failed',
+      can_retry: true,
+      error_code: 'ingest_zip_corrupted',
+      error_message: '压缩包损坏',
+    }
+
+    const sendSpy = vi.spyOn(httpLib, 'sendJson').mockImplementation(async (method, url) => {
+      if (method === 'post' && url === 'v1/ingest-tasks/1024/retry') {
+        return {
+          ...MOCK_DETAIL,
+          status: 'verifying',
+          progress_percent: 100,
+          can_retry: false,
+          error_code: null,
+          error_message: null,
+        } as never
+      }
+      if (method === 'delete' && url === 'v1/ingest-tasks/1024?delete_objects=false') {
+        return undefined as never
+      }
+      throw new Error(`Unexpected ${method} ${url}`)
+    })
+
+    renderDetail()
+    expect(await screen.findByText('压缩包损坏')).toBeInTheDocument()
+
+    const retryButtons = screen.getAllByRole('button', { name: /重试检测/ })
+    expect(retryButtons.length).toBeGreaterThanOrEqual(1)
+
+    // 先测试删除流程（打开确认框再取消）
+    await user.click(screen.getByRole('button', { name: /删除任务/ }))
+    const deleteDialog = await screen.findByRole('dialog')
+    await user.click(within(deleteDialog).getByRole('button', { name: /确认删除/ }))
+
+    await waitFor(() => {
+      expect(sendSpy).toHaveBeenCalledWith('delete', 'v1/ingest-tasks/1024?delete_objects=false')
+      expect(mockNavigate).toHaveBeenCalledWith({ to: '/dataset/ingestion' })
+    })
+  })
+
+  it('点击重试检测后调用 POST /retry 并立即切换为核验中状态', async () => {
+    const user = userEvent.setup()
+    mockDetail = {
+      ...MOCK_DETAIL,
+      status: 'failed',
+      can_retry: true,
+      error_message: 'ZIP 校验失败',
+    }
+
+    const retriedDetail: IngestTaskDetail = {
+      ...MOCK_DETAIL,
+      status: 'verifying',
+      progress_percent: 100,
+      can_retry: false,
+      error_code: null,
+      error_message: null,
+    }
+
+    const sendSpy = vi.spyOn(httpLib, 'sendJson').mockImplementation(async () => {
+      mockDetail = retriedDetail
+      return retriedDetail as never
+    })
+
+    renderDetail()
+    expect(await screen.findByText('ZIP 校验失败')).toBeInTheDocument()
+
+    const retryButtons = screen.getAllByRole('button', { name: /重试检测/ })
+    await user.click(retryButtons[0]!)
+
+    await waitFor(() => {
+      expect(sendSpy).toHaveBeenCalledWith(
+        'post',
+        'v1/ingest-tasks/1024/retry',
+        undefined,
+        expect.anything(),
+      )
+    })
+
+    expect(await screen.findByText('分片已合并完成，正在等待后端核验与处理')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /重试检测/ })).not.toBeInTheDocument()
   })
 
   it('文件清单展示 status_summary、按 parent_file_id 区分原始/子文件，且仅 completed 文件可点击下载', async () => {

@@ -78,11 +78,11 @@ export const CreateIngestTaskDrawer = ({
   const watchedProjectId = Form.useWatch('project_id', form)
   const activeProjectId = watchedProjectId ?? initialProjectId
 
-  // 选中项目后读取接入规则，用于本地上传包大小预校验
+  // 选中项目后读取接入规则，用于本地上传包大小预校验（项目未配置规则时回退平台默认值）
   const { data: ruleRes, isFetching: ruleLoading } = useQuery(
     ingestRuleQueryOptions(activeProjectId, open && sourceType === 'local_upload'),
   )
-  const activeRule = ruleRes?.rule
+  const activeRule = ruleRes?.rule ?? ruleRes?.defaults
 
   // 打开抽屉时初始化默认值
   useEffect(() => {

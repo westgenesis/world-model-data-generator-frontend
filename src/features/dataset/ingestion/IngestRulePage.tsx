@@ -94,14 +94,16 @@ export const IngestRulePage = () => {
     return ownerId !== undefined && currentUserId !== undefined && ownerId === currentUserId
   }, [isSuperAdmin, has, projectDetailQuery.data?.owner_id, currentUser?.user_id])
 
-  const rule = ruleQuery.data?.rule
+  const rule = ruleQuery.data?.rule ?? null
   const defaults = ruleQuery.data?.defaults
+  const displayRule = rule ?? defaults
+  const canEditRule = canEdit && Boolean(rule)
 
-  // 规则加载或版本号变更时同步表单
+  // 规则加载或版本号变更时同步表单（项目未配置自定义规则时以平台默认值作为只读参考）
   useEffect(() => {
-    if (!rule) return
-    form.setFieldsValue(toFormValues(rule))
-  }, [rule, form])
+    if (!displayRule) return
+    form.setFieldsValue(toFormValues(displayRule))
+  }, [displayRule, form])
 
   const saveMutation = useMutation({
     mutationFn: async (values: IngestRuleFormValues) => {
@@ -168,7 +170,7 @@ export const IngestRulePage = () => {
             : '按当前顶部所选项目配置单包/单文件大小上限、允许格式、命名规范及默认校验项；修改仅影响之后新建的接入任务。'
         }
         extra={
-          canEdit && (
+          canEditRule && (
             <div className="flex flex-wrap items-center gap-2">
               <Button
                 icon={<RotateCcw size={15} strokeWidth={1.75} />}
@@ -200,6 +202,15 @@ export const IngestRulePage = () => {
         />
       )}
 
+      {selectedProjectId && !ruleQuery.isPending && !ruleQuery.isError && !rule && defaults && (
+        <Alert
+          type="info"
+          showIcon
+          className="mb-4"
+          title="当前项目尚未配置自定义接入规则，以下展示平台默认规则参考。"
+        />
+      )}
+
       {!canEdit && rule && (
         <Alert
           type="info"
@@ -227,18 +238,18 @@ export const IngestRulePage = () => {
         <div className="rounded-xl border border-line bg-card p-6 shadow-card">
           <Skeleton active paragraph={{ rows: 6 }} />
         </div>
-      ) : rule ? (
+      ) : displayRule ? (
         <Form<IngestRuleFormValues>
           form={form}
           layout="vertical"
-          disabled={!canEdit}
+          disabled={!canEditRule}
           onFinish={(values) => saveMutation.mutate(values)}
           className="space-y-4"
         >
           <SectionCard
             title="文件与容量限制"
             extra={
-              rule.updated_at ? (
+              rule?.updated_at ? (
                 <span className="text-xs text-fg-3 tabular-nums">
                   最近更新 {formatDateTime(rule.updated_at)}
                 </span>

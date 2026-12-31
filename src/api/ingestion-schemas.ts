@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import {
+  IngestAlertEventStatus,
   IngestFileStatus,
+  IngestRecognitionStatus,
   IngestResourceType,
   IngestSourceType,
   IngestTaskStatus,
@@ -38,8 +40,8 @@ export const ingestUploadSessionSchema = z.object({
 /** 分片上传会话 */
 export type IngestUploadSession = z.infer<typeof ingestUploadSessionSchema>
 
-/** 接入任务列表摘要项（接口：GET /v1/ingest-tasks） */
-export const ingestTaskSummarySchema = z.object({
+/** 接入任务公共基础字段（列表、详情与创建响应共有） */
+const ingestTaskBaseSchema = z.object({
   id: z.number().int(),
   task_no: z.string(),
   name: z.string(),
@@ -48,6 +50,7 @@ export const ingestTaskSummarySchema = z.object({
   source_type: z.enum(IngestSourceType.values),
   status: z.enum(IngestTaskStatus.values),
   progress_percent: z.number().int().min(0).max(100),
+  can_retry: z.boolean(),
   created_by: z.number().int().nullable(),
   created_by_name: z.string().nullable(),
   started_at: dateTime.nullable(),
@@ -56,11 +59,20 @@ export const ingestTaskSummarySchema = z.object({
   duration_seconds: z.number().nonnegative().nullable(),
 })
 
+/** 接入任务列表摘要项（接口：GET /v1/ingest-tasks） */
+export const ingestTaskSummarySchema = ingestTaskBaseSchema.extend({
+  check_status: z.enum(IngestVerifyStatus.values),
+  file_count: z.number().int().nonnegative(),
+  declared_size_bytes: z.number().nonnegative(),
+  transferred_size_bytes: z.number().nonnegative(),
+  stored_size_bytes: z.number().nonnegative(),
+})
+
 /** 接入任务列表摘要 */
 export type IngestTaskSummary = z.infer<typeof ingestTaskSummarySchema>
 
 /** 接入任务详情（接口：GET /v1/ingest-tasks/{task_id}） */
-export const ingestTaskDetailSchema = ingestTaskSummarySchema.extend({
+export const ingestTaskDetailSchema = ingestTaskBaseSchema.extend({
   updated_at: dateTime,
   description: z.string().nullable(),
   source_storage_source_id: z.number().int().nullable(),
@@ -230,6 +242,86 @@ export const ingestPreviewResponseSchema = z.object({
 
 /** 对象存储预览响应 */
 export type IngestPreviewResponse = z.infer<typeof ingestPreviewResponseSchema>
+
+/** 数据接入任务统计（接口：GET /v1/ingest-tasks/statistics） */
+export const ingestTaskStatisticsSchema = z.object({
+  total: z.number().int().nonnegative(),
+  running: z.number().int().nonnegative(),
+  completed: z.number().int().nonnegative(),
+  failed: z.number().int().nonnegative(),
+  completed_today: z.number().int().nonnegative(),
+  completed_yesterday: z.number().int().nonnegative(),
+  warning_count: z.number().int().nonnegative(),
+  success_rate: z.number().nullable(),
+})
+
+/** 数据接入任务统计 */
+export type IngestTaskStatistics = z.infer<typeof ingestTaskStatisticsSchema>
+
+/** 任务存储容量与目标桶实时用量（接口：GET /v1/ingest-tasks/{task_id}/storage-usage） */
+export const ingestTaskStorageUsageSchema = z.object({
+  task_id: z.number().int(),
+  status: z.enum(IngestTaskStatus.values),
+  file_count: z.number().int().nonnegative(),
+  occupied_bytes: z.number().nonnegative(),
+  target_storage_source_id: z.number().int().nullable(),
+  target_storage_source_name: z.string().nullable(),
+  target_bucket: z.string().nullable(),
+  bucket_used_bytes: z.number().nonnegative().nullable(),
+  /** 项目配置总容量（字节）；项目未配置容量时后端固定返回 -1 */
+  total_capacity_bytes: z.number().int(),
+  remaining_capacity_bytes: z.number().nonnegative().nullable(),
+  usage_percent: z.number().nonnegative().nullable(),
+  measured_at: dateTime,
+})
+
+/** 任务存储容量与目标桶实时用量 */
+export type IngestTaskStorageUsage = z.infer<typeof ingestTaskStorageUsageSchema>
+
+/** 结构化识别结果分组项 */
+export const ingestRecognitionItemSchema = z.object({
+  resource_type: z.enum(IngestResourceType.values),
+  format: z.string().nullable(),
+  recognition_status: z.enum(IngestRecognitionStatus.values),
+  file_count: z.number().int().nonnegative(),
+  size_bytes: z.number().nonnegative(),
+})
+
+/** 结构化识别结果分组项 */
+export type IngestRecognitionItem = z.infer<typeof ingestRecognitionItemSchema>
+
+/** 任务结构化识别结果（接口：GET /v1/ingest-tasks/{task_id}/recognition-result） */
+export const ingestRecognitionResultSchema = z.object({
+  task_id: z.number().int(),
+  total_file_count: z.number().int().nonnegative(),
+  total_size_bytes: z.number().nonnegative(),
+  items: z.array(ingestRecognitionItemSchema),
+})
+
+/** 任务结构化识别结果 */
+export type IngestRecognitionResult = z.infer<typeof ingestRecognitionResultSchema>
+
+/** 任务风险提示（告警事件）单条记录 */
+export const ingestAlertEventSchema = z.object({
+  event_id: z.number().int(),
+  type_code: z.string(),
+  status: z.enum(IngestAlertEventStatus.values),
+  payload: z
+    .record(z.string(), z.unknown())
+    .nullable()
+    .transform((value) => value ?? {}),
+  occurred_at: dateTime,
+  processed_at: dateTime.nullable(),
+})
+
+/** 任务风险提示（告警事件） */
+export type IngestAlertEvent = z.infer<typeof ingestAlertEventSchema>
+
+/** 任务风险提示分页响应（接口：GET /v1/ingest-tasks/{task_id}/alert-events） */
+export const ingestAlertEventListSchema = pagedSchema(ingestAlertEventSchema)
+
+/** 任务风险提示分页响应 */
+export type IngestAlertEventList = z.infer<typeof ingestAlertEventListSchema>
 
 /* --------------------------------- 表单 / 请求 --------------------------------- */
 

@@ -344,7 +344,6 @@ export const IngestTaskStatus = defineEnum([
   { value: 'verifying', label: '核验中', tone: 'warning' },
   { value: 'completed', label: '已完成', tone: 'success' },
   { value: 'failed', label: '失败', tone: 'danger' },
-  { value: 'rolled_back', label: '已回滚', tone: 'default' },
 ])
 export type IngestTaskStatus = EnumValue<typeof IngestTaskStatus>
 
@@ -378,6 +377,21 @@ export const IngestResourceType = defineEnum([
   { value: 'unrecognized', label: '未识别', tone: 'default' },
 ])
 export type IngestResourceType = EnumValue<typeof IngestResourceType>
+
+/** 数据接入结构化识别状态 */
+export const IngestRecognitionStatus = defineEnum([
+  { value: 'recognized', label: '已识别', tone: 'success' },
+  { value: 'unrecognized', label: '未识别', tone: 'default' },
+])
+export type IngestRecognitionStatus = EnumValue<typeof IngestRecognitionStatus>
+
+/** 数据接入任务告警事件状态（区别于任务执行状态） */
+export const IngestAlertEventStatus = defineEnum([
+  { value: 'pending', label: '待处理', tone: 'warning' },
+  { value: 'processed', label: '已处理', tone: 'success' },
+  { value: 'failed', label: '处理失败', tone: 'danger' },
+])
+export type IngestAlertEventStatus = EnumValue<typeof IngestAlertEventStatus>
 
 /** 项目接入规则允许的文件格式 */
 export const IngestAllowedFormat = defineEnum([

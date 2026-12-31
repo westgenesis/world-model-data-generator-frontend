@@ -1,3 +1,4 @@
+import { IngestTaskStatus } from '@/constants/enums'
 import { formatBytes } from '@/lib/format'
 import { parseApiError } from '@/lib/http'
 
@@ -116,6 +117,22 @@ export const formatIngestError = (error: unknown, fallback = '操作失败，请
       return '上传会话已失效或任务已失败，请刷新任务详情并重新创建任务'
     case 'ingest_upload_progress_exceeds_declared':
       return '上传进度上报异常，已停止上报'
+    case 'ingest_task_retry_not_allowed':
+      return message || '当前任务不是检测失败状态或缺少可复用的原始文件，暂不支持重试检测'
+    case 'ingest_task_retry_in_progress':
+      return message || '上一轮检测作业仍在收尾中，请稍后刷新详情后再试'
+    case 'ingest_task_delete_not_allowed': {
+      const rawStatus =
+        isRecord(details) && typeof details.status === 'string' ? details.status : null
+      const statusLabel = rawStatus
+        ? IngestTaskStatus.getLabel(rawStatus as IngestTaskStatus)
+        : null
+      return statusLabel
+        ? `任务当前处于「${statusLabel}」状态，仅已完成或失败的任务可删除`
+        : message || '任务仍在处理中，仅已完成或失败的任务可删除'
+    }
+    case 'ingest_task_delete_storage_failed':
+      return message || '清理已上传的原始对象失败，任务尚未删除，请稍后重试'
     default:
       break
   }
@@ -129,6 +146,9 @@ export const formatIngestError = (error: unknown, fallback = '操作失败，请
     }
     if (code.endsWith('_unavailable')) {
       return message || '对象存储服务暂不可用，请稍后重试'
+    }
+    if (code.startsWith('ingest_task_storage_usage_')) {
+      return message || '存储容量统计失败，请稍后重试'
     }
     if (code.startsWith('ingest_task_preview_')) {
       return message || '预览失败，请检查存储源、桶名与路径配置后重试'
