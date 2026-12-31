@@ -261,8 +261,8 @@ export const objectStorageFieldsSchema = z.object({
     .optional()
     .refine((value) => !value || !hasParentPathSegment(value.trim()), '路径前缀不能包含 .. 路径段'),
   file_filters: z
-    .array(z.string().trim().min(1, '过滤条件不能为空').max(64, '单条过滤条件不超过 64 个字符'))
-    .max(50, '最多配置 50 条文件名过滤条件')
+    .array(z.string().trim().min(1, '排除规则不能为空').max(64, '单条排除规则不超过 64 个字符'))
+    .max(50, '最多配置 50 条排除文件规则')
     .optional(),
   concurrency_channels: z
     .number('请输入并发通道数')
@@ -313,9 +313,9 @@ export const normalizeObjectPrefix = (prefix?: string): string =>
   (prefix ?? '').trim().replace(/^\/+/, '')
 
 /**
- * 规范化文件名过滤数组：去空白项与首尾空格
- * @param filters - 原始过滤条件列表
- * @returns 清理后的过滤条件列表
+ * 规范化排除文件规则数组：去空白项与首尾空格
+ * @param filters - 原始排除规则列表
+ * @returns 清理后的排除规则列表
  */
 export const normalizeFileFilters = (filters?: string[]): string[] =>
   (filters ?? []).map((item) => item.trim()).filter((item) => item.length > 0)

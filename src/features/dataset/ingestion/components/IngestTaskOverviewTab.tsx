@@ -144,7 +144,7 @@ export const IngestTaskOverviewTab = ({
                 <Descriptions.Item label="拉取并发通道">
                   <span className="tabular-nums">{task.concurrency_channels ?? EMPTY_TEXT}</span>
                 </Descriptions.Item>
-                <Descriptions.Item label="文件名过滤">
+                <Descriptions.Item label="排除文件">
                   {task.file_filters && task.file_filters.length > 0 ? (
                     <div className="flex flex-wrap gap-1">
                       {task.file_filters.map((pattern) => (
@@ -154,7 +154,7 @@ export const IngestTaskOverviewTab = ({
                       ))}
                     </div>
                   ) : (
-                    '不过滤'
+                    '不排除'
                   )}
                 </Descriptions.Item>
               </Descriptions>

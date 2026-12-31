@@ -107,7 +107,7 @@ export const ingestTaskFilesQueryOptions = (taskId: number, params: IngestFileLi
 
 /**
  * 预览对象存储待拉取文件（只读，不创建任务）
- * @param input - 存储源、桶、前缀与过滤条件
+ * @param input - 存储源、桶、前缀与排除文件规则
  * @returns 命中统计与最多 200 条示例文件
  */
 export const previewIngestFiles = (

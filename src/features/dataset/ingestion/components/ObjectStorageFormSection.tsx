@@ -72,7 +72,7 @@ const previewColumns: ColumnsType<IngestPreviewItem> = [
 ]
 
 /**
- * 对象存储拉取表单区：选择启用且健康的存储源、填写桶/前缀/通配过滤/并发通道，并支持只读预览文件
+ * 对象存储拉取表单区：选择启用且健康的存储源、填写桶/前缀/排除文件/并发通道，并支持只读预览文件
  * @param props - 外层 AntD Form 实例
  */
 export const ObjectStorageFormSection = ({ form }: ObjectStorageFormSectionProps) => {
@@ -232,15 +232,15 @@ export const ObjectStorageFormSection = ({ form }: ObjectStorageFormSectionProps
 
       <Form.Item
         name="file_filters"
-        label="文件名过滤"
+        label="排除文件"
         className="sm:col-span-2"
         rules={[zodRule(objectStorageFieldsSchema.shape.file_filters)]}
-        extra="支持 *（任意字符）与 ?（单字符）通配，大小写不敏感，仅匹配文件名，最多 50 项"
+        extra="匹配到的文件将被排除不拉取；支持 *（任意字符）与 ?（单字符）通配，大小写不敏感，仅匹配文件名，最多 50 项"
       >
         <Select
           mode="tags"
           tokenSeparators={[',', '，', ' ']}
-          placeholder="输入如 *.zip、*.pcd 后回车添加，留空表示不过滤"
+          placeholder="输入如 *.tmp、*.log 后回车添加，留空表示不排除"
           open={false}
           suffixIcon={null}
         />
@@ -319,7 +319,7 @@ export const ObjectStorageFormSection = ({ form }: ObjectStorageFormSectionProps
               <Alert
                 type="info"
                 showIcon
-                title={`仅预览前 ${previewState.data.max_items} 个文件，请通过前缀或文件名过滤缩小范围`}
+                title={`仅预览前 ${previewState.data.max_items} 个文件，请通过路径前缀或排除文件缩小范围`}
               />
             )}
 
